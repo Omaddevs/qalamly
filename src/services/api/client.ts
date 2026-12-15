@@ -7,6 +7,10 @@ export class ApiError extends Error {
     public readonly kind: ApiErrorKind,
     message: string,
     public readonly status?: number,
+    /** Machine-readable code from the server's error body, e.g. ACCOUNT_EXISTS. */
+    public readonly code?: string,
+    /** Human-readable message from the server, already in the requested language. */
+    public readonly serverMessage?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -20,6 +24,10 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Bearer token from the (future) auth service. Never a provider API key. */
   accessToken?: string;
+  /** Send and accept cookies (the httpOnly refresh-token cookie used by the auth endpoints). */
+  withCredentials?: boolean;
+  /** Interface language, so server messages come back in it. */
+  lang?: string;
 }
 
 /** Thin JSON client for the qalam ai FastAPI backend. */
@@ -44,6 +52,7 @@ export class ApiClient {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (options.body !== undefined) headers["Content-Type"] = "application/json";
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
+    if (options.lang) headers["X-Lang"] = options.lang;
 
     let response: Response;
     try {
@@ -52,6 +61,7 @@ export class ApiClient {
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
+        credentials: options.withCredentials ? "include" : "same-origin",
       });
     } catch (err) {
       if (controller.signal.aborted) throw new ApiError("timeout", "Request timed out or was cancelled.");
@@ -60,7 +70,12 @@ export class ApiClient {
       clearTimeout(timeout);
     }
 
-    if (!response.ok) throw new ApiError("http", `Request failed with status ${response.status}.`, response.status);
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: { code?: unknown; message?: unknown } } | null;
+      const code = typeof body?.error?.code === "string" ? body.error.code : undefined;
+      const message = typeof body?.error?.message === "string" ? body.error.message.slice(0, 300) : undefined;
+      throw new ApiError("http", `Request failed with status ${response.status}.`, response.status, code, message);
+    }
     try {
       return (await response.json()) as T;
     } catch {

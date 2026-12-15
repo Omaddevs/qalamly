@@ -1,8 +1,8 @@
-import { Popover, PopoverSurface, PopoverTrigger, Text } from "@fluentui/react-components";
-import { CaretDown, CircleNotch, CloudCheck, CloudSlash } from "@phosphor-icons/react";
+import { Popover, PopoverSurface, PopoverTrigger } from "@fluentui/react-components";
+import { CaretDown, CircleNotch, CloudCheck, CloudSlash, ShieldCheck } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useBackend } from "../hooks/useBackend";
-import { HostStatus } from "./HostStatus";
+import { ConnectionTiles } from "./ConnectionTiles";
 import type { HostInfo } from "../services/office/officeHost";
 
 /** Backend status — the web app's sync badge; opens connection details. */
@@ -15,7 +15,7 @@ export function StatusPill({ host }: { host: HostInfo | null }) {
     : { cls: "off", Icon: CloudSlash, label: t("header.status.disconnected") };
 
   return (
-    <Popover positioning="below-start" withArrow>
+    <Popover positioning={{ position: "below", align: "start", offset: 8 }}>
       <PopoverTrigger disableButtonEnhancement>
         <button type="button" className={`sync-badge ${view.cls}`} aria-label={`${t("header.status.details")}: ${view.label}`}>
           <view.Icon size={15} weight={view.cls === "busy" ? "bold" : "duotone"} aria-hidden />
@@ -23,9 +23,15 @@ export function StatusPill({ host }: { host: HostInfo | null }) {
           <CaretDown size={11} weight="bold" className="caret" aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverSurface style={{ width: 280, padding: 14, display: "flex", flexDirection: "column", gap: 10, borderRadius: 16 }}>
-        <Text weight="semibold">{t("header.status.details")}</Text>
-        <HostStatus info={host} />
+      <PopoverSurface className="sp-pop">
+        <div className="sp-head">
+          <span className="sp-head-ic"><ShieldCheck size={18} weight="fill" /></span>
+          <span className="sp-head-text">
+            <b>{t("header.status.details")}</b>
+            <small>{t("header.status.sub")}</small>
+          </span>
+        </div>
+        <ConnectionTiles host={host} />
       </PopoverSurface>
     </Popover>
   );

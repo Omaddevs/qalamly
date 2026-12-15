@@ -4,6 +4,7 @@ import { FluentProvider } from "@fluentui/react-components";
 import { App } from "./App";
 import { I18nProvider } from "../i18n";
 import { BackendProvider } from "../hooks/useBackend";
+import { AuthProvider } from "../hooks/useAuth";
 import { qalamTheme } from "../styles/theme";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -24,7 +25,7 @@ createRoot(container).render(
     <FluentProvider theme={qalamTheme}>
       <I18nProvider>
         <BackendProvider>
-          <App />
+          <AuthProvider><App /></AuthProvider>
         </BackendProvider>
       </I18nProvider>
     </FluentProvider>

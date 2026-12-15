@@ -46,6 +46,24 @@ describe("ApiClient", () => {
     expect(err).toMatchObject({ kind: "http", status: 503 });
   });
 
+  it("reads the server's error code and message", async () => {
+    const body = JSON.stringify({ error: { code: "ACCOUNT_EXISTS", message: "Allaqaçon bor" } });
+    const client = new ApiClient(ok, (async () => new Response(body, { status: 409, headers: { "content-type": "application/json" } })) as typeof fetch);
+    await expect(client.request("auth/register", { method: "POST", body: {} }))
+      .rejects.toMatchObject({ kind: "http", status: 409, code: "ACCOUNT_EXISTS", serverMessage: "Allaqaçon bor" });
+  });
+
+  it("sends cookies and the language only when asked", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const client = new ApiClient(ok, fetchMock as unknown as typeof fetch);
+    await client.request("auth/refresh", { method: "POST", withCredentials: true, lang: "uz" });
+    await client.request("health");
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[1].credentials).toBe("include");
+    expect((calls[0]?.[1].headers as Record<string, string>)["X-Lang"]).toBe("uz");
+    expect(calls[1]?.[1].credentials).toBe("same-origin");
+  });
+
   it("maps network errors", async () => {
     const client = new ApiClient(ok, (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch);
     await expect(client.request("x")).rejects.toMatchObject({ kind: "network" });

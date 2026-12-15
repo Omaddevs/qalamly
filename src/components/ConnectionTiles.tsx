@@ -1,0 +1,70 @@
+import {
+  ArrowClockwise, CheckCircle, CircleNotch, Cloud, CloudSlash, MicrosoftWordLogo, Warning,
+} from "@phosphor-icons/react";
+import { useI18n } from "../i18n";
+import { useBackend } from "../hooks/useBackend";
+import { getApiConfig } from "../services/api/config";
+import { meetsVersion, type HostInfo } from "../services/office/officeHost";
+
+/** Word and qalam ai server status, shown in Settings and in the header's status popover. */
+export function ConnectionTiles({ host }: { host: HostInfo | null }) {
+  const { t } = useI18n();
+  const { status, recheck } = useBackend();
+  const api = getApiConfig();
+  const unknown = t("common.unknown");
+
+  const word = !host
+    ? { tone: "busy", label: t("set.loading") }
+    : host.inOffice ? { tone: "ok", label: t("set.ok") } : { tone: "warn", label: t("set.notInWord") };
+  const server = {
+    connected: { tone: "ok", label: t("set.ok") },
+    checking: { tone: "busy", label: t("set.checking") },
+    unreachable: { tone: "warn", label: t("set.unreachable") },
+    notConfigured: { tone: "off", label: t("set.off") },
+  }[status];
+  const apiOk = meetsVersion(host?.wordApi ?? null);
+
+  return (
+    <div className="st-conn">
+      <div className={`st-tile ${word.tone}`}>
+        <div className="st-tile-head">
+          <span className="st-tile-ic word"><MicrosoftWordLogo size={20} weight="fill" /></span>
+          <span className="st-tile-text">
+            <span className="st-tile-name">{t("set.word")}</span>
+            <span className={`st-pill ${word.tone}`}><i />{word.label}</span>
+          </span>
+        </div>
+        {host?.inOffice ? (
+          <>
+            <dl className="st-facts" data-testid="host-status">
+              <div><dt>{t("status.platform")}</dt><dd>{host.platform ?? unknown}</dd></div>
+              <div><dt>{t("status.version")}</dt><dd>{host.version ?? unknown}</dd></div>
+              <div><dt>{t("status.wordApi")}</dt><dd>{host.wordApi ?? unknown}</dd></div>
+            </dl>
+            <div className={`st-req ${apiOk ? "ok" : "warn"}`}>
+              {apiOk ? <CheckCircle size={14} weight="fill" /> : <Warning size={14} weight="fill" />}
+              {t(apiOk ? "set.wordApiOk" : "set.wordApiLow", { v: host.wordApi ?? "?" })}
+            </div>
+          </>
+        ) : host ? <p className="st-tile-note">{t("status.notInOffice")}</p> : null}
+      </div>
+
+      <div className={`st-tile ${server.tone}`}>
+        <div className="st-tile-head">
+          <span className="st-tile-ic server">{status === "connected" ? <Cloud size={20} weight="fill" /> : <CloudSlash size={20} weight="fill" />}</span>
+          <span className="st-tile-text">
+            <span className="st-tile-name">{t("set.server")}</span>
+            <span className={`st-pill ${server.tone}`}><i />{server.label}</span>
+          </span>
+        </div>
+        {api.ok ? <code className="st-url">{api.baseUrl}</code> : <p className="st-tile-note">{t("conn.body")}</p>}
+        <button type="button" className="tr-chip st-recheck" onClick={recheck} disabled={status === "checking"}>
+          {status === "checking"
+            ? <CircleNotch size={13} weight="bold" style={{ animation: "qa-spin 0.9s linear infinite" }} />
+            : <ArrowClockwise size={13} weight="bold" />}
+          {t("set.recheck")}
+        </button>
+      </div>
+    </div>
+  );
+}

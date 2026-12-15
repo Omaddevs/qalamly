@@ -4,6 +4,7 @@ import { FluentProvider } from "@fluentui/react-components";
 import { App } from "./App";
 import { I18nProvider, type Locale } from "../i18n";
 import { BackendProvider } from "../hooks/useBackend";
+import { AuthProvider } from "../hooks/useAuth";
 import { qalamTheme } from "../styles/theme";
 import type { View } from "../types/navigation";
 
@@ -16,7 +17,7 @@ function render(view: View, locale: Locale) {
     <FluentProvider theme={qalamTheme}>
       <I18nProvider initialLocale={locale}>
         <BackendProvider>
-          <App initialView={view} />
+          <AuthProvider><App initialView={view} /></AuthProvider>
         </BackendProvider>
       </I18nProvider>
     </FluentProvider>,
