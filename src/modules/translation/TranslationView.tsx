@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Menu, MenuItemRadio, MenuList, MenuPopover, MenuTrigger, Tooltip } from "@fluentui/react-components";
+import { Tooltip } from "@fluentui/react-components";
 import {
-  ArrowRight, ArrowsLeftRight, CaretDown, ArrowSquareIn, Copy, FilePlus, FileText, Sparkle, TextT, Translate,
+  ArrowRight, ArrowsLeftRight, ArrowSquareIn, Copy, FilePlus, FileText, Sparkle, TextT, Translate,
 } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
+import { PickerButton, type PickerItem } from "../../components/PickerButton";
 import type { Scope } from "../../types/scope";
 import {
   languageLabelKey, swapLanguages, TRANSLATION_LANGUAGES, MAX_SOURCE_CHARS,
@@ -27,38 +28,6 @@ function LangBadge({ code }: { code: SourceLanguage }) {
   return <span className={`tr-code c-${code}`}>{code.toUpperCase()}</span>;
 }
 
-function LangPicker<T extends SourceLanguage>({
-  value, options, onChange, caption, ariaLabel,
-}: { value: T; options: readonly T[]; onChange: (v: T) => void; caption: string; ariaLabel: string }) {
-  const { t } = useI18n();
-  const name = (c: SourceLanguage) => (c === "auto" ? t("tr.autoShort") : t(languageLabelKey(c)));
-  return (
-    <Menu
-      checkedValues={{ lang: [value] }}
-      onCheckedValueChange={(_, d) => d.checkedItems[0] && onChange(d.checkedItems[0] as T)}
-      positioning={{ position: "below", align: "start", offset: 6 }}
-    >
-      <MenuTrigger disableButtonEnhancement>
-        <button type="button" className="tr-lang" aria-label={ariaLabel}>
-          <LangBadge code={value} />
-          <span className="tr-lang-text">
-            <span className="tr-lang-cap">{caption}</span>
-            <span className="tr-lang-name">{name(value)}</span>
-          </span>
-          <CaretDown size={13} weight="bold" className="tr-lang-caret" />
-        </button>
-      </MenuTrigger>
-      <MenuPopover className="tr-menu">
-        <MenuList>
-          {options.map((c) => (
-            <MenuItemRadio key={c} name="lang" value={c} icon={<LangBadge code={c} />}>{name(c)}</MenuItemRadio>
-          ))}
-        </MenuList>
-      </MenuPopover>
-    </Menu>
-  );
-}
-
 export function TranslationView() {
   const { t } = useI18n();
   const { connected } = useBackend();
@@ -67,6 +36,11 @@ export function TranslationView() {
   const [scope, setScope] = useState<Scope>("selection");
   const [text, setText] = useState("");
   const [spin, setSpin] = useState(0);
+
+  const name = (c: SourceLanguage) => (c === "auto" ? t("tr.autoShort") : t(languageLabelKey(c)));
+  const item = <T extends SourceLanguage>(c: T): PickerItem<T> => ({ value: c, label: name(c), badge: <LangBadge code={c} /> });
+  const sourceItems = (["auto", ...TRANSLATION_LANGUAGES] as SourceLanguage[]).map(item);
+  const targetItems = TRANSLATION_LANGUAGES.map(item);
 
   const swap = () => {
     const next = swapLanguages(source, target);
@@ -98,14 +72,14 @@ export function TranslationView() {
 
       <section className="tr-card">
         <div className="tr-langbar">
-          <LangPicker value={source} options={["auto", ...TRANSLATION_LANGUAGES] as SourceLanguage[]}
+          <PickerButton value={source} items={sourceItems}
             onChange={setSource} caption={t("tr.fromCap")} ariaLabel={t("tr.pickSource")} />
           <Tooltip content={t("tr.swap")} relationship="label">
             <button type="button" className="tr-swap" onClick={swap} disabled={source === "auto"}>
               <ArrowsLeftRight size={16} weight="bold" style={{ transform: `rotate(${spin * 180}deg)` }} />
             </button>
           </Tooltip>
-          <LangPicker value={target} options={TRANSLATION_LANGUAGES}
+          <PickerButton value={target} items={targetItems}
             onChange={setTarget} caption={t("tr.toCap")} ariaLabel={t("tr.pickTarget")} />
         </div>
 
