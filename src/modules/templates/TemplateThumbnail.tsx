@@ -1,10 +1,12 @@
 import type { TemplateLayout } from "./catalog";
 
-const BLUE = "#8db310";
 const LINE = "#e2e4e8";
 
 /** Schematic page preview drawn per layout type (no template text needed). */
-export function TemplateThumbnail({ layout }: { layout: TemplateLayout }) {
+export function TemplateThumbnail({ layout, accent = "#8db310", soft = "#f4fcdb", width = 52 }: {
+  layout: TemplateLayout; accent?: string; soft?: string; width?: number;
+}) {
+  const BLUE = accent;
   const lines = (y0: number, n: number, gap = 4, widths = [36, 36, 30]) =>
     Array.from({ length: n }, (_, i) => (
       <rect key={`${y0}-${i}`} x={8} y={y0 + i * gap} width={widths[i % widths.length]} height={1.6} rx={0.8} fill={LINE} />
@@ -48,7 +50,7 @@ export function TemplateThumbnail({ layout }: { layout: TemplateLayout }) {
       content = (<>
         <rect x={8} y={7} width={28} height={3} rx={1} fill={BLUE} />
         {lines(14, 3, 3.5)}
-        <rect x={8} y={27} width={36} height={16} rx={1} fill="#f4fcdb" stroke={LINE} strokeWidth={0.5} />
+        <rect x={8} y={27} width={36} height={16} rx={1} fill={soft} stroke={LINE} strokeWidth={0.5} />
         {[0, 1, 2].map((i) => <rect key={i} x={12 + i * 10} y={39 - (i + 1) * 3.5} width={6} height={(i + 1) * 3.5} fill={BLUE} opacity={0.6 + i * 0.15} />)}
         <rect x={8} y={48} width={18} height={2.2} rx={1} fill={BLUE} opacity={0.7} />
         {lines(54, 4, 3.5)}
@@ -82,7 +84,7 @@ export function TemplateThumbnail({ layout }: { layout: TemplateLayout }) {
       break;
     case "cv":
       content = (<>
-        <circle cx={14} cy={13} r={5} fill="#e9f9ad" />
+        <circle cx={14} cy={13} r={5} fill={soft} stroke={BLUE} strokeWidth={0.6} />
         <rect x={22} y={9} width={20} height={3} rx={1} fill={BLUE} />
         <rect x={22} y={15} width={14} height={1.6} rx={0.8} fill={LINE} />
         <rect x={8} y={24} width={36} height={0.6} fill={BLUE} opacity={0.5} />
@@ -99,7 +101,7 @@ export function TemplateThumbnail({ layout }: { layout: TemplateLayout }) {
       content = (<>
         {[0, 1, 2].map((i) => (
           <g key={i}>
-            <rect x={8} y={7 + i * 21} width={18} height={12} rx={1} fill="#f4fcdb" stroke={BLUE} strokeWidth={0.7} />
+            <rect x={8} y={7 + i * 21} width={18} height={12} rx={1} fill={soft} stroke={BLUE} strokeWidth={0.7} />
             <rect x={10} y={9.5 + i * 21} width={10} height={1.8} rx={0.8} fill={BLUE} />
             <rect x={29} y={8 + i * 21} width={15} height={1.6} rx={0.8} fill={LINE} />
             <rect x={29} y={11.5 + i * 21} width={13} height={1.6} rx={0.8} fill={LINE} />
@@ -111,8 +113,8 @@ export function TemplateThumbnail({ layout }: { layout: TemplateLayout }) {
   }
 
   return (
-    <svg width={52} height={72} viewBox="0 0 52 72" aria-hidden focusable="false">
-      <rect x={0.5} y={0.5} width={51} height={71} rx={3} fill="#fff" stroke="#D1D1D1" />
+    <svg width={width} height={(width * 72) / 52} viewBox="0 0 52 72" aria-hidden focusable="false">
+      <rect x={0.5} y={0.5} width={51} height={71} rx={3} fill="#fff" stroke="#dfe2e6" strokeWidth={0.6} />
       {content}
     </svg>
   );

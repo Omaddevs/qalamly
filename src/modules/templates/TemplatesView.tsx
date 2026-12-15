@@ -1,66 +1,135 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
-  Badge, Button, Caption1, Card, makeStyles, SearchBox, Tab, TabList, Text, tokens,
-} from "@fluentui/react-components";
+  Briefcase, FileDoc, GraduationCap, Info, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
+} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
-import { ViewLayout } from "../../components/ViewLayout";
-import { FeatureNotice } from "../../components/FeatureNotice";
 import { TemplateThumbnail } from "./TemplateThumbnail";
-import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory } from "./catalog";
+import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory, type TemplateInfo } from "./catalog";
 
-const useStyles = makeStyles({
-  tabs: { marginLeft: "-10px", marginRight: "-10px", flexWrap: "wrap" },
-  muted: { color: tokens.colorNeutralForeground3 },
-  list: { display: "flex", flexDirection: "column", gap: "10px" },
-  card: { display: "grid", gridTemplateColumns: "52px 1fr", columnGap: "12px", padding: "10px" },
-  body: { display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 },
-  badges: { display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "2px" },
-  use: { alignSelf: "flex-start", marginTop: "6px" },
-});
+type Filter = TemplateCategory | "all";
 
 const categoryKey = (c: TemplateCategory) => `tpl.cat.${c}` as MessageKey;
 
+/** Category colour: accent for the page sketch, soft for the card's backdrop. */
+const TONE: Record<TemplateCategory, { accent: string; soft: string }> = {
+  academic: { accent: "#8db310", soft: "#f4fcdb" },
+  business: { accent: "#3b6fe0", soft: "#e8efff" },
+  personal: { accent: "#8a5cf0", soft: "#f0eafe" },
+};
+const ICON: Record<Filter, Icon> = {
+  all: SquaresFour, academic: GraduationCap, business: Briefcase, personal: UserCircle,
+};
+
+/** Three real catalogue thumbnails fanned out behind the header text. */
+function HeaderStack() {
+  const picks = useMemo(() => {
+    const first = (c: TemplateCategory) => TEMPLATES.find((t) => t.category === c);
+    return (["business", "academic", "personal"] as const).map(first).filter((t): t is TemplateInfo => !!t);
+  }, []);
+  return (
+    <div className="tp-stack" aria-hidden>
+      {picks.map((tpl, i) => (
+        <span key={tpl.id} className={`tp-stack-page p${i}`}>
+          <TemplateThumbnail layout={tpl.layout} width={56} {...TONE[tpl.category]} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function TemplatesView() {
-  const styles = useStyles();
   const { t, locale } = useI18n();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<TemplateCategory | "all">("all");
+  const [category, setCategory] = useState<Filter>("all");
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const results = useMemo(() => searchTemplates(TEMPLATES, query, category), [query, category]);
+  const counts = useMemo(() => {
+    const n = (c: Filter) => searchTemplates(TEMPLATES, query, c).length;
+    return { all: n("all"), academic: n("academic"), business: n("business"), personal: n("personal") };
+  }, [query]);
+
+  const filters: Filter[] = ["all", ...TEMPLATE_CATEGORIES];
+  const reset = () => {
+    setQuery("");
+    setCategory("all");
+    inputRef.current?.focus();
+  };
 
   return (
-    <ViewLayout title={t("nav.templates")}>
-      <FeatureNotice kind="stage" stage={6} />
-      <SearchBox placeholder={t("tpl.search")} value={query} onChange={(_, d) => setQuery(d.value)} />
-      <TabList className={styles.tabs} size="small" selectedValue={category}
-        onTabSelect={(_, d) => setCategory(d.value as TemplateCategory | "all")}>
-        <Tab value="all">{t("tpl.all")}</Tab>
-        {TEMPLATE_CATEGORIES.map((c) => <Tab key={c} value={c}>{t(categoryKey(c))}</Tab>)}
-      </TabList>
-      <Caption1 className={styles.muted}>{t("tpl.count", { count: results.length })}</Caption1>
+    <div className="tr">
+      <section className="tr-head tp-head">
+        <div className="tr-wash" aria-hidden />
+        <div className="tr-paper" aria-hidden />
+        <HeaderStack />
+        <span className="tr-greet"><Layout size={15} weight="duotone" />{t("tpl.eyebrow", { count: TEMPLATES.length })}</span>
+        <h2 className="tr-title tp-title">{t("tpl.title")} <em>{t("tpl.titleEm")}</em> {t("tpl.titleEnd")}</h2>
+        <p className="tr-sub">{t("tpl.sub")}</p>
+      </section>
+
+      <div className="tp-tools">
+        <label className="tp-search">
+          <MagnifyingGlass size={17} weight="bold" />
+          <input ref={inputRef} type="search" value={query} placeholder={t("tpl.search")}
+            onChange={(e) => setQuery(e.target.value)} aria-label={t("tpl.search")} />
+          {query ? (
+            <button type="button" className="tp-search-clear" onClick={() => setQuery("")} aria-label={t("tpl.clear")}>
+              <X size={13} weight="bold" />
+            </button>
+          ) : null}
+        </label>
+        <div className="tp-filters" role="tablist">
+          {filters.map((c) => {
+            const Ic = ICON[c];
+            const on = category === c;
+            return (
+              <button key={c} type="button" role="tab" aria-selected={on} className={`tp-filter${on ? " on" : ""}`}
+                onClick={() => setCategory(c)}>
+                <Ic size={15} weight={on ? "fill" : "bold"} />
+                {c === "all" ? t("tpl.all") : t(categoryKey(c))}
+                <span className="tp-filter-n">{counts[c]}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="tp-soon"><Info size={16} weight="fill" /><span>{t("tpl.soon")}</span></div>
+
+      <div className="tp-count">{t("tpl.count", { count: results.length })}</div>
 
       {results.length === 0 ? (
-        <Text className={styles.muted}>{t("tpl.empty")}</Text>
-      ) : (
-        <div className={styles.list}>
-          {results.map((tpl) => (
-            <Card key={tpl.id} className={styles.card} size="small">
-              <TemplateThumbnail layout={tpl.layout} />
-              <div className={styles.body}>
-                <Text weight="semibold">{tpl.title[locale]}</Text>
-                <Caption1 className={styles.muted}>{tpl.description[locale]}</Caption1>
-                <div className={styles.badges}>
-                  <Badge appearance="tint" color="brand" title={t("tpl.category")}>{t(categoryKey(tpl.category))}</Badge>
-                  <Badge appearance="outline" color="informative" title={t("tpl.language")}>
-                    {tpl.languages.map((l) => l.toUpperCase()).join(" · ")}
-                  </Badge>
-                  <Badge appearance="outline" color="informative" title={t("tpl.format")}>{tpl.format}</Badge>
-                </div>
-                <Button className={styles.use} size="small" appearance="primary" disabled>{t("tpl.use")}</Button>
-              </div>
-            </Card>
-          ))}
+        <div className="tp-empty">
+          <span className="tp-empty-ic"><MagnifyingGlass size={26} weight="duotone" /></span>
+          <b>{t("tpl.empty")}</b>
+          <span>{t("tpl.emptyHint")}</span>
+          <button type="button" className="btn primary sm" onClick={reset}>{t("tpl.clear")}</button>
         </div>
+      ) : (
+        <ul className="tp-grid">
+          {results.map((tpl, i) => {
+            const tone = TONE[tpl.category];
+            const CatIcon = ICON[tpl.category];
+            return (
+              <li key={tpl.id} className="tp-card" style={{ animationDelay: `${Math.min(i, 10) * 35}ms`, ["--tp-soft" as string]: tone.soft, ["--tp-accent" as string]: tone.accent }}>
+                <div className="tp-preview">
+                  <span className="tp-page"><TemplateThumbnail layout={tpl.layout} width={66} {...tone} /></span>
+                  <span className="tp-format"><FileDoc size={12} weight="fill" />{tpl.format}</span>
+                </div>
+                <div className="tp-body">
+                  <span className="tp-cat"><CatIcon size={12} weight="fill" />{t(categoryKey(tpl.category))}</span>
+                  <h3 className="tp-name">{tpl.title[locale]}</h3>
+                  <p className="tp-desc">{tpl.description[locale]}</p>
+                  <div className="tp-langs" title={t("tpl.language")}>
+                    {tpl.languages.map((l) => <span key={l}>{l.toUpperCase()}</span>)}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </ViewLayout>
+    </div>
   );
 }

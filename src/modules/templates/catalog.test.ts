@@ -42,4 +42,10 @@ describe("searchTemplates", () => {
   it("combines query and category", () => {
     expect(searchTemplates(TEMPLATES, "kurs", "business")).toEqual([]);
   });
+  it("finds Uzbek templates whatever script the query is typed in", () => {
+    const ids = (q: string) => searchTemplates(TEMPLATES, q).map((t) => t.id);
+    expect(ids("mustaqil ish")).toContain("independent-work");
+    expect(ids("mustaqil iş")).toContain("independent-work");
+    expect(ids("мустақил иш")).toContain("independent-work");
+  });
 });

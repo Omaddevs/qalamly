@@ -1,4 +1,7 @@
 import type { Locale } from "../../i18n";
+import { convert, detectScript } from "../transliteration/alifbo";
+
+const toNewLatin = (text: string) => convert(text, detectScript(text), "new");
 
 // Built-in template catalogue (metadata only). In a later version the same
 // shape is served by the backend (GET /templates), so templates can be managed
@@ -206,12 +209,16 @@ export function searchTemplates(
   query: string,
   category: TemplateCategory | "all" = "all",
 ): TemplateInfo[] {
-  const q = query.trim().toLocaleLowerCase();
+  const raw = query.trim().toLocaleLowerCase();
+  // Uzbek users type in current Latin (sh, oʻ), new Latin (ş, ö) or Cyrillic: compare in new Latin too.
+  const queries = raw ? [...new Set([raw, toNewLatin(raw)])] : [];
   return templates.filter((tpl) => {
     if (category !== "all" && tpl.category !== category) return false;
-    if (!q) return true;
-    return [...Object.values(tpl.title), ...Object.values(tpl.description)].some((text) =>
-      text.toLocaleLowerCase().includes(q),
-    );
+    if (!queries.length) return true;
+    return [...Object.values(tpl.title), ...Object.values(tpl.description)].some((text) => {
+      const lower = text.toLocaleLowerCase();
+      const variants = [lower, toNewLatin(lower)];
+      return queries.some((q) => variants.some((v) => v.includes(q)));
+    });
   });
 }
