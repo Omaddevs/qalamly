@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Tooltip } from "@fluentui/react-components";
 import {
-  ArrowRight, ArrowsLeftRight, ArrowSquareIn, Check, CloudSlash, Copy, FilePlus, FileText, Lightning,
-  LockSimple, Sparkle, TextAa, TextT,
+  ArrowRight, ArrowsLeftRight, ArrowSquareIn, Check, CheckCircle, CircleNotch, CloudSlash, Copy, FilePlus, FileText,
+  Info, Lightning, LockSimple, Sparkle, TextAa, TextT, WarningCircle,
 } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { PickerButton, type PickerItem } from "../../components/PickerButton";
 import type { Scope } from "../../types/scope";
+import type { HostInfo } from "../../services/office/officeHost";
+import {
+  insertAfterSelection, readSelectionText, rewriteDocument, rewriteSelection, MAX_SELECTION_CHARS,
+} from "../../services/office/document";
 import { convert, detectScript, SCRIPTS, type Script } from "./alifbo";
+import { planReplacements, type FromScript } from "./plan";
 
-type FromScript = Script | "auto";
+type Busy = null | "load" | "selection" | "document" | "insert";
+type Notice = { tone: "ok" | "info" | "error"; text: string };
 
-const MAX_CHARS = 20000;
+const MAX_CHARS = MAX_SELECTION_CHARS;
 const GLYPH: Record<Script, string> = { old: "Oʻ", new: "Ö", cyr: "Ў" };
 const RULES = ["Oʻ", "Gʻ", "Sh", "Ch"] as const;
 const DEMO = "Oʻzbekiston";
@@ -59,8 +65,13 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function TransliterationView() {
+export function TransliterationView({ host }: { host: HostInfo | null }) {
   const { t } = useI18n();
+  const inWord = !!host?.inOffice;
+  const [busy, setBusy] = useState<Busy>(null);
+  const [confirmDoc, setConfirmDoc] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [from, setFrom] = useState<FromScript>("auto");
   const [to, setTo] = useState<Script>("new");
   const [scope, setScope] = useState<Scope>("selection");
@@ -92,7 +103,46 @@ export function TransliterationView() {
     window.setTimeout(() => setCopied(false), 1600);
   };
 
-  const stage3 = t("common.comingInStage", { stage: 3 });
+  /** Run a Word action with one busy state and a clear outcome message. */
+  const run = async (kind: Exclude<Busy, null>, action: () => Promise<Notice | null>) => {
+    setBusy(kind);
+    setNotice(null);
+    try {
+      const result = await action();
+      if (result) setNotice(result);
+    } catch {
+      setNotice({ tone: "error", text: t("tl.failed") });
+    } finally {
+      setBusy(null);
+      setProgress(null);
+    }
+  };
+  const planner = (pieces: readonly string[]) => planReplacements(pieces, from, to);
+  const changedNotice = (n: number): Notice =>
+    n > 0 ? { tone: "ok", text: t("tl.done", { n }) } : { tone: "info", text: t("tl.noneChanged") };
+
+  const loadFromWord = () => run("load", async () => {
+    const { text: selected, truncated } = await readSelectionText();
+    if (!selected.trim()) return { tone: "info", text: t("tl.noSelection") };
+    setText(selected);
+    return { tone: truncated ? "info" : "ok", text: truncated ? t("tl.truncated", { n: MAX_SELECTION_CHARS }) : t("tl.loaded") };
+  });
+  const applySelection = () => run("selection", async () => {
+    const n = await rewriteSelection(planner);
+    return n === null ? { tone: "info", text: t("tl.noSelection") } : changedNotice(n);
+  });
+  const applyDocument = () => {
+    setConfirmDoc(false);
+    void run("document", async () => changedNotice(await rewriteDocument(planner, (done, total) => setProgress({ done, total }))));
+  };
+  const insertResult = () => run("insert", async () => {
+    await insertAfterSelection(output);
+    return { tone: "ok", text: t("tl.inserted") };
+  });
+
+  const notInWord = t("tl.notInWord");
+  const wordTip = (node: React.ReactElement) =>
+    inWord ? node : <Tooltip content={notInWord} relationship="description">{node}</Tooltip>;
 
   return (
     <div className="tr">
@@ -123,7 +173,7 @@ export function TransliterationView() {
             <div className="tr-seg" role="radiogroup" aria-label={t("common.scope")}>
               {(["selection", "document"] as const).map((s) => (
                 <button key={s} type="button" role="radio" aria-checked={scope === s}
-                  className={scope === s ? "on" : undefined} onClick={() => setScope(s)}>
+                  className={scope === s ? "on" : undefined} onClick={() => { setScope(s); setConfirmDoc(false); setNotice(null); }}>
                   {s === "selection" ? <TextT size={14} weight="bold" /> : <FileText size={14} weight="bold" />}
                   {t(s === "selection" ? "common.selection" : "common.document")}
                 </button>
@@ -136,7 +186,7 @@ export function TransliterationView() {
           ) : (
             <div className="tr-doc">
               <span className="tr-doc-ic"><FileText size={22} weight="duotone" /></span>
-              <span>{t("tr.docHint")}</span>
+              <span>{t("tl.docHint")}</span>
             </div>
           )}
           <div className="tr-pane-foot">
@@ -147,11 +197,12 @@ export function TransliterationView() {
                 <>{t("tr.chars", { n: text.length })}</>
               ) : null}
             </span>
-            <Tooltip content={t("tr.fromWordSoon")} relationship="description">
-              <button type="button" className="tr-chip" disabled aria-disabled>
-                <ArrowSquareIn size={13} weight="bold" />{t("tr.fromWord")}
-              </button>
-            </Tooltip>
+            {scope === "selection" ? wordTip(
+              <button type="button" className="tr-chip" disabled={!inWord || busy !== null} onClick={() => void loadFromWord()}>
+                {busy === "load" ? <CircleNotch size={13} className="au-spin" /> : <ArrowSquareIn size={13} weight="bold" />}
+                {t("tr.fromWord")}
+              </button>,
+            ) : null}
           </div>
         </div>
 
@@ -176,11 +227,41 @@ export function TransliterationView() {
               {copied ? <Check size={13} weight="bold" /> : <Copy size={13} weight="bold" />}
               {copied ? t("tl.copied") : t("common.copy")}
             </button>
-            <Tooltip content={stage3} relationship="description">
-              <button type="button" className="tr-chip" disabled aria-disabled><FilePlus size={13} weight="bold" />{t("common.insert")}</button>
-            </Tooltip>
+            {wordTip(
+              <button type="button" className="tr-chip" disabled={!inWord || !output || scope !== "selection" || busy !== null}
+                onClick={() => void insertResult()}>
+                {busy === "insert" ? <CircleNotch size={13} className="au-spin" /> : <FilePlus size={13} weight="bold" />}
+                {t("common.insert")}
+              </button>,
+            )}
           </div>
         </div>
+
+        {confirmDoc ? (
+          <div className="tl-confirm" role="alertdialog" aria-label={t("tl.applyDoc")}>
+            <span className="tl-confirm-ic"><WarningCircle size={18} weight="fill" /></span>
+            <p>{t("tl.confirmDoc", { script: scriptName(to) })}</p>
+            <div className="tl-confirm-actions">
+              <button type="button" className="tr-chip" onClick={() => setConfirmDoc(false)}>{t("tl.cancel")}</button>
+              <button type="button" className="tl-confirm-go" onClick={applyDocument}>{t("tl.confirm")}</button>
+            </div>
+          </div>
+        ) : wordTip(
+          <button type="button" className="tr-go" disabled={!inWord || busy !== null}
+            onClick={() => (scope === "document" ? setConfirmDoc(true) : void applySelection())}>
+            {busy === "selection" || busy === "document" ? <CircleNotch size={18} className="au-spin" /> : <TextAa size={18} weight="bold" />}
+            {busy === "document" && progress ? t("tl.progress", progress)
+              : busy ? t("tl.working")
+              : scope === "document" ? t("tl.applyDoc") : t("tl.applySel")}
+          </button>,
+        )}
+
+        {notice ? (
+          <div className={`tl-notice ${notice.tone}`} role="status">
+            {notice.tone === "ok" ? <CheckCircle size={16} weight="fill" /> : notice.tone === "error" ? <WarningCircle size={16} weight="fill" /> : <Info size={16} weight="fill" />}
+            <span>{notice.text}</span>
+          </div>
+        ) : null}
       </section>
 
       <section className="tl-rules">

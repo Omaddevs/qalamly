@@ -17,7 +17,7 @@ export function renderView(view: View, host: HostInfo | null) {
   switch (view) {
     case "chat": return <ChatView />;
     case "translate": return <TranslationView />;
-    case "translit": return <TransliterationView />;
+    case "translit": return <TransliterationView host={host} />;
     case "templates": return <TemplatesView />;
     case "writer": return <WriterView />;
     case "format": return <FormattingView />;

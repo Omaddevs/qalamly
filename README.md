@@ -14,7 +14,10 @@ document formatting. Interface language: Uzbek (English and Russian prepared).
 > and filtering, formatting settings editor, Word host detection, and the
 > Cyrillic ↔ Latin converter on typed or pasted text (current Latin, new Latin
 > Ö/Ğ/Ş/Ç and Cyrillic; offline, rule-based, ported from qalam-ai's `shared/alifbo.js`,
-> covered by unit tests). Applying it to the Word document arrives with stage 3.
+> covered by unit tests). In Word it also works on the document: take the selected
+> text, replace the selection in place, convert the whole document (after a
+> confirmation), or insert the result after the selection. Replacement goes word by
+> word, so bold/italic/fonts are kept, and Word's undo reverts it.
 > **Account:** sign in / sign up as on qalam-ai (e-mail or phone + password,
 > Google via an Office dialog, Telegram bot code). Validation runs locally; the
 > requests need a configured server (`VITE_API_BASE_URL`), see `backend/README.md`
