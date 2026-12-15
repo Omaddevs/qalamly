@@ -1,8 +1,8 @@
 {
-  "name": "officeai-word",
+  "name": "qalam-ai-word",
   "version": "0.1.0",
   "private": true,
-  "description": "OfficeAI — Your Intelligent Office Assistant. Microsoft Word add-in.",
+  "description": "qalam ai — Your Intelligent Office Assistant. Microsoft Word add-in.",
   "type": "module",
   "scripts": {
     "dev": "vite",

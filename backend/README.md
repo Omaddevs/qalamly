@@ -1,4 +1,4 @@
-# OfficeAI backend (placeholder)
+# qalam ai backend (placeholder)
 
 Reserved for the future **FastAPI** service (Python 3.11+, PostgreSQL, Redis).
 Nothing is implemented yet; see `docs/ARCHITECTURE.md` §6 for the planned API.

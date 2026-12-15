@@ -1,7 +1,7 @@
 // Uzbek (Latin) — default interface language. Source of truth for message keys.
 // Placeholders use {name} syntax, e.g. "{stage}-bosqich".
 export const uz = {
-  "app.name": "OfficeAI",
+  "app.name": "qalam ai",
   "app.tagline": "Aqlli ofis yordamchingiz",
 
   "nav.label": "Bo‘limlar",
@@ -103,7 +103,7 @@ export const uz = {
   "wr.instructions": "Qo‘shimcha ko‘rsatma (ixtiyoriy)",
   "wr.instructionsPlaceholder": "Masalan: hajmi 150 so‘z, rasmiy uslubda",
   "wr.run": "Bajarish",
-  "wr.integrity": "Akademik matnlarda OfficeAI manba, iqtibos yoki tadqiqot natijalarini o‘ylab topmaydi.",
+  "wr.integrity": "Akademik matnlarda qalam ai manba, iqtibos yoki tadqiqot natijalarini o‘ylab topmaydi.",
 
   "fm.preset": "Andoza",
   "fm.preset.academic": "Akademik (Times New Roman, 14, 1.5)",
@@ -134,7 +134,7 @@ export const uz = {
 
   "acc.notSignedIn": "Siz tizimga kirmagansiz",
   "acc.signIn": "Kirish",
-  "acc.signInNote": "Kirish OfficeAI serveri ulangach ishlaydi.",
+  "acc.signInNote": "Kirish qalam ai serveri ulangach ishlaydi.",
   "acc.subscription": "Obuna",
   "acc.subscriptionUnknown": "Obuna maʼlumotlari server ulangach ko‘rsatiladi.",
 

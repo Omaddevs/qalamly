@@ -1,4 +1,4 @@
-// OfficeAI design palette (lime / green). Single source for custom-styled parts;
+// qalam ai design palette (lime / green). Single source for custom-styled parts;
 // Fluent components get the same colours through the theme in theme.ts.
 export const palette = {
   lime: "#BEF264",

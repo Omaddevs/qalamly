@@ -1,7 +1,7 @@
 import type { Messages } from "./uz";
 
 export const ru: Messages = {
-  "app.name": "OfficeAI",
+  "app.name": "qalam ai",
   "app.tagline": "Ваш умный офисный помощник",
 
   "nav.label": "Разделы",
@@ -103,7 +103,7 @@ export const ru: Messages = {
   "wr.instructions": "Дополнительные указания (необязательно)",
   "wr.instructionsPlaceholder": "Например: около 150 слов, официальный стиль",
   "wr.run": "Выполнить",
-  "wr.integrity": "В академических текстах OfficeAI не выдумывает источники, цитаты или результаты исследований.",
+  "wr.integrity": "В академических текстах qalam ai не выдумывает источники, цитаты или результаты исследований.",
 
   "fm.preset": "Шаблон оформления",
   "fm.preset.academic": "Академический (Times New Roman, 14, 1.5)",
@@ -134,7 +134,7 @@ export const ru: Messages = {
 
   "acc.notSignedIn": "Вы не вошли в систему",
   "acc.signIn": "Войти",
-  "acc.signInNote": "Вход заработает после подключения сервера OfficeAI.",
+  "acc.signInNote": "Вход заработает после подключения сервера qalam ai.",
   "acc.subscription": "Подписка",
   "acc.subscriptionUnknown": "Данные о подписке появятся после подключения сервера.",
 

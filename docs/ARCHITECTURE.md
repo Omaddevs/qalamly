@@ -1,10 +1,10 @@
-# OfficeAI Word: Technical Architecture
+# qalam ai Word: Technical Architecture
 
 Status: **Stage 2** (interface). Last updated: 2026-12-15.
 
 ## 1. Overview
 
-OfficeAI is a Microsoft Word task-pane add-in (React + TypeScript + Office.js)
+qalam ai is a Microsoft Word task-pane add-in (React + TypeScript + Office.js)
 backed by a future FastAPI service. The add-in runs inside Word on Windows,
 macOS and the web; each host embeds a different browser engine and supports a
 different set of Word JavaScript API requirement sets.

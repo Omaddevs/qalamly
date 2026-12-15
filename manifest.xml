@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  OfficeAI Word add-in manifest (XML add-in-only manifest).
+  qalam ai Word add-in manifest (XML add-in-only manifest).
   Works in Word on Windows, Mac and the web.
   DEVELOPMENT manifest: every URL points to https://localhost:3000.
   For production, replace https://localhost:3000 with the HTTPS host that serves dist/.
@@ -11,16 +11,16 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>0a94bbd7-03f7-418d-a6d5-9b798b3ff639</Id>
-  <Version>1.0.0.0</Version>
-  <ProviderName>OfficeAI</ProviderName>
+  <Version>1.0.1.0</Version>
+  <ProviderName>qalam ai</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="OfficeAI">
-    <Override Locale="uz-Latn-UZ" Value="OfficeAI"/>
-    <Override Locale="ru-RU" Value="OfficeAI"/>
+  <DisplayName DefaultValue="qalam ai">
+    <Override Locale="uz-Latn-UZ" Value="qalam ai"/>
+    <Override Locale="ru-RU" Value="qalam ai"/>
   </DisplayName>
-  <Description DefaultValue="OfficeAI: your intelligent Office assistant. Translate, transliterate, write and format documents in Word.">
-    <Override Locale="uz-Latn-UZ" Value="OfficeAI: aqlli ofis yordamchingiz. Hujjatlarni tarjima qiling, transliteratsiya qiling, yozing va formatlang."/>
-    <Override Locale="ru-RU" Value="OfficeAI: ваш умный офисный помощник. Перевод, транслитерация, написание и форматирование документов в Word."/>
+  <Description DefaultValue="qalam ai: your intelligent Office assistant. Translate, transliterate, write and format documents in Word.">
+    <Override Locale="uz-Latn-UZ" Value="qalam ai: aqlli ofis yordamchingiz. Hujjatlarni tarjima qiling, transliteratsiya qiling, yozing va formatlang."/>
+    <Override Locale="ru-RU" Value="qalam ai: ваш умный офисный помощник. Перевод, транслитерация, написание и форматирование документов в Word."/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
@@ -93,21 +93,21 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="OfficeAI is ready">
-          <bt:Override Locale="uz-Latn-UZ" Value="OfficeAI tayyor"/>
-          <bt:Override Locale="ru-RU" Value="OfficeAI готов"/>
+        <bt:String id="GetStarted.Title" DefaultValue="qalam ai is ready">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai tayyor"/>
+          <bt:Override Locale="ru-RU" Value="qalam ai готов"/>
         </bt:String>
-        <bt:String id="Group.Label" DefaultValue="OfficeAI"/>
-        <bt:String id="TaskpaneButton.Label" DefaultValue="OfficeAI"/>
+        <bt:String id="Group.Label" DefaultValue="qalam ai"/>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="qalam ai"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Open OfficeAI from the Home tab.">
-          <bt:Override Locale="uz-Latn-UZ" Value="OfficeAI'ni Bosh sahifa (Home) yorlig'idan oching."/>
-          <bt:Override Locale="ru-RU" Value="Откройте OfficeAI на вкладке «Главная»."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Open qalam ai from the Home tab.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai’ni Bosh sahifa (Home) yorlig'idan oching."/>
+          <bt:Override Locale="ru-RU" Value="Откройте qalam ai на вкладке «Главная»."/>
         </bt:String>
-        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open the OfficeAI assistant.">
-          <bt:Override Locale="uz-Latn-UZ" Value="OfficeAI yordamchisini ochish."/>
-          <bt:Override Locale="ru-RU" Value="Открыть помощник OfficeAI."/>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open the qalam ai assistant.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai yordamchisini ochish."/>
+          <bt:Override Locale="ru-RU" Value="Открыть помощник qalam ai."/>
         </bt:String>
       </bt:LongStrings>
     </Resources>

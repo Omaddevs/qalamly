@@ -1,7 +1,7 @@
 import type { Messages } from "./uz";
 
 export const en: Messages = {
-  "app.name": "OfficeAI",
+  "app.name": "qalam ai",
   "app.tagline": "Your Intelligent Office Assistant",
 
   "nav.label": "Sections",
@@ -103,7 +103,7 @@ export const en: Messages = {
   "wr.instructions": "Additional instructions (optional)",
   "wr.instructionsPlaceholder": "E.g. about 150 words, formal tone",
   "wr.run": "Run",
-  "wr.integrity": "For academic text, OfficeAI never invents sources, citations or research findings.",
+  "wr.integrity": "For academic text, qalam ai never invents sources, citations or research findings.",
 
   "fm.preset": "Preset",
   "fm.preset.academic": "Academic (Times New Roman, 14, 1.5)",
@@ -134,7 +134,7 @@ export const en: Messages = {
 
   "acc.notSignedIn": "You're not signed in",
   "acc.signIn": "Sign in",
-  "acc.signInNote": "Sign-in works once the OfficeAI backend is connected.",
+  "acc.signInNote": "Sign-in works once the qalam ai backend is connected.",
   "acc.subscription": "Subscription",
   "acc.subscriptionUnknown": "Subscription details appear once the backend is connected.",
 

@@ -22,7 +22,7 @@ export interface RequestOptions {
   accessToken?: string;
 }
 
-/** Thin JSON client for the OfficeAI FastAPI backend. */
+/** Thin JSON client for the qalam ai FastAPI backend. */
 export class ApiClient {
   constructor(
     private readonly config: ApiConfigResult = getApiConfig(),
