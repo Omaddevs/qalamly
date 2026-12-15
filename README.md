@@ -1,0 +1,118 @@
+# OfficeAI for Microsoft Word
+
+**OfficeAI: Your Intelligent Office Assistant.** A Microsoft Word add-in for
+translation, Uzbek Cyrillic ↔ Latin transliteration, AI writing, templates and
+document formatting. Interface language: Uzbek (English and Russian prepared).
+
+> **Status: Stage 1 (scaffold).** The task pane opens in Word and shows the
+> Word connection status (host, platform, version, supported Word API level) and
+> backend status. Feature modules arrive in later stages; see
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Nothing is simulated: features that
+> need the backend show "not connected" until it exists.
+
+## Requirements
+
+- Node.js 20.19+ (tested with Node 24) and npm
+- Microsoft Word: Windows (Microsoft 365 / 2016+), Mac (16.x+), or Word on the web
+- macOS/Windows: permission to trust a local development certificate
+
+## Quick start (Word for Mac)
+
+```bash
+npm install
+npm run certs:install   # once: creates + trusts the localhost HTTPS certificate
+npm run start:mac       # starts the HTTPS dev server and sideloads into Word
+```
+
+`certs:install` triggers a macOS password dialog to trust the
+"Developer CA for Microsoft Office Add-ins" certificate. **Run it in your own
+Terminal** so you can approve the dialog. Without that trust, Word's task pane
+cannot load `https://localhost:3000`.
+
+Word opens a document with OfficeAI already loaded. Later, open it via
+**Home → OfficeAI**. Stop with `npm run stop`.
+
+### Manual sideload (alternative)
+
+```bash
+npm run dev    # https://localhost:3000
+cp manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
+```
+
+Restart Word, then **Insert → Add-ins → My Add-ins → Developer Add-ins → OfficeAI**.
+
+### Word on the web
+
+`npm run start:web` (you'll be asked for a document URL), or upload `manifest.xml` via
+**Insert → Add-ins → My Add-ins → Upload My Add-in** while `npm run dev` is running.
+
+### Windows
+
+`npx office-addin-debugging start manifest.xml desktop --app word --dev-server "npm run dev" --dev-server-port 3000`
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on `https://localhost:3000` |
+| `npm run build` | Type-check, then production build to `dist/` |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run validate` | Validate `manifest.xml` (uses Microsoft's online validation service) |
+| `npm run certs:install` / `certs:verify` | Install / check dev HTTPS certificates |
+| `npm run start:mac` / `start:web` | Dev server + sideload into Word |
+| `npm run stop` | Stop debugging and remove the sideloaded add-in |
+
+Debugging aid: `OFFICEAI_LOG_REQUESTS=1 npm run dev` logs every request, to
+confirm Word's web view is loading the task pane.
+
+## Configuration
+
+Copy `.env.example` to `.env`:
+
+| Variable | Meaning |
+|---|---|
+| `VITE_API_BASE_URL` | HTTPS URL of the OfficeAI backend (empty = not connected) |
+
+**Never put API keys in `.env` for the frontend.** Every `VITE_*` value is
+compiled into the JavaScript that runs in Word. Provider keys belong only in the backend.
+
+## Project structure
+
+```
+manifest.xml        Office add-in manifest (XML, dev URLs → localhost:3000)
+taskpane.html       Task pane entry      commands.html   Ribbon function file
+src/
+  taskpane/         App entry + shell
+  components/       Shared UI (Header, Logo, HostStatus)
+  modules/          chat, translation, transliteration, templates, writer, formatting
+  services/office   Office.js access (host detection; Word operations from Stage 3)
+  services/api      Backend config + HTTP client
+  services/ai, services/translation
+  hooks/  i18n/  styles/  types/  utils/
+public/assets/      Icons (regenerate: python3 -I scripts/generate-icons.py public/assets)
+backend/            Future FastAPI service
+docs/ARCHITECTURE.md
+```
+
+## Production deployment
+
+1. `npm run build` and host `dist/` on an HTTPS origin.
+2. In `manifest.xml`, replace every `https://localhost:3000` with that origin.
+3. Bump `<Version>` (must be ≥ 1.0), run `npm run validate`, then distribute via
+   Microsoft 365 admin center (centralized deployment) or AppSource.
+
+## Troubleshooting
+
+- **Task pane blank / "can't open add-in"**: the certificate isn't trusted. Check
+  `security dump-trust-settings` lists "Developer CA for Microsoft Office Add-ins";
+  if not, run `npm run certs:install` in Terminal and approve the dialog.
+  (`certs:verify` only checks the certificate is in the keychain, not that it is trusted.)
+  If the dialog never appears, trust it manually: **Keychain Access → login →
+  "Developer CA for Microsoft Office Add-ins" → Trust → When using this certificate:
+  Always Trust**, close and enter your password. Then quit Word (⌘Q) and reopen it.
+- **Port 3000 in use**: stop the other process; the manifest expects port 3000.
+- **Add-in doesn't appear in Mac Word**: confirm the manifest is in
+  `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` and restart Word.
+- **Stale UI**: clear Office's cache: `rm -rf ~/Library/Containers/com.microsoft.Word/Data/Library/Caches/*`
+  (with Word closed).

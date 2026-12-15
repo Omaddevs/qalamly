@@ -1,0 +1,39 @@
+{
+  "name": "officeai-word",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OfficeAI — Your Intelligent Office Assistant. Microsoft Word add-in.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "office-addin-manifest validate manifest.xml",
+    "certs:install": "office-addin-dev-certs install",
+    "certs:verify": "office-addin-dev-certs verify",
+    "start:mac": "office-addin-debugging start manifest.xml desktop --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "start:web": "office-addin-debugging start manifest.xml web --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "stop": "office-addin-debugging stop manifest.xml"
+  },
+  "dependencies": {
+    "@fluentui/react-components": "^9.75.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/office-js": "^1.0.618",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "office-addin-debugging": "^7.0.1",
+    "office-addin-dev-certs": "^3.0.1",
+    "office-addin-manifest": "^3.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}
