@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import devCerts from "office-addin-dev-certs";
 import type { Plugin } from "vite";
 
@@ -22,6 +23,7 @@ function requestLogger(): Plugin {
 }
 
 const DEV_PORT = 3000;
+const APP_VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 // Office requires the add-in to be served over HTTPS, even on localhost.
 // office-addin-dev-certs creates and trusts a local CA + localhost certificate
@@ -32,6 +34,7 @@ export default defineConfig(async ({ command, mode }) => {
 
   return {
     plugins: [react(), requestLogger()],
+    define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
     server: { port: DEV_PORT, strictPort: true, https },
     preview: { port: DEV_PORT, strictPort: true, https },
     build: {

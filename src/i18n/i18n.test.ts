@@ -20,3 +20,21 @@ describe("i18n", () => {
     expect(translate("en", "app.tagline")).toBe("Your Intelligent Office Assistant");
   });
 });
+
+describe("translate params", () => {
+  it("substitutes {placeholders}", () => {
+    expect(translate("uz", "common.comingInStage", { stage: 4 })).toBe("Bu amal 4-bosqichda ishga tushiriladi.");
+    expect(translate("en", "tpl.count", { count: 3 })).toBe("3 templates");
+  });
+  it("leaves unknown placeholders untouched", () => {
+    expect(translate("en", "tpl.count", {})).toBe("{count} templates");
+  });
+  it("every locale uses the same placeholders as uz", () => {
+    const names = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    for (const [locale, messages] of Object.entries(LOCALES)) {
+      for (const [key, value] of Object.entries(messages)) {
+        expect(names(value), `${locale}:${key}`).toEqual(names(LOCALES.uz[key as keyof typeof LOCALES.uz]));
+      }
+    }
+  });
+});

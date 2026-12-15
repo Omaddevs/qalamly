@@ -4,11 +4,18 @@
 translation, Uzbek Cyrillic ↔ Latin transliteration, AI writing, templates and
 document formatting. Interface language: Uzbek (English and Russian prepared).
 
-> **Status: Stage 1 (scaffold).** The task pane opens in Word and shows the
-> Word connection status (host, platform, version, supported Word API level) and
-> backend status. Feature modules arrive in later stages; see
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Nothing is simulated: features that
-> need the backend show "not connected" until it exists.
+> **Status: Stage 2 (interface).** The task pane has the full OfficeAI interface:
+> header with account and settings, navigation, and screens for AI Chat, Translation,
+> Cyrillic ↔ Latin, Templates (19 templates, searchable), AI Writer and Formatting
+> (configurable academic preset), plus Settings (interface language uz/en/ru,
+> Word connection status) and Account/Subscription.
+>
+> **What works today:** navigation, language switching (remembered), template search
+> and filtering, formatting settings editor, Word host detection.
+> **Not yet functional (clearly labelled in the UI):** anything that changes the
+> document (stages 3–8) and anything that needs the backend (AI, translation,
+> sign-in, subscription). Those buttons are disabled and the screen says why;
+> nothing is simulated. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Requirements
 
@@ -84,8 +91,9 @@ manifest.xml        Office add-in manifest (XML, dev URLs → localhost:3000)
 taskpane.html       Task pane entry      commands.html   Ribbon function file
 src/
   taskpane/         App entry + shell
-  components/       Shared UI (Header, Logo, HostStatus)
-  modules/          chat, translation, transliteration, templates, writer, formatting
+  components/       Shared UI (Header, NavBar, ViewLayout, ScopeSelector, PreviewBox, FeatureNotice, …)
+  modules/          chat, translation, transliteration, templates, writer, formatting, settings, account
+                    (each: View component + pure logic such as catalog.ts, presets.ts, languages.ts)
   services/office   Office.js access (host detection; Word operations from Stage 3)
   services/api      Backend config + HTTP client
   services/ai, services/translation

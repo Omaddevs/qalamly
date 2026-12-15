@@ -1,6 +1,6 @@
 # OfficeAI Word: Technical Architecture
 
-Status: **Stage 1** (scaffold). Last updated: 2026-12-15.
+Status: **Stage 2** (interface). Last updated: 2026-12-15.
 
 ## 1. Overview
 
@@ -163,10 +163,41 @@ covered by unit tests.
 `Messages`, so a missing key is a compile error, and a unit test checks key
 parity and non-empty strings.
 
-## 10. Stage plan
+## 10. UI structure (Stage 2)
+
+```
+App
+├─ Header        logo · name · status pill (popover: Word + backend details) · [Settings] [Account]
+├─ NavBar        icon+label tabs: Chat · Translate · Cyrillic↔Latin · Templates · Writer · Format
+└─ main (scrolls) one View per module, all built from shared parts:
+     ViewLayout · ScopeSelector (selection / whole document) · PreviewBox
+     ActionBar (Replace / Insert) · FeatureNotice (backend not connected / coming in stage N)
+```
+
+- **Design system:** lime/green palette in `styles/palette.ts` (single source of colours);
+  `styles/theme.ts` maps it onto Fluent tokens (primary buttons = lime with dark text,
+  checked controls and focus = green). Custom-drawn parts (Header, NavBar, StatusPill,
+  ConnectionAlert, chat hero, suggestion cards, Composer) use the palette directly.
+- **Narrow panes:** Word's task pane is ~320–350 px by default. Below 400–420 px the
+  header compacts, nav labels wrap so all six tabs stay visible, and the connection
+  alert stacks its button under the text. Checked by screenshots at 350 px and 512 px.
+- **Backend status** (`hooks/useBackend.tsx`) is shared app-wide: header pill,
+  connection alert and every backend-dependent button read the same state. "Reconnect"
+  performs a real `GET /health` when a backend URL is configured, and nothing otherwise.
+- Navigation is local state (`types/navigation.ts`); no router is needed in a task pane.
+- Views hold UI state only. Data and rules live next to them as pure modules
+  (`templates/catalog.ts`, `formatting/presets.ts`, `translation/languages.ts`,
+  `writer/operations.ts`) and are unit-tested.
+- Actions that cannot run yet are **disabled with an explanation**, never simulated.
+  Backend-dependent screens check `useBackend()`; stage-gated actions show `FeatureNotice kind="stage"`.
+- Interface language is stored in `localStorage` (`officeai.locale`), with a safe
+  fallback when storage is blocked.
+- `src/taskpane/App.test.tsx` server-renders every view in every locale as a smoke test.
+
+## 11. Stage plan
 
 1. ✅ Scaffold, manifest, certificates, sideload, architecture (this document)
-2. UI shell: navigation and all module screens
+2. ✅ UI shell: navigation and all module screens
 3. Office.js services: read/insert/replace selection and document
 4. Transliteration engine + tests
 5. Translation service architecture

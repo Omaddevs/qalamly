@@ -1,10 +1,28 @@
 import { createLightTheme, type BrandVariants, type Theme } from "@fluentui/react-components";
+import { palette } from "./palette";
 
-// OfficeAI brand ramp around Office blue (#0F6CBD at 80).
+// Green brand ramp (80 = #4D8A16) for focus rings, links, checked controls.
 const brand: BrandVariants = {
-  10: "#061724", 20: "#082338", 30: "#0A2E4A", 40: "#0C3B5E", 50: "#0E4775",
-  60: "#0F548C", 70: "#0F60A4", 80: "#0F6CBD", 90: "#2886DE", 100: "#479EF5",
-  110: "#62ABF5", 120: "#77B7F7", 130: "#96C6FA", 140: "#B4D6FA", 150: "#CFE4FA", 160: "#EBF3FC",
+  10: "#0B1A03", 20: "#132A06", 30: "#1B3A09", 40: "#224B0C", 50: "#2A5C0F", 60: "#336E12",
+  70: "#3E7C14", 80: "#4D8A16", 90: "#5E9E25", 100: "#73B23A", 110: "#89C452", 120: "#A0D56C",
+  130: "#B8E58A", 140: "#CFF0AA", 150: "#E3F8CC", 160: "#F3FCE8",
 };
 
-export const officeAiTheme: Theme = createLightTheme(brand);
+const base = createLightTheme(brand);
+
+export const officeAiTheme: Theme = {
+  ...base,
+  fontFamilyBase: palette.fontFamily,
+  // Primary buttons: lime background with dark text (matches the design, keeps contrast).
+  colorBrandBackground: palette.lime,
+  colorBrandBackgroundHover: palette.limeHover,
+  colorBrandBackgroundPressed: palette.limePressed,
+  colorBrandBackgroundSelected: palette.limeHover,
+  colorNeutralForegroundOnBrand: palette.onLime,
+  colorBrandBackground2: palette.limeSoft,
+  colorNeutralForeground1: palette.text,
+  colorNeutralStroke2: palette.border,
+  borderRadiusMedium: "10px",
+  borderRadiusLarge: "14px",
+  borderRadiusXLarge: "18px",
+};
