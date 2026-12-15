@@ -1,22 +1,25 @@
-import { useId } from "react";
+import { makeStyles } from "@fluentui/react-components";
 
-/** OfficeAI mark: white sparkles on a lime gradient tile. */
-export function Logo({ size = 40 }: { size?: number }) {
-  const gid = useId();
+const useStyles = makeStyles({
+  root: { display: "inline-flex", alignItems: "center", gap: "8px", flexShrink: 0 },
+  mark: { display: "block", height: "38px", width: "auto" },
+  wordmark: {
+    display: "block",
+    height: "27px",
+    width: "auto",
+    marginTop: "-2px",
+    "@media (max-width: 400px)": { height: "23px" },
+    "@media (max-width: 330px)": { display: "none" },
+  },
+});
+
+/** Official "qalam ai" logo: pen-nib mark + wordmark (assets in public/assets/brand). */
+export function Logo() {
+  const s = useStyles();
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="OfficeAI">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#C8F57A" />
-          <stop offset="1" stopColor="#86D63A" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="11" fill={`url(#${gid})`} />
-      <path
-        d="M17.5 9.5c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8Z"
-        fill="none" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round"
-      />
-      <path d="M27.5 8c.4 1.9 1.4 2.9 3.3 3.3-1.9.4-2.9 1.4-3.3 3.3-.4-1.9-1.4-2.9-3.3-3.3 1.9-.4 2.9-1.4 3.3-3.3Z" fill="#fff" />
-    </svg>
+    <span className={s.root} role="img" aria-label="qalam ai">
+      <img className={s.mark} src="/assets/brand/qalam-mark.png" alt="" width={22} height={38} draggable={false} />
+      <img className={s.wordmark} src="/assets/brand/qalam-wordmark.png" alt="" width={81} height={27} draggable={false} />
+    </span>
   );
 }

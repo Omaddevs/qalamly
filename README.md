@@ -98,7 +98,7 @@ src/
   services/api      Backend config + HTTP client
   services/ai, services/translation
   hooks/  i18n/  styles/  types/  utils/
-public/assets/      Icons (regenerate: python3 -I scripts/generate-icons.py public/assets)
+public/assets/      Icons + brand logo (rebuild from assets-src/brand: scripts/build-brand-icons.sh)
 backend/            Future FastAPI service
 docs/ARCHITECTURE.md
 ```

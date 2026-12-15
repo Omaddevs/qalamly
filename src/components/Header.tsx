@@ -17,17 +17,7 @@ const useStyles = makeStyles({
     backgroundColor: palette.surface,
     "@media (max-width: 400px)": { gap: "8px", padding: "12px 10px 10px 12px" },
   },
-  logo: { flexShrink: 0, display: "flex" },
-  name: {
-    margin: 0,
-    fontSize: "21px",
-    fontWeight: 700,
-    letterSpacing: "-0.4px",
-    color: palette.text,
-    whiteSpace: "nowrap",
-    "@media (max-width: 400px)": { fontSize: "18px" },
-    "@media (max-width: 330px)": { display: "none" },
-  },
+  brand: { margin: 0, display: "flex", flexShrink: 0 },
   spacer: { flexGrow: 1, minWidth: "4px" },
   actions: { display: "flex", gap: "8px", flexShrink: 0, "@media (max-width: 400px)": { gap: "6px" } },
   button: { "@media (max-width: 400px)": { width: "34px", height: "34px", borderRadius: "10px" } },
@@ -38,8 +28,7 @@ export function Header(props: { active: View; onOpen: (view: View) => void; host
   const { t } = useI18n();
   return (
     <header className={s.root}>
-      <span className={s.logo}><Logo size={36} /></span>
-      <h1 className={s.name}>{t("app.name")}</h1>
+      <h1 className={s.brand}><Logo /></h1>
       <StatusPill host={props.host} />
       <div className={s.spacer} />
       <div className={s.actions}>
