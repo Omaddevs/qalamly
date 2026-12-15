@@ -1,63 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   CheckCircle, CircleNotch, Crown, EnvelopeSimple, LockSimple, Phone, SignOut, Sparkle, TelegramLogo,
 } from "@phosphor-icons/react";
-import { useI18n, type MessageKey } from "../../i18n";
+import { useI18n } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import type { AuthUser } from "../../services/auth/authService";
-import { TemplateThumbnail } from "../templates/TemplateThumbnail";
-import { TEMPLATES, type TemplateCategory } from "../templates/catalog";
 import { AuthPanel, GoogleMark } from "./AuthPanel";
-
-const TONE: Record<TemplateCategory, { accent: string; soft: string }> = {
-  academic: { accent: "#8db310", soft: "#f4fcdb" },
-  business: { accent: "#3b6fe0", soft: "#e8efff" },
-  personal: { accent: "#8a5cf0", soft: "#f0eafe" },
-};
-const SHOW_COUNT = 3;
-
-/** Dark showcase card: real template pages drifting on a tilted wall, with rotating captions (as on qalam-ai). */
-function Showcase() {
-  const { t } = useI18n();
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setI((x) => (x + 1) % SHOW_COUNT), 5200);
-    return () => window.clearInterval(id);
-  }, []);
-  const cols = useMemo(() => [0, 1, 2].map((c) => TEMPLATES.filter((_, k) => k % 3 === c)), []);
-  const [title, text] = t(`acc.show.${i}` as MessageKey).split("|");
-  return (
-    <section className="au-show" aria-live="polite">
-      <div className="au-wall" aria-hidden>
-        <div className="au-wall-tilt">
-          {cols.map((col, c) => (
-            <div key={c} className={`au-wall-col ${c % 2 ? "down" : "up"}`} style={{ ["--dur" as string]: `${46 + c * 8}s` }}>
-              <div className="au-wall-track">
-                {[...col, ...col].map((tpl, k) => (
-                  <span key={`${tpl.id}-${k}`} className="au-wall-card">
-                    <TemplateThumbnail layout={tpl.layout} width={74} {...TONE[tpl.category]} />
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="au-show-copy">
-        <h2 key={`h${i}`}>{title}</h2>
-        <p key={`p${i}`}>{text}</p>
-        <div className="au-dots" role="tablist">
-          {Array.from({ length: SHOW_COUNT }, (_, k) => (
-            <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={String(k + 1)}
-              className={k === i ? "on" : undefined} onClick={() => setI(k)} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 const initials = (u: AuthUser) => {
   const base = (u.name ?? u.email ?? u.phone ?? "?").trim();
@@ -134,7 +83,6 @@ export function AccountView() {
     <div className="tr">
       {user ? <Profile user={user} /> : (
         <>
-          <Showcase />
           <ConnectionAlert compact />
           <AuthPanel />
         </>

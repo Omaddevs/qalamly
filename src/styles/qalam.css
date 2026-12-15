@@ -1237,36 +1237,6 @@ div.fm-preset { cursor: default; }
 .tg-status.s-opened { color: #1b8bc0; }
 .tg-status.s-verified { color: var(--brand-fg); }
 
-/* Showcase */
-.au-show {
-  position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 238px; border-radius: 22px; color: #fff;
-  background:
-    radial-gradient(60% 50% at 80% 0%, rgba(198,244,50,.29), transparent 70%),
-    radial-gradient(50% 50% at 0% 100%, rgba(124,108,242,.2), transparent 70%),
-    #0e0f12;
-}
-.au-wall { position: absolute; inset: 0; overflow: hidden; }
-.au-wall-tilt {
-  position: absolute; top: -40%; left: -12%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-  width: 124%; height: 190%; transform: rotate(-14deg);
-}
-.au-wall-col { position: relative; overflow: hidden; }
-.au-wall-track { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 14px; animation: au-wall-up var(--dur, 50s) linear infinite; will-change: transform; }
-.au-wall-col.down .au-wall-track { animation-name: au-wall-down; }
-.au-wall-card { flex-shrink: 0; line-height: 0; border-radius: 6px; overflow: hidden; opacity: .9; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 20px 40px -16px rgba(0,0,0,.75); }
-.au-wall::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(14,15,18,.35) 0%, transparent 20%, rgba(14,15,18,.7) 55%, #0e0f12 82%);
-}
-@keyframes au-wall-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-@keyframes au-wall-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
-.au-show-copy { position: relative; z-index: 2; margin-top: auto; padding: 18px 18px 18px; text-align: center; }
-.au-show-copy h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.03em; animation: au-in .6s cubic-bezier(.22,1,.36,1) both; }
-.au-show-copy p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #a3a8b2; animation: au-in .6s .06s cubic-bezier(.22,1,.36,1) both; }
-.au-dots { display: flex; justify-content: center; gap: 7px; margin-top: 14px; }
-.au-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: rgba(255,255,255,.22); cursor: pointer; transition: width .35s cubic-bezier(.22,1,.36,1), background .3s; }
-.au-dots button.on { width: 22px; background: #fff; }
-
 /* Signed in */
 .pf-card {
   position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -1303,7 +1273,7 @@ div.fm-preset { cursor: default; }
 .pf-restoring { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 0; font-size: 13.5px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .au-wall-track, .au-card, .au-h, .au-lead, .au-show-copy h2, .au-show-copy p { animation: none; }
+  .au-card, .au-h, .au-lead { animation: none; }
 }
 
 /* ───────── Status popover ───────── */
