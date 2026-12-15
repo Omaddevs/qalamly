@@ -1040,3 +1040,82 @@ div.fm-preset { cursor: default; }
 .fm-m-area i:last-child { width: 60%; }
 
 @media (prefers-reduced-motion: reduce) { .fm-live { animation: none; } }
+
+/* ───────── Settings ───────── */
+.st-title { max-width: calc(100% - 60px); }
+.st-gear {
+  position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 52px; height: 52px;
+  border-radius: 50%; background: #fff; color: var(--brand-fg); border: 1px solid #ebe8e1;
+  box-shadow: 0 8px 20px rgba(16,24,40,.10);
+}
+.st-gear svg { animation: qa-spin 14s linear infinite; }
+.st-section { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-card); }
+
+.st-langs { display: flex; flex-direction: column; gap: 6px; }
+.st-lang {
+  display: flex; align-items: center; gap: 11px; padding: 9px 11px 9px 9px;
+  border: 1px solid var(--line); border-radius: 14px; background: #fafbfc;
+  font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.st-lang:hover { background: #fff; border-color: #d5d9df; }
+.st-lang.on { background: #fff; border-color: var(--brand-ink); box-shadow: 0 0 0 1px var(--brand-ink); }
+.st-lang .tr-code { width: 34px; height: 34px; border-radius: 10px; }
+.st-lang-text { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; }
+.st-lang-text b { font-size: 14px; font-weight: 650; color: var(--ink); }
+.st-lang-text span { overflow: hidden; font-family: var(--font-serif); font-size: 14px; font-style: italic; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.st-radio {
+  display: grid; place-items: center; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid #cfd4da; color: var(--brand-ink); transition: all .15s;
+}
+.st-lang.on .st-radio { border-color: var(--brand-strong); background: var(--brand); animation: wr-pop .25s cubic-bezier(.3,1.6,.5,1); }
+
+.st-conn { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.st-tile { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #fafbfc; }
+.st-tile.ok { background: linear-gradient(180deg, #f7fdea 0%, #fff 70%); border-color: var(--brand-line); }
+.st-tile.warn { background: linear-gradient(180deg, #fff8ea 0%, #fff 70%); border-color: #f3e2bd; }
+.st-tile-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.st-tile-ic { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; color: #fff; }
+.st-tile-ic.word { background: linear-gradient(135deg, #2b7cd3, #185abd); }
+.st-tile-ic.server { background: var(--brand-ink); color: var(--brand); }
+.st-tile-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-grow: 1; min-width: 0; }
+.st-tile-name { max-width: 100%; overflow: hidden; font-size: 13.5px; font-weight: 650; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+.st-pill {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 20px; padding: 0 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 650; background: var(--hover); color: var(--ink-2);
+}
+.st-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st-pill.ok { background: var(--brand-soft); color: var(--brand-fg); }
+.st-pill.ok i { background: var(--brand-strong); animation: fm-pulse 2s infinite; }
+.st-pill.warn, .st-pill.off { background: #fff1d6; color: #9a5b00; }
+.st-pill.busy { background: var(--hover); color: var(--ink-2); }
+.st-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.st-facts div { min-width: 0; padding: 8px 9px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.st-facts dt { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.st-facts dd { margin: 2px 0 0; overflow: hidden; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+.st-req { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+.st-req.ok { color: var(--brand-fg); }
+.st-req.warn { color: #9a5b00; }
+.st-tile-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.st-url { overflow: hidden; padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.st-recheck { align-self: flex-start; }
+
+.st-privacy { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.st-privacy li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.st-privacy li + li { border-top: 1px dashed var(--line); }
+.st-privacy li span { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-fg); }
+
+.st-about {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 14px 18px;
+  border-radius: 20px; background: var(--brand-ink); color: #fff; text-align: center;
+}
+.st-about::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(60% 80% at 50% 0%, rgba(198,244,50,.28), transparent 70%);
+}
+.st-about > * { position: relative; }
+.st-about-mark { color: #fff; }
+.st-about-mark .wm-qalam, .st-about-mark .wm-ai { color: #fff; }
+.st-about-mark svg { filter: invert(1); }
+.st-about-sub { font-size: 12.5px; color: rgba(255,255,255,.65); }
+.st-about-ver { height: 22px; padding: 0 10px; border-radius: 999px; background: var(--brand); color: var(--brand-ink); font-size: 11.5px; font-weight: 700; line-height: 22px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .st-gear svg { animation: none; } }

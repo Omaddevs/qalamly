@@ -51,3 +51,20 @@ export async function initOffice(timeoutMs = 10_000): Promise<HostInfo> {
     wordApi: highestContiguousVersion(WORD_API_VERSIONS, isWordApiSupported),
   };
 }
+
+/** The add-in's minimum Word API requirement set (see manifest.xml). */
+export const MIN_WORD_API = "1.3";
+
+/** True when a requirement-set version such as "1.9" is at least `min` ("1.3"). Compares numerically, so 1.10 > 1.9. */
+export function meetsVersion(version: string | null, min: string = MIN_WORD_API): boolean {
+  if (!version) return false;
+  const a = version.split(".").map(Number);
+  const b = min.split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (Number.isNaN(x)) return false;
+    if (x !== y) return x > y;
+  }
+  return true;
+}

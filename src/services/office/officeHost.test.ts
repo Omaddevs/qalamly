@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highestContiguousVersion, initOffice, WORD_API_VERSIONS } from "./officeHost";
+import { highestContiguousVersion, initOffice, meetsVersion, WORD_API_VERSIONS } from "./officeHost";
 
 describe("highestContiguousVersion", () => {
   it("returns the highest version with no gaps below it", () => {
@@ -17,5 +17,15 @@ describe("highestContiguousVersion", () => {
 describe("initOffice", () => {
   it("reports inOffice=false when Office.js is not loaded", async () => {
     await expect(initOffice()).resolves.toMatchObject({ inOffice: false, host: null });
+  });
+});
+
+describe("meetsVersion", () => {
+  it("compares requirement-set versions numerically", () => {
+    expect(meetsVersion("1.9")).toBe(true);
+    expect(meetsVersion("1.3")).toBe(true);
+    expect(meetsVersion("1.2")).toBe(false);
+    expect(meetsVersion("1.10", "1.9")).toBe(true);
+    expect(meetsVersion(null)).toBe(false);
   });
 });
