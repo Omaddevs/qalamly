@@ -126,6 +126,10 @@ export const uz = {
   "tl.offline": "Internetsiz",
   "tl.noAi": "AI’siz",
   "tl.private": "Matn qurilmadan çiqmaydi",
+  "tl.auto.title": "Avto-ögiriş",
+  "tl.auto.desc": "Klaviaturada yozavering — harflar yozayotganingizda «{script}» yozuviga joyida ögirilib boradi.",
+  "tl.auto.on": "Yoqilgan · {n} ta söz",
+  "tl.auto.hint": "⌘Z / Ctrl+Z bosilsa, söz asl holiga qaytadi va qayta ögirilmaydi. Bu panel oçiq turişi kerak.",
 
   "tpl.eyebrow": "Şablonlar · {count} ta",
   "tpl.title": "Hujjatni",

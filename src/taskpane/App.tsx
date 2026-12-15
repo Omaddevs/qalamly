@@ -12,6 +12,7 @@ import { FormattingView } from "../modules/formatting/FormattingView";
 import { SettingsView } from "../modules/settings/SettingsView";
 import { AccountView } from "../modules/account/AccountView";
 import type { HostInfo } from "../services/office/officeHost";
+import { AutoConvertProvider } from "../hooks/useAutoConvert";
 
 export function renderView(view: View, host: HostInfo | null) {
   switch (view) {
@@ -30,12 +31,14 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
   const host = useOfficeHost();
   const [view, setView] = useState<View>(initialView);
   return (
-    <div className="qa-app">
-      <div className="qa-top">
-        <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
-        <NavBar active={view} onSelect={setView} />
+    <AutoConvertProvider inWord={!!host?.inOffice}>
+      <div className="qa-app">
+        <div className="qa-top">
+          <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
+          <NavBar active={view} onSelect={setView} />
+        </div>
+        <main className="qa-main">{renderView(view, host)}</main>
       </div>
-      <main className="qa-main">{renderView(view, host)}</main>
-    </div>
+    </AutoConvertProvider>
   );
 }

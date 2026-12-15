@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Tooltip } from "@fluentui/react-components";
 import {
   ArrowRight, ArrowsLeftRight, ArrowSquareIn, Check, CheckCircle, CircleNotch, CloudSlash, Copy, FilePlus, FileText,
-  Info, Lightning, LockSimple, Sparkle, TextAa, TextT, WarningCircle,
+  Info, Keyboard, Lightning, LockSimple, Sparkle, TextAa, TextT, WarningCircle,
 } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { PickerButton, type PickerItem } from "../../components/PickerButton";
@@ -13,6 +13,7 @@ import {
 } from "../../services/office/document";
 import { convert, detectScript, SCRIPTS, type Script } from "./alifbo";
 import { planReplacements, type FromScript } from "./plan";
+import { useAutoConvert } from "../../hooks/useAutoConvert";
 
 type Busy = null | "load" | "selection" | "document" | "insert";
 type Notice = { tone: "ok" | "info" | "error"; text: string };
@@ -72,8 +73,8 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
   const [confirmDoc, setConfirmDoc] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [from, setFrom] = useState<FromScript>("auto");
-  const [to, setTo] = useState<Script>("new");
+  const auto = useAutoConvert();
+  const { from, to, setFrom, setTo } = auto;
   const [scope, setScope] = useState<Scope>("selection");
   const [text, setText] = useState("");
   const [copied, setCopied] = useState(false);
@@ -84,6 +85,7 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
   const effectiveFrom: Script = from === "auto" ? detected : from;
   const output = useMemo(() => convert(text, effectiveFrom, to), [text, effectiveFrom, to]);
   const same = text.trim().length > 0 && effectiveFrom === to;
+  const autoSame = from === to;
 
   const fromItems: PickerItem<FromScript>[] = (["auto", ...SCRIPTS] as FromScript[]).map((s) => ({
     value: s, label: scriptName(s), badge: <ScriptBadge script={s} />,
@@ -166,6 +168,25 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
           </Tooltip>
           <PickerButton value={to} items={toItems} onChange={setTo}
             caption={t("tl.toCap")} ariaLabel={t("tl.pickTo")} />
+        </div>
+
+        <div className={`tl-auto${auto.live ? " on" : ""}`}>
+          <span className="tl-auto-ic"><Keyboard size={18} weight="duotone" /></span>
+          <div className="tl-auto-text">
+            <b>
+              {t("tl.auto.title")}
+              {auto.live ? <span className="tl-auto-live"><i aria-hidden />{t("tl.auto.on", { n: auto.count })}</span> : null}
+            </b>
+            <small>{autoSame ? t("tl.same") : t("tl.auto.desc", { script: scriptName(to) })}</small>
+          </div>
+          {wordTip(
+            <button type="button" role="switch" aria-checked={auto.enabled} aria-label={t("tl.auto.title")}
+              className={`tl-switch${auto.enabled ? " on" : ""}`} disabled={!inWord}
+              onClick={() => auto.setEnabled(!auto.enabled)}>
+              <i aria-hidden />
+            </button>,
+          )}
+          {auto.live ? <p className="tl-auto-hint">{t("tl.auto.hint")}</p> : null}
         </div>
 
         <div className="tr-pane in">

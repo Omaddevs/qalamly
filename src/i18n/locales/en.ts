@@ -126,6 +126,10 @@ export const en: Messages = {
   "tl.offline": "Offline",
   "tl.noAi": "No AI",
   "tl.private": "Text stays on your device",
+  "tl.auto.title": "Auto-convert",
+  "tl.auto.desc": "Just keep typing — letters turn into {script} in place as you type.",
+  "tl.auto.on": "On · {n} words",
+  "tl.auto.hint": "Press ⌘Z / Ctrl+Z to restore a word — it won't be converted again. Keep this pane open.",
 
   "tpl.eyebrow": "Templates · {count}",
   "tpl.title": "Start your document",

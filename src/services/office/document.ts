@@ -2,6 +2,7 @@
 // Changes go through small text ranges so the formatting of each word is kept.
 
 import type { Replacement } from "../../modules/transliteration/plan";
+import { guardWrite } from "./writeGuard";
 
 /** Text pieces end at spaces; each piece keeps its own run formatting when replaced. */
 const PIECE_ENDS = [" "];
@@ -38,10 +39,10 @@ export async function readSelectionText(): Promise<{ text: string; truncated: bo
 /** Insert text right after the current selection. */
 export async function insertAfterSelection(text: string): Promise<void> {
   ensureWord();
-  await Word.run(async (context) => {
+  await guardWrite(() => Word.run(async (context) => {
     context.document.getSelection().insertText(text, Word.InsertLocation.after);
     await context.sync();
-  });
+  }));
 }
 
 type Planner = (pieces: readonly string[]) => Replacement[];
@@ -59,19 +60,19 @@ async function replacePieces(context: Word.RequestContext, range: Word.Range | W
 /** Rewrite the selected text in place. Returns how many pieces changed, or null when nothing is selected. */
 export async function rewriteSelection(plan: Planner): Promise<number | null> {
   ensureWord();
-  return Word.run(async (context) => {
+  return guardWrite(() => Word.run(async (context) => {
     const sel = context.document.getSelection();
     sel.load("text");
     await context.sync();
     if (!sel.text?.trim()) return null;
     return replacePieces(context, sel, plan);
-  });
+  }));
 }
 
 /** Rewrite the whole document body in place, paragraph batch by batch. Returns how many pieces changed. */
 export async function rewriteDocument(plan: Planner, onProgress?: (done: number, total: number) => void): Promise<number> {
   ensureWord();
-  return Word.run(async (context) => {
+  return guardWrite(() => Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/text");
     await context.sync();
@@ -94,5 +95,5 @@ export async function rewriteDocument(plan: Planner, onProgress?: (done: number,
       onProgress?.(Math.min(start + PARAGRAPH_BATCH, items.length), items.length);
     }
     return changed;
-  });
+  }));
 }
