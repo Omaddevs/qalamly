@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, makeStyles, MessageBar, MessageBarBody, Textarea, ToggleButton } from "@fluentui/react-components";
-import { DocumentAdd20Regular, Sparkle20Regular } from "@fluentui/react-icons";
+import { FilePlus, Sparkle } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
 import { ViewLayout } from "../../components/ViewLayout";
@@ -47,11 +47,11 @@ export function WriterView() {
       <MessageBar intent="info">
         <MessageBarBody>{t("wr.integrity")}</MessageBarBody>
       </MessageBar>
-      <Button appearance="primary" icon={<Sparkle20Regular />} disabled={!connected}>{t("wr.run")}</Button>
+      <Button appearance="primary" icon={<Sparkle size={18} weight="fill" />} disabled={!connected}>{t("wr.run")}</Button>
       <PreviewBox />
       <ActionBar>
         <Button disabled>{t("common.replace")}</Button>
-        <Button icon={<DocumentAdd20Regular />} disabled>{t("common.insert")}</Button>
+        <Button icon={<FilePlus size={18} />} disabled>{t("common.insert")}</Button>
       </ActionBar>
     </ViewLayout>
   );

@@ -4,7 +4,7 @@ import { FluentProvider } from "@fluentui/react-components";
 import { App } from "./App";
 import { I18nProvider, type Locale } from "../i18n";
 import { BackendProvider } from "../hooks/useBackend";
-import { officeAiTheme } from "../styles/theme";
+import { qalamTheme } from "../styles/theme";
 import type { View } from "../types/navigation";
 
 // Smoke test: every view renders without throwing, in every locale (server-side render, no Word needed).
@@ -13,7 +13,7 @@ const LOCALES: Locale[] = ["uz", "en", "ru"];
 
 function render(view: View, locale: Locale) {
   return renderToString(
-    <FluentProvider theme={officeAiTheme}>
+    <FluentProvider theme={qalamTheme}>
       <I18nProvider initialLocale={locale}>
         <BackendProvider>
           <App initialView={view} />
@@ -34,13 +34,13 @@ describe("App views", () => {
 
   it("shows Uzbek text by default and the backend notice on AI views", () => {
     const html = render("chat", "uz");
-    expect(html).toContain("Hujjatingiz uchun");
-    expect(html).toContain("Nimaga yordam beray?");
+    expect(html).toContain("Hujjatingiz uçun");
+    expect(html).toContain("AI yordamçi");
     expect(html).toContain("Server ulanmagan.");
-    expect(html).toContain("Qayta ulanish");
+    expect(html).toContain("Qayta ulaniş");
   });
 
   it("lists templates", () => {
-    expect(render("templates", "uz")).toContain("Kurs ishi");
+    expect(render("templates", "uz")).toContain("Kurs işi");
   });
 });

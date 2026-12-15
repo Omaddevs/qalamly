@@ -27,27 +27,27 @@ export const TEMPLATES: readonly TemplateInfo[] = [
   // ── Academic ────────────────────────────────────────────────
   {
     id: "independent-work", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Mustaqil ish", en: "Independent work", ru: "Самостоятельная работа" },
+    title: { uz: "Mustaqil iş", en: "Independent work", ru: "Самостоятельная работа" },
     description: {
-      uz: "Titul varag‘i, reja, kirish, asosiy qism, xulosa va adabiyotlar ro‘yxati.",
+      uz: "Titul varaği, reja, kiriş, asosiy qism, xulosa va adabiyotlar röyxati.",
       en: "Title page, outline, introduction, main part, conclusion and references.",
       ru: "Титульный лист, план, введение, основная часть, заключение и литература.",
     },
   },
   {
     id: "coursework", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Kurs ishi", en: "Coursework", ru: "Курсовая работа" },
+    title: { uz: "Kurs işi", en: "Coursework", ru: "Курсовая работа" },
     description: {
-      uz: "Boblar va paragraflarga bo‘lingan kurs ishi tuzilmasi, mundarija bilan.",
+      uz: "Boblar va paragraflarga bölingan kurs işi tuzilmasi, mundarija bilan.",
       en: "Coursework structure with chapters, sections and a table of contents.",
       ru: "Структура курсовой работы с главами, параграфами и оглавлением.",
     },
   },
   {
     id: "bachelor-thesis", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Bitiruv malakaviy ishi (bakalavr)", en: "Bachelor's thesis", ru: "Выпускная квалификационная работа (бакалавр)" },
+    title: { uz: "Bitiruv malakaviy işi (bakalavr)", en: "Bachelor's thesis", ru: "Выпускная квалификационная работа (бакалавр)" },
     description: {
-      uz: "Annotatsiya, kirish, uch bob, xulosa, adabiyotlar va ilovalar.",
+      uz: "Annotatsiya, kiriş, uç bob, xulosa, adabiyotlar va ilovalar.",
       en: "Abstract, introduction, three chapters, conclusion, references and appendices.",
       ru: "Аннотация, введение, три главы, заключение, литература и приложения.",
     },
@@ -65,7 +65,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "dissertation", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
     title: { uz: "Dissertatsiya", en: "Dissertation", ru: "Диссертация" },
     description: {
-      uz: "Doktorlik (PhD/DSc) dissertatsiyasi tuzilmasi: avtoreferat bo‘limlari bilan.",
+      uz: "Doktorlik (PhD/DSc) dissertatsiyasi tuzilmasi: avtoreferat bölimlari bilan.",
       en: "Doctoral (PhD/DSc) dissertation structure, including summary sections.",
       ru: "Структура докторской (PhD/DSc) диссертации с разделами автореферата.",
     },
@@ -74,7 +74,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "research-article", category: "academic", layout: "article", languages: ALL, format: "DOCX",
     title: { uz: "Ilmiy maqola", en: "Research article", ru: "Научная статья" },
     description: {
-      uz: "Annotatsiya, kalit so‘zlar, kirish, metodlar, natijalar, muhokama, adabiyotlar.",
+      uz: "Annotatsiya, kalit sözlar, kiriş, metodlar, natijalar, muhokama, adabiyotlar.",
       en: "Abstract, keywords, introduction, methods, results, discussion, references.",
       ru: "Аннотация, ключевые слова, введение, методы, результаты, обсуждение, литература.",
     },
@@ -83,7 +83,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "abstract", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
     title: { uz: "Referat", en: "Abstract (essay)", ru: "Реферат" },
     description: {
-      uz: "Titul varag‘i, mundarija, kirish, mavzu bo‘yicha bo‘limlar va xulosa.",
+      uz: "Titul varaği, mundarija, kiriş, mavzu böyiça bölimlar va xulosa.",
       en: "Title page, contents, introduction, topic sections and conclusion.",
       ru: "Титульный лист, содержание, введение, разделы по теме и заключение.",
     },
@@ -99,9 +99,9 @@ export const TEMPLATES: readonly TemplateInfo[] = [
   },
   {
     id: "study-guide", category: "academic", layout: "report", languages: ALL, format: "DOCX",
-    title: { uz: "O‘quv qo‘llanma", en: "Study guide", ru: "Учебное пособие" },
+    title: { uz: "Öquv qöllanma", en: "Study guide", ru: "Учебное пособие" },
     description: {
-      uz: "Mavzular bo‘yicha qisqa nazariya, misollar, topshiriqlar va testlar.",
+      uz: "Mavzular böyiça qisqa nazariya, misollar, topşiriqlar va testlar.",
       en: "Short theory per topic, examples, assignments and tests.",
       ru: "Краткая теория по темам, примеры, задания и тесты.",
     },
@@ -110,7 +110,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "presentation-notes", category: "academic", layout: "slides", languages: ALL, format: "DOCX",
     title: { uz: "Taqdimot matni", en: "Presentation script", ru: "Текст к презентации" },
     description: {
-      uz: "Har bir slayd uchun sarlavha, asosiy fikrlar va so‘zlovchi matni.",
+      uz: "Har bir slayd uçun sarlavha, asosiy fikrlar va sözlovçi matni.",
       en: "Per-slide title, key points and speaker notes.",
       ru: "Для каждого слайда: заголовок, тезисы и текст выступления.",
     },
@@ -138,25 +138,25 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "report", category: "business", layout: "report", languages: ALL, format: "DOCX",
     title: { uz: "Hisobot", en: "Report", ru: "Отчёт" },
     description: {
-      uz: "Qisqacha xulosa, natijalar, jadvallar, tahlil va tavsiyalar.",
+      uz: "Qisqaça xulosa, natijalar, jadvallar, tahlil va tavsiyalar.",
       en: "Executive summary, results, tables, analysis and recommendations.",
       ru: "Краткое резюме, результаты, таблицы, анализ и рекомендации.",
     },
   },
   {
     id: "meeting-minutes", category: "business", layout: "minutes", languages: ALL, format: "DOCX",
-    title: { uz: "Yig‘ilish bayonnomasi", en: "Meeting minutes", ru: "Протокол собрания" },
+    title: { uz: "Yiğiliş bayonnomasi", en: "Meeting minutes", ru: "Протокол собрания" },
     description: {
-      uz: "Ishtirokchilar, kun tartibi, eshitildi, qaror qilindi va mas’ullar.",
+      uz: "Iştirokçilar, kun tartibi, eşitildi, qaror qilindi va mas’ullar.",
       en: "Attendees, agenda, discussion, decisions and owners.",
       ru: "Участники, повестка дня, слушали, постановили и ответственные.",
     },
   },
   {
     id: "contract", category: "business", layout: "contract", languages: ALL, format: "DOCX",
-    title: { uz: "Shartnoma shabloni", en: "Contract template", ru: "Шаблон договора" },
+    title: { uz: "Şartnoma şabloni", en: "Contract template", ru: "Шаблон договора" },
     description: {
-      uz: "Tomonlar, shartnoma predmeti, majburiyatlar, to‘lov, muddat va rekvizitlar. Huquqiy maslahat o‘rnini bosmaydi.",
+      uz: "Tomonlar, şartnoma predmeti, majburiyatlar, tölov, muddat va rekvizitlar. Huquqiy maslahat örnini bosmaydi.",
       en: "Parties, subject, obligations, payment, term and details. Not a substitute for legal advice.",
       ru: "Стороны, предмет, обязанности, оплата, срок и реквизиты. Не заменяет юридическую консультацию.",
     },
@@ -165,7 +165,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "proposal", category: "business", layout: "report", languages: ALL, format: "DOCX",
     title: { uz: "Tijorat taklifi", en: "Proposal", ru: "Коммерческое предложение" },
     description: {
-      uz: "Muammo, taklif etilayotgan yechim, bosqichlar, narx va aloqa ma’lumotlari.",
+      uz: "Muammo, taklif etilayotgan yeçim, bosqiçlar, narx va aloqa ma’lumotlari.",
       en: "Problem, proposed solution, timeline, pricing and contact details.",
       ru: "Проблема, предлагаемое решение, этапы, стоимость и контакты.",
     },
@@ -175,7 +175,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "cv", category: "personal", layout: "cv", languages: ALL, format: "DOCX",
     title: { uz: "CV (rezyume, batafsil)", en: "CV", ru: "CV (подробное)" },
     description: {
-      uz: "Ta’lim, ish tajribasi, ilmiy ishlar, ko‘nikmalar va tillar: batafsil format.",
+      uz: "Ta’lim, iş tajribasi, ilmiy işlar, könikmalar va tillar: batafsil format.",
       en: "Education, experience, publications, skills and languages in full detail.",
       ru: "Образование, опыт, публикации, навыки и языки в подробном формате.",
     },
@@ -184,7 +184,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "resume", category: "personal", layout: "cv", languages: ALL, format: "DOCX",
     title: { uz: "Rezyume (qisqa)", en: "Resume", ru: "Резюме (краткое)" },
     description: {
-      uz: "Bir sahifalik rezyume: maqsad, tajriba, ko‘nikmalar va aloqa.",
+      uz: "Bir sahifalik rezyume: maqsad, tajriba, könikmalar va aloqa.",
       en: "One-page resume: objective, experience, skills and contact.",
       ru: "Резюме на одну страницу: цель, опыт, навыки и контакты.",
     },
@@ -193,7 +193,7 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     id: "recommendation-letter", category: "personal", layout: "letter", languages: ALL, format: "DOCX",
     title: { uz: "Tavsiyanoma", en: "Recommendation letter", ru: "Рекомендательное письмо" },
     description: {
-      uz: "Tavsiya beruvchi, nomzod bilan tanishlik, yutuqlar va tavsiya.",
+      uz: "Tavsiya beruvçi, nomzod bilan tanişlik, yutuqlar va tavsiya.",
       en: "Referee, relationship to the candidate, achievements and endorsement.",
       ru: "Рекомендатель, знакомство с кандидатом, достижения и рекомендация.",
     },

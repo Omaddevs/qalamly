@@ -7,7 +7,7 @@ export type Locale = "uz" | "en" | "ru";
 export const DEFAULT_LOCALE: Locale = "uz";
 export const LOCALES: Record<Locale, Messages> = { uz, en, ru };
 /** Each language's name in that language (for the language picker). */
-export const LOCALE_NAMES: Record<Locale, string> = { uz: "O‘zbekcha", en: "English", ru: "Русский" };
+export const LOCALE_NAMES: Record<Locale, string> = { uz: "Özbekça", en: "English", ru: "Русский" };
 
 export type MessageParams = Record<string, string | number>;
 

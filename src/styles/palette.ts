@@ -1,32 +1,26 @@
-// qalam ai design palette (lime / green). Single source for custom-styled parts;
-// Fluent components get the same colours through the theme in theme.ts.
+// qalam ai design tokens — the same values as the qalam ai web app (src/styles.css there).
+// Brand: black, white and lime.
 export const palette = {
-  lime: "#BEF264",
-  limeHover: "#B2EA4F",
-  limePressed: "#A3DE3A",
-  limeStrong: "#9BE15D",
-  limeSoft: "#F1FBE2",
-  limeSofter: "#F8FDF0",
-  limeLine: "#C9F08A",
-  green: "#4D8A16",
-  greenDark: "#2F5A0B",
-  onLime: "#1A2E05",
+  bg: "#f7f8fa",
+  surface: "#ffffff",
+  text: "#1f2328",
+  text2: "#3a3f47",
+  muted: "#8b919a",
+  line: "#e6e8ec",
+  hover: "#eef0f3",
 
-  text: "#111827",
-  textSecondary: "#4B5563",
-  textMuted: "#6B7280",
-  border: "#E7EBE3",
-  borderStrong: "#D9DED3",
-  surface: "#FFFFFF",
-  surfaceAlt: "#FAFBF8",
+  black: "#0b0b0d",
+  ink: "#0f1115",
+  ink2: "#4b5160",
+  brand: "#c6f432",
+  brandHover: "#b4e21e",
+  brandInk: "#0b0b0d",
+  brandSoft: "#f4fcdb",
+  brandLine: "#dff58f",
+  brandStrong: "#8db310",
+  brandFg: "#4f6b00",
 
-  warnBg: "#FFF6EF",
-  warnBorder: "#FBDCC6",
-  warnIcon: "#F97316",
-
-  dotOk: "#22C55E",
-  dotWarn: "#F59E0B",
-
-  fontFamily:
-    'Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Roboto, Arial, sans-serif',
+  fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontDisplay: '"Space Grotesk", "Inter", system-ui, sans-serif',
+  fontSerif: '"Instrument Serif", "Playfair Display", Georgia, serif',
 } as const;

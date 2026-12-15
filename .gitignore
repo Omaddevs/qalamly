@@ -9,3 +9,4 @@ coverage/
 # Python (backend)
 __pycache__/
 .venv/
+qalam-ai/

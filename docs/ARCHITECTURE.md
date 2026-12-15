@@ -174,10 +174,22 @@ App
      ActionBar (Replace / Insert) · FeatureNotice (backend not connected / coming in stage N)
 ```
 
-- **Design system:** lime/green palette in `styles/palette.ts` (single source of colours);
-  `styles/theme.ts` maps it onto Fluent tokens (primary buttons = lime with dark text,
-  checked controls and focus = green). Custom-drawn parts (Header, NavBar, StatusPill,
-  ConnectionAlert, chat hero, suggestion cards, Composer) use the palette directly.
+- **Design system = the qalam ai web app** (`~/Desktop/qalam-ai`). Same tokens
+  (`styles/qalam.css` `:root`, mirrored in `styles/palette.ts`): black `#0b0b0d`, white,
+  lime `#c6f432` with its soft/line/strong/fg variants, text `#1f2328`, lines `#e6e8ec`.
+  Same fonts, bundled with the add-in via `@fontsource` (no Google Fonts request, works
+  offline): **Inter** (UI), **Space Grotesk** (headings), **Instrument Serif** italic
+  (the *qalam* wordmark and highlighted words). Same icon set: **Phosphor**
+  (`regular`, `duotone` when active, `bold` in buttons), same rail icons where the
+  feature exists on the site (Translate, TextAa = Alifbo, Layout = Şablonlar).
+  Ported components: wordmark + `QalamNib` SVG mascot, sync-badge status pill, rail
+  items, editorial hero (aurora, grid, orbit rings, lime-marked serif word), composer
+  (travelling lime border, tool pills, black "go" button), idea chips, push-prompt-style
+  notice card. Fluent UI controls are themed to match (`styles/theme.ts`: black primary
+  buttons and checked controls, Inter, 10–18 px radii).
+- **Uzbek UI spelling** follows the web app: o‘→ö, g‘→ğ, sh→ş, ch→ç ("Şablonlar",
+  "Yuboriş"). `scripts/uz-yangi-lotin.py` converts locale, catalogue and manifest texts;
+  brand/foreign words (AI Chat, Word, DOCX…) are kept.
 - **Narrow panes:** Word's task pane is ~320–350 px by default. Below 400–420 px the
   header compacts, nav labels wrap so all six tabs stay visible, and the connection
   alert stacks its button under the text. Checked by screenshots at 350 px and 512 px.

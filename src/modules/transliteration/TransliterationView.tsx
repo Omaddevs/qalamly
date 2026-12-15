@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Caption1, Field, makeStyles, Radio, RadioGroup, tokens } from "@fluentui/react-components";
-import { ArrowSwap20Regular, DocumentAdd20Regular } from "@fluentui/react-icons";
+import { FilePlus, TextAa } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { ViewLayout } from "../../components/ViewLayout";
 import { FeatureNotice } from "../../components/FeatureNotice";
@@ -30,11 +30,11 @@ export function TransliterationView() {
       </Field>
       <Caption1 className={styles.muted}>{t("tl.orthoNote")}</Caption1>
       <ScopeSelector value={scope} onChange={setScope} />
-      <Button appearance="primary" icon={<ArrowSwap20Regular />} disabled>{t("tl.run")}</Button>
+      <Button appearance="primary" icon={<TextAa size={18} weight="bold" />} disabled>{t("tl.run")}</Button>
       <PreviewBox />
       <ActionBar>
         <Button disabled>{t("common.replace")}</Button>
-        <Button icon={<DocumentAdd20Regular />} disabled>{t("common.insert")}</Button>
+        <Button icon={<FilePlus size={18} />} disabled>{t("common.insert")}</Button>
       </ActionBar>
     </ViewLayout>
   );

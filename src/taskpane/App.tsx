@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { makeStyles, tokens } from "@fluentui/react-components";
 import { Header } from "../components/Header";
 import { NavBar } from "../components/NavBar";
 import { useOfficeHost } from "../hooks/useOfficeHost";
@@ -13,12 +12,6 @@ import { FormattingView } from "../modules/formatting/FormattingView";
 import { SettingsView } from "../modules/settings/SettingsView";
 import { AccountView } from "../modules/account/AccountView";
 import type { HostInfo } from "../services/office/officeHost";
-
-const useStyles = makeStyles({
-  root: { display: "flex", flexDirection: "column", height: "100%", backgroundColor: tokens.colorNeutralBackground1 },
-  top: { flexShrink: 0, zIndex: 1 },
-  content: { flexGrow: 1, overflowY: "auto" },
-});
 
 export function renderView(view: View, host: HostInfo | null) {
   switch (view) {
@@ -34,16 +27,15 @@ export function renderView(view: View, host: HostInfo | null) {
 }
 
 export function App({ initialView = "chat" }: { initialView?: View }) {
-  const styles = useStyles();
   const host = useOfficeHost();
   const [view, setView] = useState<View>(initialView);
   return (
-    <div className={styles.root}>
-      <div className={styles.top}>
+    <div className="qa-app">
+      <div className="qa-top">
         <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
         <NavBar active={view} onSelect={setView} />
       </div>
-      <main className={styles.content}>{renderView(view, host)}</main>
+      <main className="qa-main">{renderView(view, host)}</main>
     </div>
   );
 }

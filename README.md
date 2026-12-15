@@ -98,7 +98,7 @@ src/
   services/api      Backend config + HTTP client
   services/ai, services/translation
   hooks/  i18n/  styles/  types/  utils/
-public/assets/      Icons + brand logo (rebuild from assets-src/brand: scripts/build-brand-icons.sh)
+public/assets/      Ribbon icons (rebuild: node scripts/render-icons.mjs assets-src/brand/qalam-favicon.svg public/assets 16 32 64 80 128)
 backend/            Future FastAPI service
 docs/ARCHITECTURE.md
 ```

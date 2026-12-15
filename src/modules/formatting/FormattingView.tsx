@@ -2,10 +2,8 @@ import { useState } from "react";
 import {
   Button, Caption1, Combobox, Dropdown, Field, makeStyles, Option, SpinButton, tokens, ToggleButton, Tooltip,
 } from "@fluentui/react-components";
-import type { FluentIcon } from "@fluentui/react-icons";
-import {
-  TextAlignCenter20Regular, TextAlignJustify20Regular, TextAlignLeft20Regular, TextAlignRight20Regular,
-} from "@fluentui/react-icons";
+import type { Icon } from "@phosphor-icons/react";
+import { TextAlignCenter, TextAlignJustify, TextAlignLeft, TextAlignRight } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { ViewLayout } from "../../components/ViewLayout";
 import { FeatureNotice } from "../../components/FeatureNotice";
@@ -16,11 +14,11 @@ import {
   type Alignment, type FormattingSettings, type PageMarginsCm, type PresetId,
 } from "./presets";
 
-const ALIGNMENTS: { value: Alignment; icon: FluentIcon; key: MessageKey }[] = [
-  { value: "left", icon: TextAlignLeft20Regular, key: "fm.align.left" },
-  { value: "center", icon: TextAlignCenter20Regular, key: "fm.align.center" },
-  { value: "right", icon: TextAlignRight20Regular, key: "fm.align.right" },
-  { value: "justify", icon: TextAlignJustify20Regular, key: "fm.align.justify" },
+const ALIGNMENTS: { value: Alignment; icon: Icon; key: MessageKey }[] = [
+  { value: "left", icon: TextAlignLeft, key: "fm.align.left" },
+  { value: "center", icon: TextAlignCenter, key: "fm.align.center" },
+  { value: "right", icon: TextAlignRight, key: "fm.align.right" },
+  { value: "justify", icon: TextAlignJustify, key: "fm.align.justify" },
 ];
 const MARGINS: { side: keyof PageMarginsCm; key: MessageKey }[] = [
   { side: "top", key: "fm.margin.top" },
@@ -90,7 +88,7 @@ export function FormattingView() {
           {ALIGNMENTS.map(({ value, icon: Icon, key }) => (
             <Tooltip key={value} content={t(key)} relationship="label">
               <ToggleButton role="radio" aria-checked={s.alignment === value} checked={s.alignment === value}
-                icon={<Icon />} onClick={() => update({ alignment: value })} />
+                icon={<Icon size={18} weight={s.alignment === value ? "bold" : "regular"} />} onClick={() => update({ alignment: value })} />
             </Tooltip>
           ))}
         </div>

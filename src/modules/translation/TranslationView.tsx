@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Caption1, Dropdown, Field, makeStyles, Option, tokens, Tooltip } from "@fluentui/react-components";
-import { ArrowSwap20Regular, DocumentAdd20Regular, Translate20Regular } from "@fluentui/react-icons";
+import { ArrowsLeftRight, FilePlus, Translate } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
 import { ViewLayout } from "../../components/ViewLayout";
@@ -48,7 +48,7 @@ export function TranslationView() {
           </Dropdown>
         </Field>
         <Tooltip content={t("tr.swap")} relationship="label">
-          <Button appearance="subtle" icon={<ArrowSwap20Regular />} onClick={swap} disabled={source === "auto"} />
+          <Button appearance="subtle" icon={<ArrowsLeftRight size={18} weight="bold" />} onClick={swap} disabled={source === "auto"} />
         </Tooltip>
         <Field label={t("tr.target")}>
           <Dropdown className={styles.dropdown} value={label(target)} selectedOptions={[target]}
@@ -60,14 +60,14 @@ export function TranslationView() {
       <Caption1 className={styles.muted}>{t("tr.moreLanguages")}</Caption1>
 
       <ScopeSelector value={scope} onChange={setScope} />
-      <Button appearance="primary" icon={<Translate20Regular />} disabled={!connected || source === target}>
+      <Button appearance="primary" icon={<Translate size={18} weight="bold" />} disabled={!connected || source === target}>
         {t("tr.run")}
       </Button>
 
       <PreviewBox />
       <ActionBar>
         <Button disabled>{t("common.replace")}</Button>
-        <Button icon={<DocumentAdd20Regular />} disabled>{t("common.insert")}</Button>
+        <Button icon={<FilePlus size={18} />} disabled>{t("common.insert")}</Button>
       </ActionBar>
     </ViewLayout>
   );

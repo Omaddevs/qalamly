@@ -16,14 +16,14 @@ describe("i18n", () => {
   }
 
   it("translates per locale", () => {
-    expect(translate("uz", "app.tagline")).toBe("Aqlli ofis yordamchingiz");
+    expect(translate("uz", "app.tagline")).toBe("Aqlli ofis yordamçingiz");
     expect(translate("en", "app.tagline")).toBe("Your Intelligent Office Assistant");
   });
 });
 
 describe("translate params", () => {
   it("substitutes {placeholders}", () => {
-    expect(translate("uz", "common.comingInStage", { stage: 4 })).toBe("Bu amal 4-bosqichda ishga tushiriladi.");
+    expect(translate("uz", "common.comingInStage", { stage: 4 })).toBe("Bu amal 4-bosqiçda işga tuşiriladi.");
     expect(translate("en", "tpl.count", { count: 3 })).toBe("3 templates");
   });
   it("leaves unknown placeholders untouched", () => {

@@ -50,6 +50,9 @@ export const ru: Messages = {
   "chat.ctx.document": "Весь документ",
   "chat.ctx.none": "Без контекста",
   "chat.attach": "Прикрепление файлов появится в следующих версиях",
+  "chat.trust.confirm": "Документ не изменится без вашего подтверждения",
+  "chat.trust.academic": "Академические требования",
+  "chat.trust.alphabet": "Латиница · новая латиница · кириллица",
   "chat.send": "Отправить",
   "chat.clear": "Очистить диалог",
 

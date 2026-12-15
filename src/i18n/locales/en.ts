@@ -50,6 +50,9 @@ export const en: Messages = {
   "chat.ctx.document": "Whole document",
   "chat.ctx.none": "No context",
   "chat.attach": "File attachments arrive in a later version",
+  "chat.trust.confirm": "Nothing changes until you confirm",
+  "chat.trust.academic": "Academic standards",
+  "chat.trust.alphabet": "Latin · new Latin · Cyrillic",
   "chat.send": "Send",
   "chat.clear": "Clear conversation",
 

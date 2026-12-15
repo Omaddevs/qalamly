@@ -1,27 +1,44 @@
 import { createLightTheme, type BrandVariants, type Theme } from "@fluentui/react-components";
 import { palette } from "./palette";
 
-// Green brand ramp (80 = #4D8A16) for focus rings, links, checked controls.
+// Lime-family ramp (80 = brand-strong #8db310) for links, focus and tints.
 const brand: BrandVariants = {
-  10: "#0B1A03", 20: "#132A06", 30: "#1B3A09", 40: "#224B0C", 50: "#2A5C0F", 60: "#336E12",
-  70: "#3E7C14", 80: "#4D8A16", 90: "#5E9E25", 100: "#73B23A", 110: "#89C452", 120: "#A0D56C",
-  130: "#B8E58A", 140: "#CFF0AA", 150: "#E3F8CC", 160: "#F3FCE8",
+  10: "#141A02", 20: "#212C04", 30: "#2E3E05", 40: "#3B5006", 50: "#4F6B00", 60: "#5F8005",
+  70: "#76990A", 80: "#8DB310", 90: "#A3CC1C", 100: "#B4E21E", 110: "#C6F432", 120: "#D3F75E",
+  130: "#DFF58F", 140: "#E9F9AD", 150: "#F4FCDB", 160: "#FAFEEE",
 };
 
 const base = createLightTheme(brand);
 
-export const officeAiTheme: Theme = {
+/** Fluent controls dressed like the qalam ai web app: black primary actions, lime accents, Inter. */
+export const qalamTheme: Theme = {
   ...base,
   fontFamilyBase: palette.fontFamily,
-  // Primary buttons: lime background with dark text (matches the design, keeps contrast).
-  colorBrandBackground: palette.lime,
-  colorBrandBackgroundHover: palette.limeHover,
-  colorBrandBackgroundPressed: palette.limePressed,
-  colorBrandBackgroundSelected: palette.limeHover,
-  colorNeutralForegroundOnBrand: palette.onLime,
-  colorBrandBackground2: palette.limeSoft,
   colorNeutralForeground1: palette.text,
-  colorNeutralStroke2: palette.border,
+  colorNeutralForeground2: palette.text2,
+  colorNeutralForeground3: palette.muted,
+  colorNeutralStroke1: "#dcdfe4",
+  colorNeutralStroke2: palette.line,
+  colorNeutralBackground1Hover: palette.hover,
+  // primary buttons: black with white text (hover/pressed like the web app)
+  colorBrandBackground: palette.black,
+  colorBrandBackgroundHover: "#26272b",
+  colorBrandBackgroundPressed: "#000000",
+  colorBrandBackgroundSelected: "#26272b",
+  colorNeutralForegroundOnBrand: "#ffffff",
+  // checked radios, checkboxes, switches, tab indicator: black
+  colorCompoundBrandBackground: palette.black,
+  colorCompoundBrandBackgroundHover: "#26272b",
+  colorCompoundBrandBackgroundPressed: "#000000",
+  colorCompoundBrandForeground1: palette.black,
+  colorCompoundBrandForeground1Hover: "#26272b",
+  colorCompoundBrandForeground1Pressed: "#000000",
+  colorCompoundBrandStroke: palette.black,
+  colorCompoundBrandStrokeHover: "#26272b",
+  colorCompoundBrandStrokePressed: "#000000",
+  colorBrandForegroundLink: palette.brandFg,
+  colorBrandBackground2: palette.brandSoft,
+  colorStrokeFocus2: palette.brandStrong,
   borderRadiusMedium: "10px",
   borderRadiusLarge: "14px",
   borderRadiusXLarge: "18px",

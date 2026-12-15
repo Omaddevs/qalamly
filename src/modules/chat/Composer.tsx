@@ -1,9 +1,7 @@
-import { forwardRef, type KeyboardEvent } from "react";
-import { shorthands, makeStyles, Menu, MenuItemRadio, MenuList, MenuPopover, MenuTrigger, Tooltip } from "@fluentui/react-components";
-import { Attach20Regular, ChevronDown16Regular, DocumentText20Regular, Send20Regular } from "@fluentui/react-icons";
+import { forwardRef, useState, type KeyboardEvent } from "react";
+import { Menu, MenuItemRadio, MenuList, MenuPopover, MenuTrigger, Tooltip } from "@fluentui/react-components";
+import { ArrowUp, CaretDown, FileText, Paperclip, Sparkle } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
-import { IconButton } from "../../components/IconButton";
-import { palette } from "../../styles/palette";
 import type { ChatContextMode } from "./types";
 
 const CONTEXT_LABELS: Record<ChatContextMode, MessageKey> = {
@@ -11,82 +9,6 @@ const CONTEXT_LABELS: Record<ChatContextMode, MessageKey> = {
   document: "chat.ctx.document",
   none: "chat.ctx.none",
 };
-
-const useStyles = makeStyles({
-  root: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-    padding: "10px",
-    borderRadius: "20px",
-    border: `1px solid ${palette.border}`,
-    backgroundColor: palette.surface,
-    boxShadow: "0 8px 28px rgba(16, 24, 40, 0.07)",
-  },
-  input: {
-    width: "100%",
-    minHeight: "76px",
-    maxHeight: "220px",
-    padding: "12px 14px",
-    borderRadius: "14px",
-    border: `1px solid ${palette.border}`,
-    fontFamily: "inherit",
-    fontSize: "14px",
-    lineHeight: 1.45,
-    color: palette.text,
-    resize: "vertical",
-    outline: "none",
-    "::placeholder": { color: "#9CA3AF" },
-    ":focus": { ...shorthands.borderColor(palette.limeStrong), boxShadow: `0 0 0 3px ${palette.limeSoft}` },
-  },
-  row: { display: "flex", alignItems: "center", gap: "8px", "@media (max-width: 400px)": { gap: "6px" } },
-  context: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    height: "38px",
-    minWidth: 0,
-    padding: "0 10px 0 12px",
-    borderRadius: "12px",
-    border: `1px solid ${palette.border}`,
-    backgroundColor: palette.surface,
-    color: palette.text,
-    fontFamily: "inherit",
-    fontSize: "13.5px",
-    fontWeight: 500,
-    whiteSpace: "nowrap",
-    cursor: "pointer",
-    ":hover": { backgroundColor: palette.surfaceAlt },
-    ":focus-visible": { outline: `2px solid ${palette.green}`, outlineOffset: "2px" },
-    "@media (max-width: 400px)": { gap: "6px", padding: "0 8px 0 10px", fontSize: "13px" },
-  },
-  contextLabel: { overflow: "hidden", textOverflow: "ellipsis" },
-  spacer: { flexGrow: 1 },
-  send: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    height: "40px",
-    padding: "0 16px",
-    flexShrink: 0,
-    borderRadius: "12px",
-    border: "none",
-    backgroundColor: palette.lime,
-    color: palette.onLime,
-    fontFamily: "inherit",
-    fontSize: "14.5px",
-    fontWeight: 600,
-    cursor: "pointer",
-    transitionProperty: "background-color, opacity",
-    transitionDuration: "120ms",
-    ":hover": { backgroundColor: palette.limeHover },
-    ":active": { backgroundColor: palette.limePressed },
-    ":focus-visible": { outline: `2px solid ${palette.green}`, outlineOffset: "2px" },
-    ":disabled": { cursor: "not-allowed", opacity: 0.6 },
-    "@media (max-width: 400px)": { padding: "0 14px" },
-  },
-  sendIcon: { "@media (max-width: 400px)": { display: "none" } },
-});
 
 interface Props {
   value: string;
@@ -97,9 +19,11 @@ interface Props {
   onSend: () => void;
 }
 
+/** The web app's composer: travelling lime border, icon tile, tool pills and the black "go" button. */
 export const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer(props, ref) {
-  const s = useStyles();
   const { t } = useI18n();
+  const [focus, setFocus] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -109,46 +33,55 @@ export const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer
   };
 
   return (
-    <div className={s.root}>
-      <textarea
-        ref={ref}
-        className={s.input}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder={t("chat.inputPlaceholder")}
-        aria-label={t("chat.inputPlaceholder")}
-        maxLength={4000}
-        rows={3}
-      />
-      <div className={s.row}>
-        <Menu
-          checkedValues={{ context: [props.context] }}
-          onCheckedValueChange={(_, d) => d.checkedItems[0] && props.onContextChange(d.checkedItems[0] as ChatContextMode)}
-        >
-          <MenuTrigger disableButtonEnhancement>
-            <button type="button" className={s.context} aria-label={`${t("chat.ctx.label")}: ${t(CONTEXT_LABELS[props.context])}`}>
-              <DocumentText20Regular aria-hidden />
-              <span className={s.contextLabel}>{t(CONTEXT_LABELS[props.context])}</span>
-              <ChevronDown16Regular aria-hidden />
-            </button>
-          </MenuTrigger>
-          <MenuPopover>
-            <MenuList>
-              {(Object.keys(CONTEXT_LABELS) as ChatContextMode[]).map((mode) => (
-                <MenuItemRadio key={mode} name="context" value={mode}>{t(CONTEXT_LABELS[mode])}</MenuItemRadio>
-              ))}
-            </MenuList>
-          </MenuPopover>
-        </Menu>
-        <Tooltip content={t("chat.attach")} relationship="label">
-          <IconButton icon={<Attach20Regular />} disabled />
-        </Tooltip>
-        <div className={s.spacer} />
-        <button type="button" className={s.send} disabled={!props.canSend} onClick={props.onSend}>
-          <Send20Regular className={s.sendIcon} aria-hidden />
-          {t("chat.send")}
-        </button>
+    <div className={`hx-composer ${focus ? "focus" : ""}`}>
+      <span className="hx-glow" aria-hidden />
+      <div className="hx-composer-in">
+        <div className="hx-field">
+          <span className="hx-field-ic" aria-hidden><Sparkle size={19} weight="duotone" /></span>
+          <textarea
+            ref={ref}
+            value={props.value}
+            onChange={(e) => props.onChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+            placeholder={t("chat.inputPlaceholder")}
+            aria-label={t("chat.inputPlaceholder")}
+            maxLength={4000}
+            rows={3}
+          />
+        </div>
+        <div className="hx-tools">
+          <Menu
+            open={menuOpen}
+            onOpenChange={(_, d) => setMenuOpen(d.open)}
+            checkedValues={{ context: [props.context] }}
+            onCheckedValueChange={(_, d) => d.checkedItems[0] && props.onContextChange(d.checkedItems[0] as ChatContextMode)}
+          >
+            <MenuTrigger disableButtonEnhancement>
+              <button type="button" className={`hx-pill ${menuOpen ? "open" : ""}`}
+                aria-label={`${t("chat.ctx.label")}: ${t(CONTEXT_LABELS[props.context])}`}>
+                <span className="hx-pill-ic"><FileText size={16} weight="duotone" /></span>
+                <span className="hx-pill-label">{t(CONTEXT_LABELS[props.context])}</span>
+                <CaretDown size={12} weight="bold" className="hx-pill-caret" />
+              </button>
+            </MenuTrigger>
+            <MenuPopover>
+              <MenuList>
+                {(Object.keys(CONTEXT_LABELS) as ChatContextMode[]).map((mode) => (
+                  <MenuItemRadio key={mode} name="context" value={mode}>{t(CONTEXT_LABELS[mode])}</MenuItemRadio>
+                ))}
+              </MenuList>
+            </MenuPopover>
+          </Menu>
+          <Tooltip content={t("chat.attach")} relationship="label">
+            <button type="button" className="icon-btn" disabled><Paperclip size={18} /></button>
+          </Tooltip>
+          <button type="button" className="hx-go" disabled={!props.canSend} onClick={props.onSend} aria-label={t("chat.send")}>
+            <span className="hx-go-label">{t("chat.send")}</span>
+            <ArrowUp size={16} weight="bold" />
+          </button>
+        </div>
       </div>
     </div>
   );
