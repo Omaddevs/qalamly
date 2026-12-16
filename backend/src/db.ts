@@ -167,6 +167,25 @@ const MIGRATIONS: string[] = [
    DELETE FROM app_settings WHERE key = 'limits';`,
   // Each app is sold at three plans (billing/products.ts TIERS); a payment remembers which one.
   `ALTER TABLE payments ADD COLUMN tier TEXT NOT NULL DEFAULT 'basic';`,
+  // The add-in's history (chats and tool results), kept for the user's other devices only when the
+  // user turns it on (history_sync). Each item is the add-in's own JSON; rev is the add-in's
+  // version of it (last write wins), seq the server's order of changes, which devices pull from.
+  // A deleted item stays a while as a tombstone (data NULL) so other devices learn of it.
+  `ALTER TABLE users ADD COLUMN history_sync INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE users ADD COLUMN history_seq INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE history_items (
+     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     id         TEXT NOT NULL,
+     kind       TEXT NOT NULL,
+     app        TEXT NOT NULL,
+     rev        INTEGER NOT NULL,
+     seq        INTEGER NOT NULL,
+     data       TEXT,
+     size       INTEGER NOT NULL DEFAULT 0,
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (user_id, id)
+   );
+   CREATE INDEX history_items_seq ON history_items(user_id, seq);`,
 ];
 
 export function migrate(db: Db): void {

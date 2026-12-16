@@ -21,7 +21,7 @@ import { AttachmentError, dataSize, MAX_ATTACHMENTS, MAX_DATA_CHARS, readAttachm
 import { EXCEL_SUGGESTIONS, SUGGESTIONS } from "./suggestions";
 import type { ChatContextMode, ChatMessage } from "./types";
 import {
-  currentChatId, getChat, keepLive, listChats, liveMessages, newHistoryId, saveChat, setCurrentChat, type ChatRecord,
+  currentChatId, getChat, keepLive, listChats, liveMessages, newHistoryId, onRemoteChats, saveChat, setCurrentChat, type ChatRecord,
 } from "../../services/history/store";
 import { historyApp, useHistoryList, useHistoryOwner } from "../../services/history/useHistory";
 import { relativeTime } from "../history/time";
@@ -167,6 +167,26 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount, onOpe
       alive = false;
     };
   }, [owner, app]);
+
+  // The open conversation changed on another device: show that (not in the middle of an answer).
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => onRemoteChats((ids) => {
+    if (!chatId || !ids.has(chatId) || busyRef.current) return;
+    void getChat(chatId).then((rec) => {
+      if (busyRef.current) return;
+      if (!rec) {
+        setCurrentChat(owner, app, null);
+        setChatId(null);
+        loadedRef.current = [];
+        setMessages([]);
+        return;
+      }
+      const msgs = restored(rec.messages, true);
+      loadedRef.current = msgs;
+      setMessages(msgs);
+    });
+  }), [chatId, owner, app]);
 
   // Keep the conversation: on screen for this session, and in the history once each answer is in.
   useEffect(() => {

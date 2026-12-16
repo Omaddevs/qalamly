@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, Tooltip } from "@fluentui/react-components";
 import type { Icon } from "@phosphor-icons/react";
 import {
-  CaretDown, ChatCircleText, Check, ClockCounterClockwise, Copy, DotsThreeVertical, FilePlus, Function as FunctionIcon,
+  ArrowsClockwise, CaretDown, ChatCircleText, CloudCheck, CloudSlash, CloudWarning, Devices, Check, ClockCounterClockwise, Copy, DotsThreeVertical, FilePlus, Function as FunctionIcon,
   GitDiff, MagicWand, MagnifyingGlass, NotePencil, PencilSimple, PushPin, PushPinSlash, Scan, SignIn, TextAa, Translate,
   Trash, WarningCircle, X,
 } from "@phosphor-icons/react";
@@ -19,6 +19,7 @@ import { copyRich } from "../chat/clipboard";
 import { parseMarkdown } from "../chat/markdown";
 import { MarkdownView } from "../chat/MarkdownView";
 import { fullTime, relativeTime } from "./time";
+import { pullHistory, setHistorySync, syncNow, useHistorySync } from "../../services/history/sync";
 
 type Tab = "chats" | "activity";
 
@@ -48,6 +49,11 @@ export function HistoryView({ inWord = false, inExcel = false, onOpenChat, onOpe
   const [query, setQuery] = useState("");
   const chats = useHistoryList(() => listChats(owner, app), [owner, app]);
   const activity = useHistoryList(() => listActivity(owner, app), [owner, app]);
+  const sync = useHistorySync();
+  useEffect(() => {
+    if (sync.on) void pullHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sync.on]);
 
   const open = (id: string | null) => {
     setCurrentChat(owner, app, id);
@@ -85,6 +91,8 @@ export function HistoryView({ inWord = false, inExcel = false, onOpenChat, onOpe
         </div>
       </section>
 
+      {user ? <SyncCard /> : null}
+
       {!user && tab === "chats" ? (
         <div className="tl-notice info" role="status">
           <SignIn size={16} weight="bold" />
@@ -97,7 +105,69 @@ export function HistoryView({ inWord = false, inExcel = false, onOpenChat, onOpe
         ? <ChatList items={chats.items} ready={chats.ready} query={query} onOpen={open} />
         : <ActivityList items={activity.items} ready={activity.ready} query={query} inWord={inWord} inExcel={inExcel} />}
 
-      <p className="hist-private">{t("hist.private")}</p>
+      <p className="hist-private">{t(user && sync.on ? "hist.privateSynced" : "hist.private")}</p>
+    </div>
+  );
+}
+
+/** Sync across devices: offered until it is on, then its state, a sync button and turning it off. */
+function SyncCard() {
+  const { t, locale } = useI18n();
+  const sync = useHistorySync();
+  const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const turn = async (on: boolean) => {
+    setFailed(false);
+    try {
+      await setHistorySync(on);
+      setAsking(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  if (sync.on === null && !sync.error) return null;
+
+  if (sync.on !== true) {
+    return (
+      <div className="hist-sync offer">
+        <span className="hist-sync-ic"><Devices size={20} weight="duotone" /></span>
+        <div className="hist-sync-text">
+          <b>{t("hist.sync.offerTitle")}</b>
+          <span>{t("hist.sync.offerText")}</span>
+          {failed || (sync.on === null && sync.error) ? <span className="hist-sync-err"><WarningCircle size={13} weight="fill" />{t("hist.sync.failed")}</span> : null}
+        </div>
+        <button type="button" className="tr-chip ok" disabled={sync.busy} onClick={() => void turn(true)}>
+          {sync.busy ? <ArrowsClockwise size={13} weight="bold" className="au-spin" /> : <CloudCheck size={13} weight="bold" />}{t("hist.sync.turnOn")}
+        </button>
+      </div>
+    );
+  }
+
+  if (asking) {
+    return (
+      <div className="hist-confirm" role="alert">
+        <CloudSlash size={16} weight="fill" />
+        <span>{t("hist.sync.offAsk")}</span>
+        <button type="button" className="tr-chip danger" disabled={sync.busy} onClick={() => void turn(false)}>{t("hist.sync.turnOff")}</button>
+        <button type="button" className="tr-chip" onClick={() => setAsking(false)}>{t("tl.cancel")}</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`hist-sync on ${sync.error ? "bad" : ""}`}>
+      {sync.error ? <CloudWarning size={16} weight="duotone" /> : <CloudCheck size={16} weight="duotone" />}
+      <span className="hist-sync-line">
+        {sync.error ? t("hist.sync.error")
+          : sync.busy ? t("hist.sync.busy")
+          : sync.lastSync ? t("hist.sync.done", { time: relativeTime(sync.lastSync, locale) }) : t("hist.sync.on")}
+      </span>
+      <Tooltip content={t("hist.sync.now")} relationship="label">
+        <button type="button" className="icon-btn" disabled={sync.busy} onClick={() => void syncNow()}>
+          <ArrowsClockwise size={15} className={sync.busy ? "au-spin" : undefined} />
+        </button>
+      </Tooltip>
+      <button type="button" className="hist-sync-off" onClick={() => setAsking(true)}>{t("hist.sync.turnOff")}</button>
     </div>
   );
 }

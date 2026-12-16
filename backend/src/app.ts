@@ -14,6 +14,7 @@ import { googleRoutes } from "./auth/google.js";
 import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
 import { AppError, errorMessage, langOf } from "./errors.js";
+import { historyRoutes } from "./me/history.js";
 import { meRoutes } from "./me/routes.js";
 import type { Services } from "./services.js";
 
@@ -94,6 +95,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     telegramDisabledRoutes(app);
   }
   await meRoutes(app, s);
+  await historyRoutes(app, s);
   await aiRoutes(app, s);
   await billingRoutes(app, s);
   await adminRoutes(app, s);

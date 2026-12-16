@@ -1,7 +1,7 @@
 // The history: AI chat conversations and a log of what the other tools did (translations, writer
-// results, formulas…). It is kept only on this device, in the add-in's IndexedDB (the server keeps
-// no request or answer text, see the privacy policy), per signed-in account and per app.
-// Without IndexedDB (tests, a locked-down browser) it lives in memory for the session.
+// results, formulas…). It is kept on this device, in the add-in's IndexedDB, per signed-in account
+// and per app; when the user turns on sync (sync.ts) the server keeps a copy for the account's
+// other devices. Without IndexedDB (tests, a locked-down browser) it lives in memory for the session.
 
 import type { ChatMessage } from "../../modules/chat/types";
 
@@ -16,7 +16,10 @@ export interface ChatRecord {
   renamed?: boolean;
   pinned?: boolean;
   createdAt: number;
+  /** The last new message: the list's order. */
   updatedAt: number;
+  /** The last change of any kind (also a rename or a pin): which copy wins when devices sync. */
+  rev?: number;
   messages: ChatMessage[];
 }
 
@@ -124,6 +127,21 @@ let backend: Backend = autoBackend();
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((fn) => fn());
 
+/** A change made here (not one that came from the server), for sync.ts to send. */
+export interface LocalChange { store: StoreName; id: string; owner: string; deleted?: boolean }
+const localListeners = new Set<(c: LocalChange) => void>();
+const local = (c: LocalChange) => localListeners.forEach((fn) => fn(c));
+/** Chats that changed on another device (and came in here). */
+const remoteListeners = new Set<(chatIds: Set<string>) => void>();
+export function onRemoteChats(fn: (chatIds: Set<string>) => void): () => void {
+  remoteListeners.add(fn);
+  return () => void remoteListeners.delete(fn);
+}
+export function onLocalChange(fn: (c: LocalChange) => void): () => void {
+  localListeners.add(fn);
+  return () => void localListeners.delete(fn);
+}
+
 /** Tests: start from an empty in-memory store. */
 export function resetHistoryForTests(): void {
   backend = memoryBackend();
@@ -197,9 +215,11 @@ export async function saveChat(input: { id: string; owner: string; app: HistoryA
     ...(prev?.pinned ? { pinned: true } : {}),
     createdAt: prev?.createdAt ?? now,
     updatedAt: now,
+    rev: now,
     messages,
   };
   await backend.put("chats", record);
+  local({ store: "chats", id: record.id, owner: record.owner });
   const mine = all.filter((c) => c.owner === input.owner && c.app === input.app && c.id !== input.id && !c.pinned)
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const over = mine.slice(Math.max(0, MAX_CHATS - 1));
@@ -216,12 +236,16 @@ export async function updateChat(id: string, patch: { title?: string; pinned?: b
     ...prev,
     ...(title ? { title, renamed: true } : {}),
     ...(patch.pinned !== undefined ? { pinned: patch.pinned } : {}),
+    rev: Math.max(Date.now(), (prev.rev ?? prev.updatedAt) + 1),
   });
+  local({ store: "chats", id, owner: prev.owner });
   changed();
 }
 
 export async function deleteChats(ids: string[]): Promise<void> {
+  const all = await backend.all<ChatRecord>("chats");
   await backend.remove("chats", ids);
+  for (const c of all) if (ids.includes(c.id)) local({ store: "chats", id: c.id, owner: c.owner, deleted: true });
   for (const id of ids) live.delete(id);
   for (const [k, v] of current) if (ids.includes(v)) current.delete(k);
   changed();
@@ -255,6 +279,7 @@ export async function recordActivity(entry: Omit<ActivityRecord, "id" | "at">): 
       ...(entry.note ? { note: clip(entry.note) } : {}),
     };
     await backend.put("activity", record);
+    local({ store: "activity", id: record.id, owner: record.owner });
     const mine = (await listActivity(entry.owner, entry.app));
     const over = mine.slice(MAX_ACTIVITY);
     if (over.length) await backend.remove("activity", over.map((a) => a.id));
@@ -270,8 +295,127 @@ export async function listActivity(owner: string, app: HistoryApp): Promise<Acti
 }
 
 export async function deleteActivity(ids: string[]): Promise<void> {
+  const all = await backend.all<ActivityRecord>("activity");
   await backend.remove("activity", ids);
+  for (const a of all) if (ids.includes(a.id)) local({ store: "activity", id: a.id, owner: a.owner, deleted: true });
   changed();
+}
+
+// ---- Sync (sync.ts) -------------------------------------------------------------------------
+
+/** One item as the server keeps it. */
+export interface RemoteItem {
+  id: string;
+  kind: "chat" | "activity";
+  app: HistoryApp;
+  rev: number;
+  deleted?: boolean;
+  data?: Record<string, unknown>;
+}
+
+/** The server's copy is kept under this size (its own limit is a little higher). */
+export const MAX_REMOTE_CHARS = 500_000;
+/** A text file this long or shorter goes to the server with the chat; pictures and PDFs never do. */
+const MAX_REMOTE_TEXT_FILE = 20_000;
+
+/** A chat as it goes to the server: pictures and PDFs stay on this device (their names go). */
+export function remoteChat(c: ChatRecord): RemoteItem {
+  const strip = (m: ChatMessage, keepText: boolean): ChatMessage => {
+    if (!m.attachments?.length) return m;
+    const kept = m.attachments.filter((a) => keepText && a.kind === "text" && a.text.length <= MAX_REMOTE_TEXT_FILE);
+    const gone = m.attachments.filter((a) => !kept.includes(a)).map((a) => a.name);
+    return { ...m, attachments: kept.length ? kept : undefined, ...(gone.length ? { droppedFiles: [...(m.droppedFiles ?? []), ...gone] } : {}) };
+  };
+  let messages = c.messages.map((m) => strip(m, true));
+  const size = (ms: ChatMessage[]) => JSON.stringify(ms).length;
+  if (size(messages) > MAX_REMOTE_CHARS) messages = c.messages.map((m) => strip(m, false));
+  // Still too long: the oldest turns go (this device keeps them).
+  while (messages.length > 2 && size(messages) > MAX_REMOTE_CHARS) messages = messages.slice(2);
+  const { owner: _owner, ...rest } = c;
+  void _owner;
+  return { id: c.id, kind: "chat", app: c.app, rev: c.rev ?? c.updatedAt, data: { ...rest, messages } };
+}
+
+export function remoteActivity(a: ActivityRecord): RemoteItem {
+  const { owner: _owner, ...rest } = a;
+  void _owner;
+  return { id: a.id, kind: "activity", app: a.app, rev: a.at, data: rest as unknown as Record<string, unknown> };
+}
+
+/** This device's version of an item, to send: null when it was deleted here. */
+export async function localItem(store: StoreName, id: string): Promise<RemoteItem | null> {
+  if (store === "chats") {
+    const c = await getChat(id);
+    return c ? remoteChat(c) : null;
+  }
+  const a = (await backend.all<ActivityRecord>("activity")).find((x) => x.id === id);
+  return a ? remoteActivity(a) : null;
+}
+
+/** Everything the account keeps on this device, for the first upload when sync is turned on. */
+export async function allLocal(owner: string): Promise<{ store: StoreName; id: string }[]> {
+  const chats = (await backend.all<ChatRecord>("chats")).filter((c) => c.owner === owner);
+  const acts = (await backend.all<ActivityRecord>("activity")).filter((a) => a.owner === owner);
+  return [...chats.map((c) => ({ store: "chats" as const, id: c.id })), ...acts.map((a) => ({ store: "activity" as const, id: a.id }))];
+}
+
+/**
+ * Takes in a change from another device. An older copy than the one here is ignored; a chat keeps
+ * this device's pictures and PDFs for the messages it already has (the server has only their names).
+ */
+export async function applyRemote(owner: string, items: readonly RemoteItem[]): Promise<number> {
+  if (!items.length) return 0;
+  const chats = new Map((await backend.all<ChatRecord>("chats")).map((c) => [c.id, c]));
+  const acts = new Map((await backend.all<ActivityRecord>("activity")).map((a) => [a.id, a]));
+  let n = 0;
+  const chatIds = new Set<string>();
+  for (const item of items) {
+    if (item.kind === "chat") chatIds.add(item.id);
+    if (item.kind === "chat") {
+      const prev = chats.get(item.id);
+      if (prev && prev.owner !== owner) continue;
+      if (item.deleted) {
+        if (!prev) continue;
+        await backend.remove("chats", [item.id]);
+        live.delete(item.id);
+        n++;
+        continue;
+      }
+      if (prev && (prev.rev ?? prev.updatedAt) >= item.rev) continue;
+      const data = item.data as unknown as Omit<ChatRecord, "owner">;
+      if (!Array.isArray(data?.messages)) continue;
+      const files = new Map((prev?.messages ?? []).filter((m) => m.attachments?.length).map((m) => [m.id, m.attachments]));
+      const messages = data.messages.map((m) => {
+        const mine = files.get(m.id);
+        if (!mine || !m.droppedFiles?.length) return m;
+        const names = new Set(mine.map((a) => a.name));
+        const dropped = m.droppedFiles.filter((d) => !names.has(d));
+        return { ...m, attachments: mine, droppedFiles: dropped.length ? dropped : undefined };
+      });
+      await backend.put("chats", { ...data, id: item.id, app: item.app, owner, rev: item.rev, messages });
+      live.delete(item.id);
+      n++;
+    } else {
+      const prev = acts.get(item.id);
+      if (prev && prev.owner !== owner) continue;
+      if (item.deleted) {
+        if (!prev) continue;
+        await backend.remove("activity", [item.id]);
+        n++;
+        continue;
+      }
+      if (prev) continue;
+      const data = item.data as unknown as Omit<ActivityRecord, "owner">;
+      if (typeof data?.output !== "string") continue;
+      await backend.put("activity", { ...data, id: item.id, app: item.app, owner });
+      n++;
+    }
+  }
+  if (n) {
+    changed();
+    remoteListeners.forEach((fn) => fn(chatIds));
+  }
+  return n;
 }
 
 // ---- Grouping -------------------------------------------------------------------------------

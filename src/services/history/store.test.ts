@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   chatTitle, currentChatId, dayGroup, deleteChats, getChat, groupByDay, keepLive, listActivity, listChats, liveMessages,
   matchesQuery, MAX_ACTIVITY, MAX_KEPT_FILE_CHARS, recordActivity, resetHistoryForTests, saveChat, setCurrentChat,
-  storableMessages, updateChat,
+  storableMessages, updateChat, remoteChat, applyRemote, onRemoteChats, onLocalChange, allLocal, localItem,
 } from "./store";
 import type { ChatMessage } from "../../modules/chat/types";
 import { relativeTime } from "../../modules/history/time";
@@ -105,5 +105,61 @@ describe("grouping and search", () => {
 
   it("previews Markdown as plain text", () => {
     expect(plainSnippet("## Sarlavha\n- **qalin** va `kod`\n| a | b |")).toBe("Sarlavha qalin va kod a b");
+  });
+});
+
+describe("sync with other devices", () => {
+  it("sends a chat without its pictures, keeps small text files, and leaves out the owner", async () => {
+    const rec = await saveChat({
+      id: "c1", owner: "u1", app: "word", fallbackTitle: "x",
+      messages: [user("q", { attachments: [{ kind: "image", name: "a.png", mediaType: "image/png", data: "AAAA" }, { kind: "text", name: "t.txt", text: "matn" }] }), bot("javob")],
+    });
+    const item = remoteChat(rec!);
+    expect(item).toMatchObject({ id: "c1", kind: "chat", app: "word", rev: rec!.rev });
+    expect("owner" in (item.data as object)).toBe(false);
+    const msgs = (item.data as { messages: ChatMessage[] }).messages;
+    expect(msgs[0]?.attachments?.map((a) => a.name)).toEqual(["t.txt"]);
+    expect(msgs[0]?.droppedFiles).toEqual(["a.png"]);
+  });
+
+  it("takes in newer copies only, keeps this device's files, applies deletes and tells the chat", async () => {
+    const rec = await saveChat({
+      id: "c1", owner: "u1", app: "word", fallbackTitle: "x",
+      messages: [user("q", { attachments: [{ kind: "image", name: "a.png", mediaType: "image/png", data: "AAAA" }] }), bot("javob")],
+    });
+    const seen: string[] = [];
+    const off = onRemoteChats((ids) => seen.push(...ids));
+    const remote = remoteChat(rec!);
+    // The same version (our own, back from the server) changes nothing.
+    expect(await applyRemote("u1", [remote])).toBe(0);
+    const msgs = (remote.data as { messages: ChatMessage[] }).messages;
+    const newer = { ...remote, rev: remote.rev + 10, data: { ...remote.data, title: "Boşqa qurilmadan", messages: [...msgs, user("yana")] } };
+    expect(await applyRemote("u1", [newer])).toBe(1);
+    const got = await getChat("c1");
+    expect(got?.title).toBe("Boşqa qurilmadan");
+    expect(got?.owner).toBe("u1");
+    expect(got?.messages[0]?.attachments?.[0]?.name).toBe("a.png");
+    expect(got?.messages[0]?.droppedFiles).toBeUndefined();
+    expect(got?.messages).toHaveLength(3);
+    expect(seen).toEqual(["c1"]);
+
+    await recordActivity({ owner: "u1", app: "word", kind: "translate", label: "x", output: "y" });
+    const act = (await listActivity("u1", "word"))[0]!;
+    expect(await applyRemote("u1", [{ id: "c1", kind: "chat", app: "word", rev: 1, deleted: true }, { id: act.id, kind: "activity", app: "word", rev: 1, deleted: true }])).toBe(2);
+    expect(await getChat("c1")).toBeNull();
+    expect(await listActivity("u1", "word")).toEqual([]);
+    off();
+  });
+
+  it("reports local changes for upload, with deletes", async () => {
+    const changes: string[] = [];
+    const off = onLocalChange((c) => changes.push(`${c.store}:${c.id}:${c.deleted ? "del" : "put"}`));
+    await saveChat({ id: "c1", owner: "u1", app: "word", messages: [user("q")], fallbackTitle: "x" });
+    await updateChat("c1", { pinned: true });
+    await deleteChats(["c1"]);
+    expect(changes).toEqual(["chats:c1:put", "chats:c1:put", "chats:c1:del"]);
+    expect(await allLocal("u1")).toEqual([]);
+    expect(await localItem("chats", "c1")).toBeNull();
+    off();
   });
 });

@@ -12,6 +12,9 @@ const MESSAGES = {
     uz: "Maʼlumotlar notoʻgʻri: {details}", en: "Invalid data: {details}", ru: "Неверные данные: {details}",
   },
   NOT_FOUND: { uz: "Topilmadi.", en: "Not found.", ru: "Не найдено." },
+  HISTORY_SYNC_OFF: {
+    uz: "Tarixni sinxronlash oʻchirilgan.", en: "History sync is off.", ru: "Синхронизация истории выключена.",
+  },
   RATE_LIMITED: {
     uz: "Juda koʻp soʻrov. Birozdan keyin qayta urinib koʻring.",
     en: "Too many requests. Please try again shortly.",

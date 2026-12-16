@@ -20,6 +20,9 @@ import { SettingsView } from "../modules/settings/SettingsView";
 import { AccountView } from "../modules/account/AccountView";
 import type { HostInfo } from "../services/office/officeHost";
 import { AutoConvertProvider } from "../hooks/useAutoConvert";
+import { useAuth } from "../hooks/useAuth";
+import { useI18n } from "../i18n";
+import { useHistorySyncEngine } from "../services/history/sync";
 
 export function renderView(view: View, host: HostInfo | null, navigate?: (view: View) => void) {
   // Word views use the Word API: in Excel they run as outside Office (they offer copying, not inserting).
@@ -44,6 +47,9 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
 export function App({ initialView = "chat" }: { initialView?: View }) {
   const host = useOfficeHost();
   const [view, setView] = useState<View>(initialView);
+  const { user } = useAuth();
+  const { locale } = useI18n();
+  useHistorySyncEngine(user?.id ?? null, locale);
   return (
     <AutoConvertProvider inWord={host?.app === "word"}>
       <div className="qa-app">
