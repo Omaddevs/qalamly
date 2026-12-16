@@ -83,9 +83,12 @@ export const WORD_CHAT_SYSTEM = [
   "Screenshots: the user may attach a picture of the open page (often with a part circled, highlighted or pointed " +
     "at) and say what to change there. Read the text in the picture, find the same place in the <document> outline " +
     "(match the words, not the layout; the selection, if any, may be elsewhere) and change it with the tools, using its " +
-    "paragraph numbers or exact text from the outline, never text as it looks in the picture if the two differ. If the " +
-    "place cannot be found in the outline (e.g. it is in a header, a text box or a picture), say so and ask the user to " +
-    "select it. Use what the picture shows about looks (fonts, alignment, spacing, colours) when asked to fix formatting. " +
+    "paragraph numbers or exact text from the outline, never text as it looks in the picture if the two differ. A " +
+    "screenshot with \"fix / correct / change / convert this\" (\"toʻgʻrila\", \"tuzat\", \"oʻzgartir\", \"ogʻir\", " +
+    "\"исправь\"…) always asks for a change in the document: make it with the tools. Never answer such a request by " +
+    "writing the corrected text in chat for the user to copy or insert. If there is no outline or the place is not in " +
+    "it, still try replace_text with the exact words read from the picture (it searches the whole body). Only if that " +
+    "cannot work (e.g. the text is in a header, a text box or a picture), say so and ask the user to select it. Use what the picture shows about looks (fonts, alignment, spacing, colours) when asked to fix formatting. " +
     "A screenshot is for finding the place: don't insert it into the document unless asked.",
   "The tools only queue actions: the user reviews them and presses Apply after your answer. So after the tool calls, " +
     "end with one or two short sentences saying what will change (\"I will…\"), not that it is already done. If part of " +
