@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle, FilePdf, Hourglass, Receipt, XCircle } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, type ListedPayment, type PaymentStatus } from "./api";
+import { admin, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentStatus } from "./api";
 import { openUser } from "./nav";
 import { dateTime, displayName, fmt } from "./format";
 import { Avatar, Empty, ErrorBox, Field, Modal, PageHead, Pager, RefreshButton, Segmented, Skeleton, useAction, useLoad } from "./ui";
@@ -134,7 +134,7 @@ function Review({ p, onClose, onDone }: { p: ListedPayment; onClose: () => void;
         <dl className="ad-review-facts">
           <dt>Kutilgan summa</dt><dd><b className="ad-big">{fmt(p.payAmount)} soʻm</b><span className="ad-muted"> (narx {fmt(p.amount)} + {fmt(p.payAmount - p.amount)})</span></dd>
           <dt>Karta</dt><dd>{p.method.toUpperCase()} {p.card.number.replace(/(\d{4})(?=\d)/g, "$1 ")}{p.card.holder ? ` · ${p.card.holder}` : ""}</dd>
-          <dt>Beriladi</dt><dd>{PRODUCT_LABEL[p.product]}: {p.days} kun, {fmt(p.units)} AI birlik</dd>
+          <dt>Beriladi</dt><dd>{PRODUCT_LABEL[p.product]} · {TIER_LABEL[p.tier] ?? p.tier}: {p.days} kun, {fmt(p.units)} AI birlik</dd>
           <dt>Foydalanuvchi</dt>
           <dd><button className="ad-link" onClick={() => openUser(p.user.id)}>{displayName(p.user)}</button> <span className="ad-muted">{p.user.email ?? p.user.phone}</span></dd>
           <dt>Yuborilgan</dt><dd>{dateTime(p.createdAt)}</dd>

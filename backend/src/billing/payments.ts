@@ -1,12 +1,13 @@
 // Paying for an app by card transfer (until Click / Payme are connected), the way QalamAI does it:
-//   1. The add-in shows the cards (Sozlamalar in the panel) and the sum to send: the app's price
-//      plus the buyer's own last söm (tail), so a receipt points to its account.
+//   1. The buyer picks one of the app's three plans; the add-in shows the cards (Sozlamalar in the
+//      panel) and the sum to send: the plan's price plus the buyer's own last söm (tail), so a
+//      receipt points to its account.
 //   2. The buyer sends the receipt (photo or PDF) → a pending payment; the team is told in Telegram.
 //   3. The admin checks it in the panel: approve → a month and its units are added to that app's
 //      subscription (on top of a running one); reject → with a reason the buyer sees.
 //
 //   GET  /billing           prices, cards, the buyer's tail, subscriptions, usage, last payments
-//   POST /billing/payments  { product, method, receipt: { data (base64) }, note? } → { payment }
+//   POST /billing/payments  { product, tier, method, receipt: { data (base64) }, note? } → { payment }
 
 import { createHash, createHmac } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
@@ -19,7 +20,7 @@ import { randomId } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
 import { PAY_METHODS } from "../settings.js";
-import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, productOf, type Product } from "./products.js";
+import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL, productOf, type Product, type Tier } from "./products.js";
 import type { Subscriptions } from "./subscriptions.js";
 
 export const RECEIPT_MAX_MB = 5;
@@ -33,6 +34,7 @@ export interface PaymentRow {
   id: string;
   user_id: string;
   product: Product;
+  tier: Tier;
   amount: number;
   pay_amount: number;
   units: number;
@@ -70,6 +72,7 @@ export function receiptType(bytes: Buffer): { mime: string; ext: string } | null
 export const paymentOut = (p: PaymentRow) => ({
   id: p.id,
   product: p.product,
+  tier: p.tier,
   amount: p.amount,
   payAmount: p.pay_amount,
   units: p.units,
@@ -112,7 +115,7 @@ export class Payments {
   }
 
   create(user: UserRow, input: {
-    product: Product; method: string; card: { number: string; holder: string };
+    product: Product; tier: Tier; method: string; card: { number: string; holder: string };
     price: number; units: number; bytes: Buffer; mime: string; note: string | null;
   }): PaymentRow {
     const pending = (this.db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'pending'").get(user.id) as { n: number }).n;
@@ -126,10 +129,10 @@ export class Payments {
     const now = nowIso();
     tx(this.db, () => {
       this.db.prepare(`
-        INSERT INTO payments (id, user_id, product, amount, pay_amount, units, days, method, card, receipt_mime, receipt_size, receipt_hash, note, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO payments (id, user_id, product, tier, amount, pay_amount, units, days, method, card, receipt_mime, receipt_size, receipt_hash, note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        id, user.id, input.product, input.price, input.price + payTail(user.id, this.s.config.JWT_SECRET), input.units, PERIOD_DAYS,
+        id, user.id, input.product, input.tier, input.price, input.price + payTail(user.id, this.s.config.JWT_SECRET), input.units, PERIOD_DAYS,
         input.method, JSON.stringify(input.card), input.mime, input.bytes.length, hash, input.note, now,
       );
       this.db.prepare("INSERT INTO payment_receipts (payment_id, data) VALUES (?, ?)").run(id, input.bytes);
@@ -146,7 +149,7 @@ export class Payments {
     const text = [
       `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,
       "",
-      `📦 <b>${PRODUCT_LABEL[p.product]}</b> — ${fmtSom(p.pay_amount)} soʻm (${p.units} birlik, ${p.days} kun)`,
+      `📦 <b>${PRODUCT_LABEL[p.product]} · ${TIER_LABEL[p.tier] ?? p.tier}</b> — ${fmtSom(p.pay_amount)} soʻm (${p.units} birlik, ${p.days} kun)`,
       `👤 ${esc(u.name || u.email || u.phone || u.id)}`,
       p.note && `📝 ${esc(p.note)}`,
       "",
@@ -194,6 +197,8 @@ export class Payments {
 
 const payBody = z.object({
   product: z.enum(PRODUCTS),
+  /** Add-ins from before the three plans send none: the basic one. */
+  tier: z.enum(TIERS).default("basic"),
   method: z.enum(PAY_METHODS),
   receipt: z.object({ data: z.string().min(1).regex(/^[A-Za-z0-9+/]+={0,2}$/, "base64") }),
   note: z.string().trim().max(300).optional(),
@@ -204,7 +209,10 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     const user = await requireUser(s, req);
     const plans = s.settings.plans();
     return {
-      products: PRODUCTS.map((id) => ({ id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, ...plans[id] })),
+      products: PRODUCTS.map((id) => ({
+        id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, freeDaily: plans[id].freeDaily,
+        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
+      })),
       cards: s.settings.liveCards(),
       tail: payTail(user.id, s.config.JWT_SECRET),
       receiptMaxMb: RECEIPT_MAX_MB,
@@ -225,9 +233,9 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     if (bytes.length > RECEIPT_MAX_MB * 1024 * 1024) throw new AppError("RECEIPT_TOO_BIG", 413, { mb: RECEIPT_MAX_MB });
     const type = receiptType(bytes);
     if (!type) throw new AppError("RECEIPT_TYPE", 415);
-    const plan = s.settings.plans()[body.product];
+    const plan = s.settings.plans()[body.product].tiers[body.tier];
     const payment = s.payments.create(user, {
-      product: body.product, method: card.id, card: { number: card.number, holder: card.holder },
+      product: body.product, tier: body.tier, method: card.id, card: { number: card.number, holder: card.holder },
       price: plan.price, units: plan.monthlyUnits, bytes, mime: type.mime, note: body.note || null,
     });
     reply.code(201);

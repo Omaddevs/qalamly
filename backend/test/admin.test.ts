@@ -77,15 +77,15 @@ describe("accounts", () => {
 
   it("gives an app's subscription by hand, sets it and ends it", async () => {
     const { body } = await register(t.app);
-    const res = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "add", product: "excel", months: 2 });
+    const res = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "add", product: "excel", tier: "standard", months: 2 });
     const u = res.json().user;
     expect(u.plan).toBe("pro");
     expect(u.subscriptions.word).toBeNull();
-    expect(u.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 300 });
+    expect(u.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 340 });
     expect(Math.round((Date.parse(u.subscriptions.excel.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
     // The add-in sees it too.
     const me = await t.app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
-    expect(me.json().user.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 300 });
+    expect(me.json().user.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 340 });
     const set = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "set", product: "excel", expiresAt: "2099-01-01T00:00:00Z", units: 5 });
     expect(set.json().user.subscriptions.excel).toMatchObject({ unitsLeft: 5, expiresAt: "2099-01-01T00:00:00.000Z" });
     const end = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "end", product: "excel" });
@@ -174,9 +174,23 @@ describe("dashboard and settings", () => {
     expect(o.top[0].id).toBe(body.user.id);
   });
 
+  it("settings saved before the three plans keep their free units and take the default plans", async () => {
+    t.s.settings.set("plans", { word: { price: 39_000, monthlyUnits: 120, freeDaily: 9 } });
+    const plans = (await get("/admin/settings")).json().plans;
+    expect(plans.word).toEqual({ ...(await get("/admin/settings")).json().defaultPlans.word, freeDaily: 9 });
+    expect(plans.word.tiers.basic).toEqual({ price: 49_000, monthlyUnits: 80 });
+  });
+
   it("changes each app's price and allowances", async () => {
     const { body } = await register(t.app);
-    const plans = { word: { price: 39_000, monthlyUnits: 120, freeDaily: 15 }, excel: { price: 59_000, monthlyUnits: 200, freeDaily: 4 } };
+    const tiers = {
+      basic: { price: 39_000, monthlyUnits: 60 },
+      standard: { price: 89_000, monthlyUnits: 150 },
+      pro: { price: 179_000, monthlyUnits: 320 },
+    };
+    const plans = { word: { tiers, freeDaily: 15 }, excel: { tiers: { ...tiers, pro: { price: 249_000, monthlyUnits: 450 } }, freeDaily: 4 } };
+    // The old shape (one price per app) is refused.
+    expect((await send("PUT", "/admin/settings/plans", { word: { price: 1, monthlyUnits: 1, freeDaily: 1 }, excel: plans.excel })).statusCode).toBe(400);
     expect((await send("PUT", "/admin/settings/plans", plans)).statusCode).toBe(200);
     expect((await get("/admin/settings")).json().plans).toEqual(plans);
     const auth = { authorization: `Bearer ${body.accessToken}` };

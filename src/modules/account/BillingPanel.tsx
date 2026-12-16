@@ -1,6 +1,7 @@
-// Subscriptions in the account page: each app (Word, Excel) has its own monthly subscription.
-// Paying is a card transfer: the buyer sends exactly the sum shown (price + their own last söm)
-// to one of the team's cards, uploads the receipt, and the team turns the month on.
+// Subscriptions in the account page: each app (Word, Excel) has its own monthly subscription,
+// sold at three plans (more units, each a little cheaper). Paying is a card transfer: the buyer
+// picks a plan, sends exactly the sum shown (price + their own last söm) to one of the team's
+// cards, uploads the receipt, and the team turns the month on.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -12,7 +13,7 @@ import { clientApp } from "../../services/api/app";
 import { ApiError } from "../../services/api/client";
 import {
   fileToBase64, formatCard, formatSom, getBilling, sendPayment,
-  type Billing, type PayCard, type Payment, type Product, type ProductPlan,
+  type Billing, type PayCard, type Payment, type Product, type ProductPlan, type Tier,
 } from "../../services/billing/billingApi";
 
 const METHOD_LABEL: Record<PayCard["id"], string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
@@ -40,6 +41,8 @@ function PayFlow({ billing, plan, onClose, onSent }: {
 }) {
   const { t, locale } = useI18n();
   const { copied, copy } = useCopy();
+  const [tierId, setTierId] = useState<Tier>(plan.tiers[0]?.id ?? "basic");
+  const tier = plan.tiers.find((x) => x.id === tierId) ?? plan.tiers[0];
   const [method, setMethod] = useState<PayCard["id"] | null>(billing.cards[0]?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
@@ -48,7 +51,7 @@ function PayFlow({ billing, plan, onClose, onSent }: {
   const [sent, setSent] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const card = billing.cards.find((c) => c.id === method) ?? null;
-  const sum = plan.price + billing.tail;
+  const sum = (tier?.price ?? 0) + billing.tail;
   const sub = billing.usage.products[plan.id]?.subscription;
   const renewing = !!sub?.active;
 
@@ -63,11 +66,11 @@ function PayFlow({ billing, plan, onClose, onSent }: {
   };
 
   const submit = async () => {
-    if (!card || !file) return;
+    if (!card || !file || !tier) return;
     setBusy(true);
     setError(null);
     try {
-      await sendPayment({ product: plan.id, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
+      await sendPayment({ product: plan.id, tier: tier.id, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
       setSent(true);
       onSent();
     } catch (err) {
@@ -97,7 +100,7 @@ function PayFlow({ billing, plan, onClose, onSent }: {
         <AppIcon product={plan.id} size={20} />
         <span className="bl-pay-title">
           <b>{renewing ? t("bl.renewTitle", { app: plan.label }) : t("bl.buyTitle", { app: plan.label })}</b>
-          <small>{t("bl.planLine", { units: plan.monthlyUnits, days: plan.periodDays })}</small>
+          <small>{t("bl.planLine", { tier: t(`bl.tier.${tierId}` as MessageKey), units: tier?.monthlyUnits ?? 0, days: plan.periodDays })}</small>
         </span>
       </div>
       {renewing ? <p className="bl-hint">{t("bl.renewHint")}</p> : null}
@@ -108,6 +111,25 @@ function PayFlow({ billing, plan, onClose, onSent }: {
         <>
           <div className="bl-step">
             <span className="bl-step-n">1</span>
+            <div className="bl-step-body">
+              <b>{t("bl.step0")}</b>
+              <div className="bl-tiers" role="radiogroup" aria-label={t("bl.step0")}>
+                {plan.tiers.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={x.id === tierId}
+                    className={`bl-tier${x.id === tierId ? " on" : ""}`} onClick={() => setTierId(x.id)}>
+                    <span className="bl-tier-txt">
+                      <b>{t(`bl.tier.${x.id}` as MessageKey)}</b>
+                      <small>{t("bl.units", { n: x.monthlyUnits })} · {t("bl.perUnit", { n: formatSom(x.price / Math.max(1, x.monthlyUnits)) })}</small>
+                    </span>
+                    <span className="bl-tier-price"><b>{formatSom(x.price)}</b> {t("bl.perMonth")}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="bl-step">
+            <span className="bl-step-n">2</span>
             <div className="bl-step-body">
               <b>{t("bl.step1")}</b>
               {billing.cards.length > 1 ? (
@@ -142,7 +164,7 @@ function PayFlow({ billing, plan, onClose, onSent }: {
           </div>
 
           <div className="bl-step">
-            <span className="bl-step-n">2</span>
+            <span className="bl-step-n">3</span>
             <div className="bl-step-body">
               <b>{t("bl.step2")}</b>
               <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={(e) => pick(e.target.files?.[0])} />
@@ -157,7 +179,7 @@ function PayFlow({ billing, plan, onClose, onSent }: {
           </div>
 
           {error ? <div className="tl-notice error" role="alert"><XCircle size={16} weight="fill" /><span>{error}</span></div> : null}
-          <button type="button" className="bl-btn primary" disabled={!file || !card || busy} onClick={submit}>
+          <button type="button" className="bl-btn primary" disabled={!file || !card || !tier || busy} onClick={submit}>
             {busy ? <CircleNotch size={16} className="au-spin" /> : null}
             {t("bl.send")}
           </button>
@@ -175,7 +197,7 @@ function PaymentRow({ p, label }: { p: Payment; label: string }) {
     <li className={`bl-payment ${p.status}`}>
       {icon}
       <span className="bl-payment-txt">
-        <b>{label} · {formatSom(p.payAmount)} {t("bl.som")}</b>
+        <b>{label} {t(`bl.tier.${p.tier ?? "basic"}` as MessageKey)} · {formatSom(p.payAmount)} {t("bl.som")}</b>
         <small>
           {new Date(p.createdAt).toLocaleDateString(locale)} · {t(`bl.st.${p.status}` as MessageKey)}
           {p.status === "rejected" && p.reason ? ` — ${p.reason}` : ""}
@@ -233,6 +255,9 @@ export function BillingPanel() {
           const q = billing.usage.products[p.id];
           const sub = q?.subscription?.active ? q.subscription : null;
           const pending = billing.payments.some((x) => x.product === p.id && x.status === "pending");
+          // The bar is measured against the last plan bought (the list is newest first).
+          const bought = billing.payments.find((x) => x.product === p.id && x.status === "approved")?.units ?? p.tiers[0]?.monthlyUnits ?? 1;
+          const cheapest = p.tiers[0];
           return (
             <li key={p.id} className={`bl-prod${sub ? " on" : ""}`}>
               <div className="bl-prod-top">
@@ -253,11 +278,13 @@ export function BillingPanel() {
                 <div className="bl-units">
                   <span>{t("bl.unitsLeft")}</span>
                   <b>{sub.unitsLeft}</b>
-                  <i style={{ ["--w" as string]: `${Math.min(100, Math.round((sub.unitsLeft / Math.max(1, p.monthlyUnits)) * 100))}%` }} aria-hidden />
+                  <i style={{ ["--w" as string]: `${Math.min(100, Math.round((sub.unitsLeft / Math.max(1, bought, sub.unitsLeft)) * 100))}%` }} aria-hidden />
                 </div>
               ) : null}
               <div className="bl-prod-foot">
-                <span className="bl-price"><b>{formatSom(p.price)}</b> {t("bl.perMonth")} · {t("bl.units", { n: p.monthlyUnits })}</span>
+                <span className="bl-price">
+                  {cheapest ? t("bl.from", { price: formatSom(cheapest.price) }) : null} · {t("bl.tiersCount", { n: p.tiers.length })}
+                </span>
                 {pending
                   ? <span className="bl-wait"><Hourglass size={13} weight="fill" />{t("bl.st.pending")}</span>
                   : <button type="button" className="bl-btn primary sm" onClick={() => setPaying(p.id)}>{sub ? t("bl.renew") : t("bl.buy")}</button>}

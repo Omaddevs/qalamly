@@ -1,7 +1,7 @@
 // Settings the admin panel changes at run time, kept in app_settings as JSON. A setting that was
 // never saved falls back to the environment (config.ts) or the code's defaults.
 
-import { DEFAULT_PLAN, PRODUCTS, type Product, type ProductPlan } from "./billing/products.js";
+import { DEFAULT_PLAN, PRODUCTS, TIERS, type Product, type ProductPlan, type TierPlan } from "./billing/products.js";
 import type { Config } from "./config.js";
 import { nowIso, type Db } from "./db.js";
 
@@ -46,14 +46,21 @@ export class AppSettings {
     return Object.fromEntries(PRODUCTS.map((p) => [p, { ...DEFAULT_PLAN[p], freeDaily: this.config.FREE_DAILY_UNITS }])) as Plans;
   }
 
-  /** Price, monthly units and free daily units of each app: the admin's values, else the defaults. */
+  /**
+   * Each app's three plans (price, monthly units) and free daily units: the admin's values, else the
+   * defaults. Settings saved before the three plans (one price per app) keep only their free units.
+   */
   plans(): Plans {
-    const saved = this.get<Partial<Record<Product, Partial<ProductPlan>>>>("plans") ?? {};
+    const saved = this.get<Partial<Record<Product, { tiers?: Partial<Record<string, Partial<TierPlan>>>; freeDaily?: unknown }>>>("plans") ?? {};
     const defaults = this.defaultPlans();
     return Object.fromEntries(PRODUCTS.map((p) => {
       const d = defaults[p];
       const s = saved[p] ?? {};
-      return [p, { price: num(s.price, d.price), monthlyUnits: num(s.monthlyUnits, d.monthlyUnits), freeDaily: num(s.freeDaily, d.freeDaily) }];
+      const tiers = Object.fromEntries(TIERS.map((t) => {
+        const st = s.tiers?.[t] ?? {};
+        return [t, { price: num(st.price, d.tiers[t].price), monthlyUnits: num(st.monthlyUnits, d.tiers[t].monthlyUnits) }];
+      })) as ProductPlan["tiers"];
+      return [p, { tiers, freeDaily: num(s.freeDaily, d.freeDaily) }];
     })) as Plans;
   }
 

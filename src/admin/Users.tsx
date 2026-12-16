@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DownloadSimple, MagnifyingGlass, Plus, X } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, PRODUCTS, type Method, type Product, type UserFilter, type UserQuery, type UserSort } from "./api";
+import { admin, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Method, type Product, type Tier, type UserFilter, type UserQuery, type UserSort } from "./api";
 import { openUser } from "./nav";
 import { ago, dateOnly, daysLeft, displayName, fmt } from "./format";
 import { Avatar, Card, Empty, ErrorBox, Field, Methods, Modal, PageHead, Pager, PlanBadge, RefreshButton, Segmented, useAction, useLoad } from "./ui";
@@ -158,11 +158,12 @@ function CreateUser({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [months, setMonths] = useState(1);
+  const [tier, setTier] = useState<Tier>("basic");
   const { busy, run } = useAction();
   const toggle = (p: Product) => setProducts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
   const save = async () => {
     const out = await run(() => admin.createUser({
-      login, name: name || undefined, password: password || undefined, products, months,
+      login, name: name || undefined, password: password || undefined, products, tier, months,
     }), "Hisob yaratildi");
     if (out) openUser(out.user.id);
   };
@@ -184,6 +185,13 @@ function CreateUser({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </Field>
+        {products.length > 0 && (
+          <Field label="Tarif">
+            <div className="ad-presets">
+              {TIERS.map((x) => <button key={x} type="button" className={`ad-chip ${tier === x ? "on" : ""}`} onClick={() => setTier(x)}>{TIER_LABEL[x]}</button>)}
+            </div>
+          </Field>
+        )}
         {products.length > 0 && (
           <Field label="Necha oyga"><input className="ad-input" type="number" min={1} max={36} value={months} onChange={(e) => setMonths(Math.max(1, Number(e.target.value)))} /></Field>
         )}

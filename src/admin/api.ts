@@ -53,6 +53,11 @@ export type Product = "word" | "excel";
 export const PRODUCTS: Product[] = ["word", "excel"];
 export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
 
+/** The three monthly plans each app is sold at (backend/src/billing/products.ts). */
+export type Tier = "basic" | "standard" | "pro";
+export const TIERS: Tier[] = ["basic", "standard", "pro"];
+export const TIER_LABEL: Record<Tier, string> = { basic: "Boshlangʻich", standard: "Standart", pro: "Pro" };
+
 export interface Subscription {
   product: Product;
   active: boolean;
@@ -61,9 +66,13 @@ export interface Subscription {
   unitsLeft: number;
 }
 
-export interface ProductPlan {
+export interface TierPlan {
   price: number;
   monthlyUnits: number;
+}
+
+export interface ProductPlan {
+  tiers: Record<Tier, TierPlan>;
   freeDaily: number;
 }
 
@@ -79,6 +88,7 @@ export type PaymentStatus = "pending" | "approved" | "rejected";
 export interface Payment {
   id: string;
   product: Product;
+  tier: Tier;
   amount: number;
   payAmount: number;
   units: number;
@@ -259,12 +269,12 @@ export const admin = {
 
   users: (q: UserQuery) => request<UserList>("GET", `/users?${qs({ ...q })}`),
   exportUsers: async (q: Omit<UserQuery, "page" | "limit">) => (await call("GET", `/users.csv?${qs({ ...q })}`)).blob(),
-  createUser: (body: { login: string; password?: string; name?: string; products: Product[]; months?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
+  createUser: (body: { login: string; password?: string; name?: string; products: Product[]; tier?: Tier; months?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
   user: (id: string) => request<UserDetail>("GET", `/users/${enc(id)}`),
   updateUser: (id: string, patch: { name?: string | null; email?: string | null; phone?: string | null; note?: string | null; dailyUnits?: number | null }): One =>
     request("PATCH", `/users/${enc(id)}`, patch),
   setSubscription: (id: string, body:
-    | { action: "add"; product: Product; months: number }
+    | { action: "add"; product: Product; tier: Tier; months: number }
     | { action: "set"; product: Product; expiresAt: string; units: number }
     | { action: "end"; product: Product }): One => request("POST", `/users/${enc(id)}/subscription`, body),
   setPassword: (id: string, password: string, signOut: boolean): One => request("POST", `/users/${enc(id)}/password`, { password, signOut }),

@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
 import { paymentOut, type PaymentRow } from "../billing/payments.js";
-import { PERIOD_DAYS, PRODUCTS } from "../billing/products.js";
+import { PERIOD_DAYS, PRODUCTS, TIERS } from "../billing/products.js";
 import { PAY_METHODS, digits } from "../settings.js";
 import { nowIso, tx } from "../db.js";
 import { AppError } from "../errors.js";
@@ -36,7 +36,10 @@ const profileBody = z.object({
 
 /** An app's subscription, by hand: add months (with their units), set it exactly, or end it. */
 const subBody = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("add"), product: z.enum(PRODUCTS), months: z.number().int().min(1).max(36) }).strict(),
+  z.object({
+    action: z.literal("add"), product: z.enum(PRODUCTS), tier: z.enum(TIERS).default("basic"),
+    months: z.number().int().min(1).max(36),
+  }).strict(),
   z.object({
     action: z.literal("set"), product: z.enum(PRODUCTS),
     expiresAt: z.iso.datetime({ offset: true }),
@@ -45,11 +48,15 @@ const subBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("end"), product: z.enum(PRODUCTS) }).strict(),
 ]);
 
-const plansBody = z.object(Object.fromEntries(PRODUCTS.map((p) => [p, z.object({
+const tierBody = z.object({
   price: z.number().int().min(0).max(100_000_000),
   monthlyUnits: z.number().int().min(0).max(1_000_000),
+}).strict();
+const planBody = z.object({
+  tiers: z.object({ basic: tierBody, standard: tierBody, pro: tierBody }).strict(),
   freeDaily: z.number().int().min(0).max(1_000_000),
-}).strict()])) as Record<(typeof PRODUCTS)[number], z.ZodObject<{ price: z.ZodNumber; monthlyUnits: z.ZodNumber; freeDaily: z.ZodNumber }>>).strict();
+}).strict();
+const plansBody = z.object(Object.fromEntries(PRODUCTS.map((p) => [p, planBody])) as Record<(typeof PRODUCTS)[number], typeof planBody>).strict();
 
 const cardsBody = z.object(Object.fromEntries(PAY_METHODS.map((m) => [m, z.object({
   number: z.string().max(40).refine((v) => !digits(v) || digits(v).length === 16, "16 digits"),
@@ -70,6 +77,7 @@ const createBody = z.object({
   name: z.string().trim().max(80).optional(),
   /** Apps to subscribe at once, each for `months` (with their monthly units). */
   products: z.array(z.enum(PRODUCTS)).max(PRODUCTS.length).default([]),
+  tier: z.enum(TIERS).default("basic"),
   months: z.number().int().min(1).max(36).default(1),
 }).strict();
 
@@ -194,8 +202,11 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           password_hash: body.password ? await hashPassword(body.password) : null,
         });
         const plans = s.settings.plans();
-        for (const p of body.products) s.subs.extend(user.id, p, PERIOD_DAYS * body.months, plans[p].monthlyUnits * body.months);
-        audit(req, "user.create", user.id, { login: login.value, products: body.products, months: body.products.length ? body.months : undefined });
+        for (const p of body.products) s.subs.extend(user.id, p, PERIOD_DAYS * body.months, plans[p].tiers[body.tier].monthlyUnits * body.months);
+        audit(req, "user.create", user.id, {
+          login: login.value, products: body.products,
+          months: body.products.length ? body.months : undefined, tier: body.products.length ? body.tier : undefined,
+        });
         return { user: view(userOr404(user.id)) };
       });
 
@@ -277,7 +288,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         const body = parseBody(subBody, req.body);
         const before = subsSnapshot(u.id)[body.product] ?? null;
         if (body.action === "add") {
-          const units = s.settings.plans()[body.product].monthlyUnits * body.months;
+          const units = s.settings.plans()[body.product].tiers[body.tier].monthlyUnits * body.months;
           s.subs.extend(u.id, body.product, PERIOD_DAYS * body.months, units);
         } else if (body.action === "set") {
           s.subs.set(u.id, body.product, new Date(body.expiresAt).toISOString(), body.units);
@@ -285,7 +296,8 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           s.subs.end(u.id, body.product);
         }
         audit(req, "user.plan", u.id, {
-          product: body.product, action: body.action, months: body.action === "add" ? body.months : undefined,
+          product: body.product, action: body.action,
+          months: body.action === "add" ? body.months : undefined, tier: body.action === "add" ? body.tier : undefined,
           from: before, to: subsSnapshot(u.id)[body.product] ?? null,
         });
         return { user: view(userOr404(u.id)) };
@@ -398,7 +410,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.post<{ Params: { id: string } }>("/payments/:id/approve", async (req) => {
         const p = s.payments.approve(req.params.id);
-        audit(req, "payment.approve", p.user_id, { payment: p.id, product: p.product, amount: p.pay_amount, units: p.units, days: p.days });
+        audit(req, "payment.approve", p.user_id, { payment: p.id, product: p.product, tier: p.tier, amount: p.pay_amount, units: p.units, days: p.days });
         return { payment: paymentOut(s.payments.byId(p.id) as PaymentRow) };
       });
 

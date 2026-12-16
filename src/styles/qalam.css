@@ -1884,6 +1884,17 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
 }
 .bl-step-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
 .bl-step-body > b { font-size: 13.5px; font-weight: 650; color: var(--ink); line-height: 24px; }
+.bl-tiers { display: flex; flex-direction: column; gap: 6px; }
+.bl-tier {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer;
+}
+.bl-tier.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.bl-tier-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.bl-tier-txt b { font-size: 13.5px; font-weight: 650; color: var(--ink); }
+.bl-tier-txt small { font-size: 11.5px; color: var(--muted); }
+.bl-tier-price { flex-shrink: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.bl-tier-price b { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--ink); }
 .bl-methods { display: flex; gap: 6px; flex-wrap: wrap; }
 .bl-method {
   height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff;

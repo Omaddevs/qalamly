@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
-import { admin, AdminError, PAY_METHODS, PRODUCT_LABEL, PRODUCTS, type PayCard, type PayMethod, type Product, type ProductPlan } from "./api";
+import { admin, AdminError, PAY_METHODS, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type PayCard, type PayMethod, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
 
@@ -43,7 +43,14 @@ function Status({ ok, label, detail }: { ok: boolean; label: string; detail?: st
   );
 }
 
-const MONTHLY_COST_PER_UNIT = 360; // söm: Claude Opus 5.5, measured (backend/src/billing/products.ts)
+/** Söm a unit costs us: Opus 5.5 ≈ 360, with a 10% reserve and the bank's dollar fee ≈ 415 (backend/src/billing/products.ts). */
+const COST_PER_UNIT = 415;
+/** Turnover tax taken from each payment. */
+const TAX = 0.04;
+
+/** Profit as a share of the price when the subscriber uses `share` of the month's units. */
+const margin = (t: TierPlan, share: number) =>
+  t.price ? Math.round(((t.price * (1 - TAX) - t.monthlyUnits * share * COST_PER_UNIT) / t.price) * 100) : 0;
 
 function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPlan>; defaults: Record<Product, ProductPlan>; days: number }) {
   const [plans, setPlans] = useState(initial);
@@ -51,37 +58,50 @@ function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPl
   useEffect(() => { setSaved(initial); setPlans(initial); }, [initial]);
   const { busy, run } = useAction();
   const dirty = JSON.stringify(plans) !== JSON.stringify(saved);
-  const set = (p: Product, k: keyof ProductPlan, v: string) =>
-    setPlans((cur) => ({ ...cur, [p]: { ...cur[p], [k]: Math.max(0, Math.round(Number(v) || 0)) } }));
+  const n = (v: string) => Math.max(0, Math.round(Number(v) || 0));
+  const setTier = (p: Product, t: Tier, k: keyof TierPlan, v: string) =>
+    setPlans((cur) => ({ ...cur, [p]: { ...cur[p], tiers: { ...cur[p].tiers, [t]: { ...cur[p].tiers[t], [k]: n(v) } } } }));
+  const setFree = (p: Product, v: string) => setPlans((cur) => ({ ...cur, [p]: { ...cur[p], freeDaily: n(v) } }));
   const save = async () => {
     const out = await run(() => admin.savePlans(plans), "Narxlar saqlandi");
     if (out) setSaved(out.plans);
   };
   return (
-    <Card title="Obuna narxlari" sub={`Har bir ilova alohida. Bir toʻlov ${days} kun va oylik birliklarni qoʻshadi; yangi toʻlovlarga taʼsir qiladi.`}>
-      {PRODUCTS.map((p) => {
-        const worst = plans[p].monthlyUnits * MONTHLY_COST_PER_UNIT;
-        return (
-          <div key={p} className="ad-plan-row">
-            <b>{PRODUCT_LABEL[p]}</b>
-            <div className="ad-form-row">
-              <Field label="Narx (soʻm / oy)" hint={`Standart: ${fmt(defaults[p].price)}`}>
-                <input className="ad-input" type="number" min={0} step={1000} value={plans[p].price} onChange={(e) => set(p, "price", e.target.value)} />
-              </Field>
-              <Field label="Oylik AI birlik" hint={`Standart: ${fmt(defaults[p].monthlyUnits)}`}>
-                <input className="ad-input" type="number" min={0} value={plans[p].monthlyUnits} onChange={(e) => set(p, "monthlyUnits", e.target.value)} />
-              </Field>
-              <Field label="Bepul (kuniga)" hint={`Standart: ${fmt(defaults[p].freeDaily)}`}>
-                <input className="ad-input" type="number" min={0} value={plans[p].freeDaily} onChange={(e) => set(p, "freeDaily", e.target.value)} />
-              </Field>
-            </div>
-            <p className="ad-muted ad-small">
-              Toʻliq ishlatgan obunachining AI xarajati ≈ {fmt(worst)} soʻm ({plans[p].price ? Math.round((worst / plans[p].price) * 100) : 0}% narxdan).
-            </p>
+    <Card title="Obuna narxlari" sub={`Har bir ilova alohida, 3 tarifda. Bir toʻlov ${days} kun va tarifning birliklarini qoʻshadi; yangi toʻlovlarga taʼsir qiladi.`}>
+      {PRODUCTS.map((p) => (
+        <div key={p} className="ad-plan-row">
+          <b>{PRODUCT_LABEL[p]}</b>
+          {TIERS.map((t) => {
+            const x = plans[p].tiers[t];
+            const d = defaults[p].tiers[t];
+            const full = margin(x, 1);
+            return (
+              <div key={t}>
+                <div className="ad-form-row">
+                  <Field label={`${TIER_LABEL[t]}: narx (soʻm / oy)`} hint={`Standart: ${fmt(d.price)}`}>
+                    <input className="ad-input" type="number" min={0} step={1000} value={x.price} onChange={(e) => setTier(p, t, "price", e.target.value)} />
+                  </Field>
+                  <Field label="Oylik AI birlik" hint={`Standart: ${fmt(d.monthlyUnits)}`}>
+                    <input className="ad-input" type="number" min={0} value={x.monthlyUnits} onChange={(e) => setTier(p, t, "monthlyUnits", e.target.value)} />
+                  </Field>
+                </div>
+                <p className={`ad-small ${full < 0 ? "ad-bad-ink" : "ad-muted"}`}>
+                  Foyda: toʻliq ishlatsa {full}%, yarmini ishlatsa {margin(x, 0.5)}% · birligi {fmt(x.price / Math.max(1, x.monthlyUnits))} soʻm
+                </p>
+              </div>
+            );
+          })}
+          <div className="ad-form-row">
+            <Field label="Bepul (kuniga)" hint={`Standart: ${fmt(defaults[p].freeDaily)}`}>
+              <input className="ad-input" type="number" min={0} value={plans[p].freeDaily} onChange={(e) => setFree(p, e.target.value)} />
+            </Field>
           </div>
-        );
-      })}
-      <p className="ad-muted ad-small">1 birlik ≈ {MONTHLY_COST_PER_UNIT} soʻm AI xarajati (Opus 5.5). Taxminan: tarjima 1, yozish 1, chat 2+, shablon boʻlimi 3, skan 2+ birlik.</p>
+        </div>
+      ))}
+      <p className="ad-muted ad-small">
+        Hisob: 1 birlik ≈ {COST_PER_UNIT} soʻm xarajat (Opus 5.5 ≈ 360 + zaxira va bank), aylanma soligʻi {TAX * 100}%. Foyda narxdan foizda.
+        Taxminan: tarjima 1, yozish 1, chat 2+, shablon boʻlimi 3, skan 2+ birlik.
+      </p>
       <div className="ad-row-gap">
         <button className="ad-btn ad-btn-primary" disabled={!dirty || busy} onClick={save}>Saqlash</button>
         {dirty && <button className="ad-btn ad-btn-ghost" onClick={() => setPlans(saved)}>Bekor qilish</button>}

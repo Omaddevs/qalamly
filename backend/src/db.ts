@@ -165,6 +165,8 @@ const MIGRATIONS: string[] = [
      WHERE u.plan <> 'free' AND (u.plan_expires_at IS NULL OR u.plan_expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
    UPDATE users SET plan = 'free', plan_expires_at = NULL;
    DELETE FROM app_settings WHERE key = 'limits';`,
+  // Each app is sold at three plans (billing/products.ts TIERS); a payment remembers which one.
+  `ALTER TABLE payments ADD COLUMN tier TEXT NOT NULL DEFAULT 'basic';`,
 ];
 
 export function migrate(db: Db): void {

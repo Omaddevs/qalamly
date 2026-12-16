@@ -7,7 +7,7 @@ import {
   ArrowCounterClockwise, ArrowLeft, Copy, Crown, DeviceMobile, Gauge, GoogleLogo, Key, LinkBreak, NotePencil, PencilSimple, Prohibit,
   ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
 } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, PRODUCTS, type AdminUser, type AuditEntry, type Product, type UserDetail } from "./api";
+import { admin, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type AdminUser, type AuditEntry, type Product, type ProductPlan, type Tier, type UserDetail } from "./api";
 import { PaymentStatusBadge } from "./Payments";
 import { DayBars } from "./charts";
 import { ACTION_LABEL, ago, compact, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, fmt } from "./format";
@@ -308,10 +308,12 @@ function AuditDetail({ a }: { a: AuditEntry }) {
   if (a.action === "user.plan") {
     const to = d.to as { expiresAt: string; units: number } | null;
     const app = PRODUCT_LABEL[d.product as Product] ?? show(d.product);
+    const tier = d.tier ? ` ${TIER_LABEL[d.tier as Tier] ?? show(d.tier)}` : "";
     text = d.action === "end" ? <>{app}: obuna tugatildi</>
-      : <>{app}{d.action === "add" ? ` +${show(d.months)} oy` : ""} → {to ? `${dateOnly(to.expiresAt)} gacha, ${fmt(to.units)} birlik` : "—"}</>;
+      : <>{app}{d.action === "add" ? `${tier} +${show(d.months)} oy` : ""} → {to ? `${dateOnly(to.expiresAt)} gacha, ${fmt(to.units)} birlik` : "—"}</>;
   } else if (a.action === "payment.approve") {
-    text = <>{PRODUCT_LABEL[d.product as Product] ?? show(d.product)} · {fmt(Number(d.amount))} soʻm · +{show(d.units)} birlik</>;
+    const tier = d.tier ? ` ${TIER_LABEL[d.tier as Tier] ?? show(d.tier)}` : "";
+    text = <>{PRODUCT_LABEL[d.product as Product] ?? show(d.product)}{tier} · {fmt(Number(d.amount))} soʻm · +{show(d.units)} birlik</>;
   } else if (a.action === "payment.reject") {
     text = <>{PRODUCT_LABEL[d.product as Product] ?? show(d.product)} · {show(d.reason)}</>;
   } else if (a.action === "user.update") {
@@ -323,8 +325,15 @@ function AuditDetail({ a }: { a: AuditEntry }) {
   else if (a.action === "user.unlink") text = <>{show(d.method)}</>;
   else if (a.action === "user.reset_usage") text = <>Avval {show(d.used)} birlik</>;
   else if (a.action === "settings.plans") {
-    const to = d.to as Record<Product, { price: number; monthlyUnits: number; freeDaily: number }>;
-    text = <>{PRODUCTS.map((p) => `${PRODUCT_LABEL[p]}: ${fmt(to[p].price)} soʻm, ${to[p].monthlyUnits} birlik/oy, bepul ${to[p].freeDaily}/kun`).join(" · ")}</>;
+    // Saved before the three plans: one price per app.
+    const to = d.to as Record<Product, Partial<ProductPlan> & { price?: number; monthlyUnits?: number }>;
+    const line = (p: Product) => {
+      const x = to[p];
+      const tiers = x.tiers ? TIERS.map((t) => `${TIER_LABEL[t]} ${fmt(x.tiers![t].price)}/${x.tiers![t].monthlyUnits}`).join(", ")
+        : `${fmt(x.price ?? 0)} soʻm, ${x.monthlyUnits ?? 0} birlik/oy`;
+      return `${PRODUCT_LABEL[p]}: ${tiers}, bepul ${x.freeDaily ?? 0}/kun`;
+    };
+    text = <>{PRODUCTS.map(line).join(" · ")}</>;
   } else if (a.action === "user.create") {
     const apps = (d.products as Product[] | undefined) ?? [];
     text = <>{show(d.login)}{apps.length ? ` · ${apps.map((p) => PRODUCT_LABEL[p]).join(", ")} ${show(d.months)} oy` : ""}</>;
@@ -346,7 +355,8 @@ function SubDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
   const [product, setProduct] = useState<Product>(PRODUCTS.find((p) => u.subscriptions[p]?.active) ?? "word");
   const sub = u.subscriptions[product];
   const active = !!sub?.active;
-  const plan = d.plans[product];
+  const [tier, setTier] = useState<Tier>("basic");
+  const plan = d.plans[product].tiers[tier];
   const [mode, setMode] = useState<"add" | "set" | "end">("add");
   const [months, setMonths] = useState(1);
   const [until, setUntil] = useState(() => (active && sub ? sub.expiresAt : new Date(Date.now() + 30 * DAY_MS).toISOString()).slice(0, 10));
@@ -356,13 +366,13 @@ function SubDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
     setProduct(p);
     const s2 = u.subscriptions[p];
     setUntil((s2?.active ? s2.expiresAt : new Date(Date.now() + 30 * DAY_MS).toISOString()).slice(0, 10));
-    setUnits(s2?.active ? s2.unitsLeft : d.plans[p].monthlyUnits);
+    setUnits(s2?.active ? s2.unitsLeft : d.plans[p].tiers[tier].monthlyUnits);
     if (mode === "end" && !s2?.active) setMode("add");
   };
   const save = async () => {
     const body = mode === "end" ? { action: "end" as const, product }
       : mode === "set" ? { action: "set" as const, product, expiresAt: new Date(`${until}T23:59:59+05:00`).toISOString(), units }
-      : { action: "add" as const, product, months };
+      : { action: "add" as const, product, tier, months };
     if (await run(() => admin.setSubscription(u.id, body), "Obuna yangilandi")) onDone();
   };
   const base = active && sub ? Math.max(Date.parse(sub.expiresAt), Date.now()) : Date.now();
@@ -380,12 +390,19 @@ function SubDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
         Hozir: {active && sub ? <><b>{dateOnly(sub.expiresAt)} gacha</b>, {fmt(sub.unitsLeft)} birlik qolgan</> : <b>bepul</b>}
       </p>
       <div className="ad-choices">
-        <Choice on={mode === "add"} onClick={() => setMode("add")} title="Oy qoʻshish" sub={`Har oy: ${fmt(plan.monthlyUnits)} birlik, 30 kun`} />
+        <Choice on={mode === "add"} onClick={() => setMode("add")} title="Oy qoʻshish" sub={`Har oy: ${fmt(plan.monthlyUnits)} birlik (${TIER_LABEL[tier]}), 30 kun`} />
         <Choice on={mode === "set"} onClick={() => setMode("set")} title="Aniq belgilash" sub="Tugash sanasi va birliklar" />
         {active && <Choice on={mode === "end"} onClick={() => setMode("end")} title="Obunani tugatish" sub="Darhol bepulga oʻtadi" />}
       </div>
       {mode === "add" && (
         <>
+          <div className="ad-presets">
+            {TIERS.map((x) => (
+              <button key={x} className={`ad-chip ${tier === x ? "on" : ""}`} onClick={() => setTier(x)}>
+                {TIER_LABEL[x]} · {fmt(d.plans[product].tiers[x].monthlyUnits)}
+              </button>
+            ))}
+          </div>
           <div className="ad-presets">
             {[1, 3, 6, 12].map((n) => <button key={n} className={`ad-chip ${months === n ? "on" : ""}`} onClick={() => setMonths(n)}>{n === 12 ? "1 yil" : `${n} oy`}</button>)}
           </div>

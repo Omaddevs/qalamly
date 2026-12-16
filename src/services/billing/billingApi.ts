@@ -7,12 +7,21 @@ import { authService, getAccessToken } from "../auth/authService";
 
 export type Product = "word" | "excel";
 
-export interface ProductPlan {
-  id: Product;
-  label: string;
+/** The three monthly plans each app is sold at. */
+export type Tier = "basic" | "standard" | "pro";
+
+export interface TierPlan {
+  id: Tier;
   /** Söm a month. */
   price: number;
   monthlyUnits: number;
+}
+
+export interface ProductPlan {
+  id: Product;
+  label: string;
+  /** Cheapest first. */
+  tiers: TierPlan[];
   freeDaily: number;
   periodDays: number;
 }
@@ -42,6 +51,7 @@ export type PaymentStatus = "pending" | "approved" | "rejected";
 export interface Payment {
   id: string;
   product: Product;
+  tier: Tier;
   amount: number;
   payAmount: number;
   units: number;
@@ -80,12 +90,12 @@ async function authed<T>(path: string, lang: string, init: { method?: "GET" | "P
 export const getBilling = (lang: string) => authed<Billing>("billing", lang);
 
 export function sendPayment(
-  req: { product: Product; method: PayCard["id"]; receipt: string; note?: string },
+  req: { product: Product; tier: Tier; method: PayCard["id"]; receipt: string; note?: string },
   lang: string,
 ): Promise<{ payment: Payment }> {
   return authed("billing/payments", lang, {
     method: "POST",
-    body: { product: req.product, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },
+    body: { product: req.product, tier: req.tier, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },
     timeoutMs: 60_000,
   });
 }
