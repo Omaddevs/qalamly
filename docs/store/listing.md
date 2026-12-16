@@ -50,7 +50,7 @@ What you can do:
 
 Pricing: qalamly is free. Cyrillic ↔ Latin and formatting need no account. The AI features need a free qalamly account and have a daily request limit.
 
-Privacy: text leaves your document only when you run an AI action, and only the part you chose. It is used to answer your request and is not stored, unless you turn on History sync across your devices. Details: https://qalamly.uz/privacy.html
+Privacy: text leaves your document only when you run an AI action, and only the part you chose. It is used to answer your request; the document itself is not stored. Your chat history is kept in your account so it shows on all your devices, and you can delete it or turn sync off in History. Details: https://qalamly.uz/privacy.html
 
 Requirements: Microsoft 365 or Word 2021 and later on Windows and Mac, or Word on the web. Word 2016 and 2019 are not supported.
 

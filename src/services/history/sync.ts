@@ -1,5 +1,5 @@
-// Keeps the history the same on every device of the account, when the user turns it on
-// (backend/src/me/history.ts). Changes made here wait in an outbox (localStorage, so they survive
+// Keeps the history the same on every device of the account: on for everyone unless the user
+// turns it off in History (backend/src/me/history.ts). Changes made here wait in an outbox (localStorage, so they survive
 // closing the pane) and go up a moment later; changes from other devices are pulled on start,
 // when the pane comes back into view, and every minute while it is open.
 
@@ -50,6 +50,16 @@ async function authed<T>(path: string, init: { method?: "GET" | "PUT" | "DELETE"
 type Outbox = Record<string, Pick<LocalChange, "store" | "deleted"> & { t?: number }>;
 const outboxKey = (o: string) => `qalamly.hist.outbox.${o}`;
 const cursorKey = (o: string) => `qalamly.hist.cursor.${o}`;
+/** This device has sent what it kept before sync (its first upload for the account). */
+const seededKey = (o: string) => `qalamly.hist.seeded.${o}`;
+
+/** Puts everything this device keeps for the account into the outbox. */
+async function seed(o: string): Promise<void> {
+  const box = outbox(o);
+  for (const { store, id } of await allLocal(o)) box[id] ??= { store };
+  write(outboxKey(o), box);
+  write(seededKey(o), true);
+}
 const read = <T,>(key: string, fallback: T): T => {
   try {
     return (JSON.parse(globalThis.localStorage?.getItem(key) ?? "null") as T | null) ?? fallback;
@@ -167,9 +177,7 @@ export async function setHistorySync(on: boolean): Promise<void> {
   try {
     await authed("me/history/settings", { method: "PUT", body: { sync: on } });
     if (on) {
-      const box = outbox(o);
-      for (const { store, id } of await allLocal(o)) box[id] ??= { store };
-      write(outboxKey(o), box);
+      await seed(o);
       write(cursorKey(o), 0);
       set({ on: true });
       await syncNow();
@@ -225,6 +233,7 @@ async function start(userId: string) {
     const res = await authed<{ sync: boolean }>("me/history/settings");
     if (owner !== userId) return;
     set({ on: res.sync });
+    if (res.sync && !read<boolean>(seededKey(userId), false)) await seed(userId);
     if (res.sync) await syncNow();
     else write(outboxKey(userId), {});
   } catch {

@@ -16,8 +16,10 @@ const send = (method: "GET" | "PUT" | "DELETE", url: string, payload?: object, h
 const chat = (id: string, rev: number, title = "Salom") => ({ id, kind: "chat", app: "word", rev, data: { id, title, messages: [] } });
 
 describe("history sync", () => {
-  it("is off until the user turns it on, and needs sign-in", async () => {
+  it("is on for a new account, needs sign-in, and refuses items once turned off", async () => {
     expect((await send("GET", "/me/history/settings", undefined, {})).statusCode).toBe(401);
+    expect((await send("GET", "/me/history/settings")).json()).toEqual({ sync: true });
+    await send("PUT", "/me/history/settings", { sync: false });
     expect((await send("GET", "/me/history/settings")).json()).toEqual({ sync: false });
     const res = await send("PUT", "/me/history/items", { items: [chat("c1abc", 1)] });
     expect(res.statusCode).toBe(409);

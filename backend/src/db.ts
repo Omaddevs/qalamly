@@ -186,6 +186,9 @@ const MIGRATIONS: string[] = [
      PRIMARY KEY (user_id, id)
    );
    CREATE INDEX history_items_seq ON history_items(user_id, seq);`,
+  // History sync is on for everyone unless the user turns it off: history_off replaces
+  // history_sync (which stays, unused). Everyone starts on, also those who had not turned it on.
+  `ALTER TABLE users ADD COLUMN history_off INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function migrate(db: Db): void {

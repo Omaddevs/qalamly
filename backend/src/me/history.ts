@@ -1,6 +1,6 @@
-// The add-in's history on the server, so it is the same on every device of the account. Only when
-// the user turns it on (users.history_sync): until then nothing of it reaches the server, and
-// turning it off deletes what was kept. Items are the add-in's own JSON (a chat or a tool result),
+// The add-in's history on the server, so it is the same on every device of the account. On for
+// every account unless the user turns it off (users.history_off): then nothing of it reaches the
+// server, and what was kept is deleted. Items are the add-in's own JSON (a chat or a tool result),
 // stored as they come; the server only orders the changes.
 //
 //   GET    /me/history/settings          → { sync }
@@ -51,13 +51,13 @@ export class History {
   constructor(private readonly db: Db) {}
 
   syncOn(userId: string): boolean {
-    const row = this.db.prepare("SELECT history_sync FROM users WHERE id = ?").get(userId) as { history_sync: number } | undefined;
-    return !!row?.history_sync;
+    const row = this.db.prepare("SELECT history_off FROM users WHERE id = ?").get(userId) as { history_off: number } | undefined;
+    return !!row && !row.history_off;
   }
 
   setSync(userId: string, on: boolean): void {
     tx(this.db, () => {
-      this.db.prepare("UPDATE users SET history_sync = ? WHERE id = ?").run(on ? 1 : 0, userId);
+      this.db.prepare("UPDATE users SET history_off = ? WHERE id = ?").run(on ? 0 : 1, userId);
       if (!on) this.db.prepare("DELETE FROM history_items WHERE user_id = ?").run(userId);
     });
   }
