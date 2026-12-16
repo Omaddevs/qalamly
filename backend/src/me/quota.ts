@@ -3,10 +3,10 @@
 // A request takes its units before the AI is called, atomically, so parallel requests can't go
 // over the limit; tokens are added afterwards.
 
-import type { Config } from "../config.js";
 import type { Db } from "../db.js";
 import { AppError } from "../errors.js";
 import { currentPlan, type UserRow } from "../auth/users.js";
+import type { AppSettings } from "../settings.js";
 
 /** What a request is, for pricing it. */
 export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare";
@@ -113,10 +113,18 @@ const tomorrowIso = () => {
 };
 
 export class Quota {
-  constructor(private readonly db: Db, private readonly config: Config) {}
+  constructor(private readonly db: Db, private readonly settings: AppSettings) {}
 
-  limitFor(user: Pick<UserRow, "plan" | "plan_expires_at">): number {
-    return currentPlan(user) === "free" ? this.config.FREE_DAILY_UNITS : this.config.PRO_DAILY_UNITS;
+  /** The user's own limit set by the admin, else the plan's (admin settings, else the environment). */
+  limitFor(user: Pick<UserRow, "plan" | "plan_expires_at"> & Partial<Pick<UserRow, "daily_units">>): number {
+    if (user.daily_units != null) return user.daily_units;
+    const limits = this.settings.limits();
+    return currentPlan(user) === "free" ? limits.free : limits.pro;
+  }
+
+  /** Today's usage starts again from zero (admin). */
+  resetToday(userId: string): void {
+    this.db.prepare("UPDATE usage SET units = 0 WHERE user_id = ? AND day = ?").run(userId, today());
   }
 
   state(user: UserRow): QuotaState {

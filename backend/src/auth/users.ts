@@ -17,6 +17,15 @@ export interface UserRow {
   plan_expires_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Set when the admin blocked the account: no sign-in, no request. */
+  blocked_at: string | null;
+  blocked_reason: string | null;
+  /** The admin's daily AI limit for this account, instead of its plan's. */
+  daily_units: number | null;
+  admin_note: string | null;
+  /** Access tokens issued before this Unix second are refused (admin's "sign out everywhere"). */
+  tokens_after: number | null;
+  last_seen_at: string | null;
 }
 
 /** What the add-in receives (AuthUser in src/services/auth/authService.ts). */

@@ -119,6 +119,31 @@ const MESSAGES = {
     en: "The AI returned an unusable answer. Please try again.",
     ru: "AI вернул некорректный ответ. Попробуйте ещё раз.",
   },
+  ACCOUNT_BLOCKED: {
+    uz: "Hisobingiz bloklangan. Savollar boʻlsa, qalamly.uz/support.html orqali yozing.",
+    en: "Your account is blocked. If you have questions, write to us via qalamly.uz/support.html.",
+    ru: "Ваш аккаунт заблокирован. По вопросам пишите через qalamly.uz/support.html.",
+  },
+  FORBIDDEN: { uz: "Ruxsat yoʻq.", en: "Not allowed.", ru: "Нет доступа." },
+  ADMIN_OFF: {
+    uz: "Admin paroli sozlanmagan (serverda ADMIN_PASSWORD).",
+    en: "The admin password is not set (ADMIN_PASSWORD on the server).",
+    ru: "Пароль администратора не задан (ADMIN_PASSWORD на сервере).",
+  },
+  ADMIN_LOCKED: {
+    uz: "Koʻp marta notoʻgʻri parol kiritildi. {minutes} daqiqadan keyin urinib koʻring.",
+    en: "Too many wrong passwords. Try again in {minutes} min.",
+    ru: "Слишком много неверных паролей. Попробуйте через {minutes} мин.",
+  },
+  ADMIN_BAD_PASSWORD: { uz: "Parol notoʻgʻri.", en: "Wrong password.", ru: "Неверный пароль." },
+  LOGIN_TAKEN: {
+    uz: "Bu {login} boshqa hisobda bor.", en: "This {login} belongs to another account.", ru: "Этот {login} уже у другого аккаунта.",
+  },
+  LAST_LOGIN_METHOD: {
+    uz: "Bu hisobga kirishning yagona yoʻli — uni olib tashlab boʻlmaydi.",
+    en: "This is the account's only way to sign in; it can't be removed.",
+    ru: "Это единственный способ входа в аккаунт — его нельзя убрать.",
+  },
   QUOTA_EXCEEDED: {
     uz: "Bugungi AI limiti ({limit} birlik) tugadi. Ertaga yangilanadi.",
     en: "Today's AI limit ({limit} units) is used up. It resets tomorrow.",

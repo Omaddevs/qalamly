@@ -1,0 +1,178 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeApp, refreshCookie, register, type TestApp } from "./helpers.js";
+
+const PASS = "admin-parol-123";
+let t: TestApp;
+let cookie: string;
+
+async function adminLogin(password = PASS) {
+  const res = await t.app.inject({ method: "POST", url: "/admin/login", payload: { password } });
+  const c = res.cookies.find((x) => x.name === "qalamly_adm");
+  return { res, cookie: c ? `qalamly_adm=${c.value}` : "" };
+}
+const get = (url: string) => t.app.inject({ method: "GET", url, headers: { cookie } });
+const send = (method: "POST" | "PATCH" | "PUT" | "DELETE", url: string, payload?: unknown) =>
+  t.app.inject({ method, url, headers: { cookie }, ...(payload !== undefined ? { payload: payload as object } : {}) });
+
+beforeEach(async () => {
+  t = await makeApp({ ADMIN_PASSWORD: PASS });
+  ({ cookie } = await adminLogin());
+});
+afterEach(() => t.app.close());
+
+describe("admin sign-in", () => {
+  it("needs the password and an admin cookie", async () => {
+    const wrong = await adminLogin("nope");
+    expect(wrong.res.statusCode).toBe(401);
+    expect(wrong.res.json().error.code).toBe("ADMIN_BAD_PASSWORD");
+    expect((await t.app.inject({ method: "GET", url: "/admin/users" })).statusCode).toBe(401);
+    expect((await get("/admin/me")).statusCode).toBe(200);
+    const c = (await adminLogin()).res.cookies.find((x) => x.name === "qalamly_adm");
+    expect(c).toMatchObject({ httpOnly: true, sameSite: "Strict", path: "/admin" });
+  });
+
+  it("does not accept a user's access token", async () => {
+    const { body } = await register(t.app);
+    const res = await t.app.inject({ method: "GET", url: "/admin/users", headers: { authorization: `Bearer ${body.accessToken}`, cookie: `qalamly_adm=${body.accessToken}` } });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("is off without ADMIN_PASSWORD", async () => {
+    const off = await makeApp();
+    const res = await off.app.inject({ method: "POST", url: "/admin/login", payload: { password: "anything" } });
+    expect(res.json().error.code).toBe("ADMIN_OFF");
+    await off.app.close();
+  });
+
+  it("changing the password ends other admin sessions", async () => {
+    const other = (await adminLogin()).cookie;
+    const res = await send("POST", "/admin/password", { current: PASS, next: "yangi-parol-456" });
+    expect(res.statusCode).toBe(200);
+    expect((await t.app.inject({ method: "GET", url: "/admin/me", headers: { cookie: other } })).statusCode).toBe(401);
+    cookie = (await adminLogin("yangi-parol-456")).cookie;
+    expect((await get("/admin/me")).statusCode).toBe(200);
+  });
+
+  it("refuses changes from a foreign origin", async () => {
+    const res = await t.app.inject({ method: "POST", url: "/admin/users", headers: { cookie, origin: "https://evil.example" }, payload: { login: "x@y.uz" } });
+    expect(res.statusCode).toBe(403);
+  });
+});
+
+describe("accounts", () => {
+  it("lists, searches and opens accounts", async () => {
+    const { body } = await register(t.app);
+    await register(t.app, "90 111 22 33");
+    const all = (await get("/admin/users")).json();
+    expect(all.total).toBe(2);
+    expect(all.counts).toMatchObject({ all: 2, paid: 0, blocked: 0 });
+    expect(JSON.stringify(all)).not.toContain("password_hash");
+    const found = (await get("/admin/users?q=ali%40")).json();
+    expect(found.items.map((u: { id: string }) => u.id)).toEqual([body.user.id]);
+    const one = (await get(`/admin/users/${body.user.id}`)).json();
+    expect(one.user).toMatchObject({ email: "ali@example.com", plan: "free", blocked: false });
+    expect(one.sessions).toHaveLength(1);
+    expect(one.methods).toEqual(["password"]);
+  });
+
+  it("gives Pro for some days and back", async () => {
+    const { body } = await register(t.app);
+    const res = await send("POST", `/admin/users/${body.user.id}/plan`, { plan: "pro", days: 30 });
+    expect(res.json().user.plan).toBe("pro");
+    const days = (Date.parse(res.json().user.planExpiresAt) - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(30);
+    // The add-in sees it too.
+    const sub = await t.app.inject({ method: "GET", url: "/me/subscription", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect(sub.json()).toMatchObject({ plan: "pro", usage: { limit: 600 } });
+    const free = await send("POST", `/admin/users/${body.user.id}/plan`, { plan: "free" });
+    expect(free.json().user).toMatchObject({ plan: "free", planExpiresAt: null });
+  });
+
+  it("blocks: sessions end, sign-in and requests are refused", async () => {
+    const { res, body } = await register(t.app);
+    const rt = refreshCookie(res);
+    expect((await send("POST", `/admin/users/${body.user.id}/block`, { reason: "spam" })).json().user).toMatchObject({ blocked: true, blockedReason: "spam" });
+
+    const me = await t.app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect(me.statusCode).toBe(403);
+    expect(me.json().error.code).toBe("ACCOUNT_BLOCKED");
+    const refresh = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: rt } });
+    expect(refresh.statusCode).toBe(401);
+    const login = await t.app.inject({ method: "POST", url: "/auth/login", payload: { login: "ali@example.com", password: "parol1234" } });
+    expect(login.statusCode).toBe(403);
+    expect(login.json().error.code).toBe("ACCOUNT_BLOCKED");
+
+    await send("DELETE", `/admin/users/${body.user.id}/block`);
+    const again = await t.app.inject({ method: "POST", url: "/auth/login", payload: { login: "ali@example.com", password: "parol1234" } });
+    expect(again.statusCode).toBe(200);
+  });
+
+  it("sets a personal limit and resets today's usage", async () => {
+    const { body } = await register(t.app);
+    const auth = { authorization: `Bearer ${body.accessToken}` };
+    await t.app.inject({ method: "POST", url: "/ai/write", headers: auth, payload: { operation: "generate", instructions: "Salom" } });
+    await send("PATCH", `/admin/users/${body.user.id}`, { dailyUnits: 100, note: "VIP mijoz" });
+    let sub = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: auth })).json();
+    expect(sub.usage.limit).toBe(100);
+    await send("POST", `/admin/users/${body.user.id}/reset-usage`);
+    sub = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: auth })).json();
+    expect(sub.usage.used).toBe(0);
+  });
+
+  it("edits the profile and keeps logins unique", async () => {
+    const a = await register(t.app);
+    await register(t.app, "vali@example.com");
+    const taken = await send("PATCH", `/admin/users/${a.body.user.id}`, { email: "vali@example.com" });
+    expect(taken.json().error.code).toBe("LOGIN_TAKEN");
+    const ok = await send("PATCH", `/admin/users/${a.body.user.id}`, { name: "Ali Valiyev", phone: "901234567" });
+    expect(ok.json().user).toMatchObject({ name: "Ali Valiyev", phone: "+998901234567" });
+    const last = await send("POST", `/admin/users/${a.body.user.id}/unlink`, { method: "password" });
+    expect(last.json().error.code).toBe("LAST_LOGIN_METHOD");
+  });
+
+  it("resets the password", async () => {
+    const { body } = await register(t.app);
+    await send("POST", `/admin/users/${body.user.id}/password`, { password: "yangiparol9" });
+    const login = await t.app.inject({ method: "POST", url: "/auth/login", payload: { login: "ali@example.com", password: "yangiparol9" } });
+    expect(login.statusCode).toBe(200);
+  });
+
+  it("creates and deletes accounts, and logs both", async () => {
+    const created = await send("POST", "/admin/users", { login: "new@example.com", password: "parol1234", plan: "pro", days: 7 });
+    const id = created.json().user.id;
+    expect(created.json().user.plan).toBe("pro");
+    expect((await send("DELETE", `/admin/users/${id}`, { confirm: "wrong" })).statusCode).toBe(400);
+    expect((await send("DELETE", `/admin/users/${id}`, { confirm: id })).statusCode).toBe(200);
+    expect((await get(`/admin/users/${id}`)).statusCode).toBe(404);
+    const log = (await get("/admin/audit?action=user.")).json();
+    expect(log.items.map((r: { action: string }) => r.action)).toEqual(["user.delete", "user.create"]);
+  });
+
+  it("exports CSV without formula injection", async () => {
+    await t.app.inject({ method: "POST", url: "/auth/register", payload: { login: "x@example.com", password: "parol1234", name: "=HYPERLINK(1)" } });
+    const res = await get("/admin/users.csv");
+    expect(res.headers["content-type"]).toContain("text/csv");
+    expect(res.body).toContain("'=HYPERLINK(1)");
+  });
+});
+
+describe("dashboard and settings", () => {
+  it("counts accounts and AI use", async () => {
+    const { body } = await register(t.app);
+    await t.app.inject({ method: "POST", url: "/ai/write", headers: { authorization: `Bearer ${body.accessToken}` }, payload: { operation: "generate", instructions: "Salom" } });
+    const o = (await get("/admin/overview?days=7")).json();
+    expect(o.totals).toMatchObject({ users: 1, today: 1, period: 1 });
+    expect(o.ai.requests).toBe(1);
+    expect(o.series).toHaveLength(7);
+    expect(o.series.at(-1)).toMatchObject({ signups: 1, requests: 1 });
+    expect(o.top[0].id).toBe(body.user.id);
+  });
+
+  it("changes the plan limits", async () => {
+    const { body } = await register(t.app);
+    await send("PUT", "/admin/settings/limits", { free: 15, pro: 900 });
+    expect((await get("/admin/settings")).json().limits).toEqual({ free: 15, pro: 900 });
+    const sub = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: { authorization: `Bearer ${body.accessToken}` } })).json();
+    expect(sub.usage.limit).toBe(15);
+  });
+});

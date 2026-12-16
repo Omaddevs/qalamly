@@ -44,6 +44,9 @@ const schema = z.object({
   /** AI units per user per day (UTC), by plan; what each request costs is in me/quota.ts. */
   FREE_DAILY_UNITS: z.coerce.number().int().min(0).default(40),
   PRO_DAILY_UNITS: z.coerce.number().int().min(0).default(600),
+
+  /** The admin panel's first password (changed from the panel afterwards). Unset: the panel is off until set. */
+  ADMIN_PASSWORD: optionalText,
 });
 
 export type Env = z.infer<typeof schema>;

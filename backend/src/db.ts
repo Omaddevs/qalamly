@@ -78,6 +78,35 @@ const MIGRATIONS: string[] = [
   // The daily allowance is counted in weighted units (see me/quota.ts); past days cost 1 a request.
   `ALTER TABLE usage ADD COLUMN units INTEGER NOT NULL DEFAULT 0;
    UPDATE usage SET units = requests;`,
+  // The admin panel: blocking, a personal daily limit, a note, "sign out everywhere" for access
+  // tokens too (tokens issued before tokens_after, in Unix seconds, are refused), last activity,
+  // the panel's own settings and a log of what the admin changed.
+  `ALTER TABLE users ADD COLUMN blocked_at TEXT;
+   ALTER TABLE users ADD COLUMN blocked_reason TEXT;
+   ALTER TABLE users ADD COLUMN daily_units INTEGER;
+   ALTER TABLE users ADD COLUMN admin_note TEXT;
+   ALTER TABLE users ADD COLUMN tokens_after INTEGER;
+   ALTER TABLE users ADD COLUMN last_seen_at TEXT;
+   UPDATE users SET last_seen_at = (SELECT MAX(created_at) FROM sessions WHERE sessions.user_id = users.id);
+   CREATE INDEX users_created ON users(created_at);
+   CREATE INDEX usage_day ON usage(day);
+
+   CREATE TABLE app_settings (
+     key        TEXT PRIMARY KEY,
+     value      TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+
+   -- user_id is not a foreign key: the record of a deleted account stays.
+   CREATE TABLE admin_audit (
+     id      INTEGER PRIMARY KEY AUTOINCREMENT,
+     at      TEXT NOT NULL,
+     action  TEXT NOT NULL,
+     user_id TEXT,
+     detail  TEXT,
+     ip      TEXT
+   );
+   CREATE INDEX admin_audit_user ON admin_audit(user_id, id);`,
 ];
 
 export function migrate(db: Db): void {

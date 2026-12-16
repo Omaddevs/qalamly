@@ -7,6 +7,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import { adminRoutes } from "./admin/routes.js";
 import { aiRoutes } from "./ai/routes.js";
 import { googleRoutes } from "./auth/google.js";
 import { authRoutes } from "./auth/routes.js";
@@ -42,7 +43,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   await app.register(cors, {
     origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
     credentials: true,
-    methods: ["GET", "POST", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Lang", "Accept"],
     maxAge: 600,
   });
@@ -93,6 +94,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   }
   await meRoutes(app, s);
   await aiRoutes(app, s);
+  await adminRoutes(app, s);
 
   return { app, telegram };
 }

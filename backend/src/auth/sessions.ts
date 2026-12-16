@@ -52,13 +52,24 @@ export class Sessions {
 
   /** The user id in a valid access token. */
   async verifyAccess(token: string): Promise<string> {
+    return (await this.verifyAccessClaims(token)).userId;
+  }
+
+  /** The user id and issue time (Unix seconds) of a valid access token. */
+  async verifyAccessClaims(token: string): Promise<{ userId: string; issuedAt: number }> {
     try {
       const { payload } = await jwtVerify(token, this.key, { issuer: ISSUER, audience: AUDIENCE, algorithms: ["HS256"] });
       if (!payload.sub) throw new Error("no subject");
-      return payload.sub;
+      return { userId: payload.sub, issuedAt: payload.iat ?? 0 };
     } catch {
       throw new AppError("UNAUTHORIZED", 401);
     }
+  }
+
+  /** End every session of the user (admin). */
+  revokeAll(userId: string): number {
+    const res = this.db.prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(nowIso(), userId);
+    return Number(res.changes);
   }
 
   /** Start a new session. Returns the refresh token to put in the cookie. */

@@ -124,6 +124,33 @@ request on safety grounds, the API reruns it on a fallback model in the same cal
 text is passed inside `<document>` tags and the prompts tell the model to treat it as data,
 not instructions.
 
+### Admin panel (`/admin`)
+
+The panel itself is `admin.html` of the add-in build (`https://localhost:3000/admin.html` in
+development, `addin.qalamly.uz/admin` in production). Sign-in is one password: the first one
+is `ADMIN_PASSWORD`, then it is changed in the panel (stored as a scrypt hash in `app_settings`;
+changing it ends every other admin session). The session is a 12-hour JWT in an httpOnly,
+SameSite=Strict cookie on `/admin`, signed with its own key; 10 wrong passwords in 15 minutes
+lock sign-in. Changes must come from an allowed origin, and each one is written to `admin_audit`.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /admin/login`, `/logout`, `GET /admin/me`, `POST /admin/password` | admin session |
+| `GET /admin/overview?days=` | dashboard: totals, daily series, sign-in methods, top users |
+| `GET /admin/users?q&filter&method&sort&page&limit`, `GET /admin/users.csv` | list, search, export |
+| `POST /admin/users` | create an account (login, password, plan) |
+| `GET /admin/users/:id` | account, today's quota, 60 days of usage, sessions, its log |
+| `PATCH /admin/users/:id` | name, email, phone, note, personal daily limit (`dailyUnits`, null = plan's) |
+| `POST /admin/users/:id/plan` | `{ plan, days }` adds days, or `{ plan, expiresAt }` |
+| `POST /admin/users/:id/password`, `/unlink` | set a password; remove Google / Telegram / password (never the last one) |
+| `POST/DELETE /admin/users/:id/block` | block (ends every session at once) / unblock |
+| `POST /admin/users/:id/logout`, `DELETE /admin/users/:id/sessions/:family` | sign out everywhere / one device |
+| `POST /admin/users/:id/reset-usage` | today's units back to 0 |
+| `DELETE /admin/users/:id` | delete, body `{ confirm: id }` |
+| `GET /admin/audit`, `GET /admin/settings`, `PUT /admin/settings/limits` | log, settings, plan limits |
+
+A blocked account gets `403 ACCOUNT_BLOCKED` on sign-in, refresh and every request.
+
 ## Security
 
 - **Passwords:** scrypt (N=2¹⁵, r=8, p=1, 16-byte salt), parameters stored with each hash.
@@ -153,5 +180,7 @@ src/
   auth/             users, sessions/tokens, password routes, Telegram, Google, guard
   ai/               prompts, Claude client, AI routes
   me/               profile, plan and daily quota
+  admin/            admin panel API: sign-in, accounts, statistics, log
+  settings.ts       settings changed from the admin panel (app_settings)
 test/               API tests through app.inject (no network)
 ```

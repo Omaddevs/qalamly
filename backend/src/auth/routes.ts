@@ -8,6 +8,7 @@ import { AppError } from "../errors.js";
 import { hashPassword, verifyPassword } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
+import { assertNotBlocked } from "./guard.js";
 import { REFRESH_COOKIE } from "./sessions.js";
 import { toPublic, parseLogin, type UserRow } from "./users.js";
 
@@ -24,6 +25,8 @@ export const clientOf = (req: FastifyRequest) => ({ userAgent: req.headers["user
 
 /** Start a session for `user`: set the refresh cookie and answer { accessToken, user }. */
 export async function signIn(s: Services, req: FastifyRequest, reply: FastifyReply, user: UserRow) {
+  assertNotBlocked(user);
+  s.db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(new Date().toISOString(), user.id);
   const refresh = s.sessions.create(user.id, clientOf(req));
   setRefreshCookie(s, reply, refresh);
   return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user) };
@@ -78,6 +81,7 @@ export async function authRoutes(app: FastifyInstance, s: Services) {
       const next = s.sessions.rotate(token, clientOf(req));
       const user = s.users.byId(next.userId);
       if (!user) throw new AppError("NO_SESSION", 401);
+      assertNotBlocked(user);
       setRefreshCookie(s, reply, next.token);
       return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user) };
     } catch (err) {

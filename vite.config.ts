@@ -45,6 +45,8 @@ export default defineConfig(async ({ command, mode }) => {
         input: {
           taskpane: resolve(import.meta.dirname, "taskpane.html"),
           commands: resolve(import.meta.dirname, "commands.html"),
+          // The admin panel (addin.qalamly.uz/admin.html): its own small app, not part of the add-in.
+          admin: resolve(import.meta.dirname, "admin.html"),
         },
       },
     },
