@@ -443,6 +443,8 @@ export const en: Messages = {
   "au.noAccount": "Don't have an account?",
   "au.createAccount": "Create account",
   "au.agree": "By signing up you agree to the terms of use.",
+  "au.terms": "Terms of use",
+  "au.privacy": "Privacy policy",
   "au.soon": "{what} is coming soon. For now, continue with email or phone number.",
   "tg.fullNumber": "Enter the full number: 90 123 45 67",
   "tg.changeNumber": "Change number",

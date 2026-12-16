@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { uz, type MessageKey, type Messages } from "./locales/uz";
 import { en } from "./locales/en";
 import { ru } from "./locales/ru";
@@ -25,13 +25,43 @@ export function isLocale(value: unknown): value is Locale {
 
 const STORAGE_KEY = "officeai.locale";
 
-function loadLocale(): Locale {
+const UZ_TIME_ZONES = new Set(["Asia/Tashkent", "Asia/Samarkand"]);
+
+/**
+ * The language to open in when the user has not chosen one: Uzbek or Russian when Office or the
+ * system speaks it, Uzbek in Uzbekistan's time zone (many there run Word in English), else English.
+ */
+export function pickLocale(languages: readonly (string | undefined)[], timeZone?: string): Locale {
+  for (const tag of languages) {
+    const base = tag?.toLowerCase().split(/[-_]/)[0];
+    if (base === "uz") return "uz";
+    if (base === "ru") return "ru";
+  }
+  return timeZone && UZ_TIME_ZONES.has(timeZone) ? "uz" : "en";
+}
+
+function storedLocale(): Locale | null {
   try {
     const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
-    return isLocale(stored) ? stored : DEFAULT_LOCALE;
+    return isLocale(stored) ? stored : null;
   } catch {
-    return DEFAULT_LOCALE; // storage can be blocked in some Office web views
+    return null; // storage can be blocked in some Office web views
   }
+}
+
+function environmentLocale(officeLanguage?: string): Locale {
+  let timeZone: string | undefined;
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    timeZone = undefined;
+  }
+  const nav = globalThis.navigator;
+  return pickLocale([officeLanguage, ...(nav?.languages ?? []), nav?.language], timeZone);
+}
+
+function loadLocale(): Locale {
+  return storedLocale() ?? environmentLocale();
 }
 
 function saveLocale(locale: Locale): void {
@@ -56,6 +86,19 @@ export function I18nProvider({ children, initialLocale }: { children: ReactNode;
     setLocaleState(next);
     saveLocale(next);
   }, []);
+  // Office's own display language is known only once Office.js is ready; until the user picks a
+  // language, follow it.
+  useEffect(() => {
+    if (initialLocale || storedLocale() || typeof Office === "undefined" || typeof Office.onReady !== "function") return;
+    let live = true;
+    Office.onReady()
+      .then(() => {
+        const office = Office.context?.displayLanguage;
+        if (live && office && !storedLocale()) setLocaleState(environmentLocale(office));
+      })
+      .catch(() => { /* not in Office: keep the browser's language */ });
+    return () => { live = false; };
+  }, [initialLocale]);
   const t = useCallback((key: MessageKey, params?: MessageParams) => translate(locale, key, params), [locale]);
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

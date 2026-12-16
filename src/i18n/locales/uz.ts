@@ -443,6 +443,8 @@ export const uz = {
   "au.noAccount": "Hisobingiz yöqmi?",
   "au.createAccount": "Hisob yaratiş",
   "au.agree": "Röyxatdan ötib, foydalaniş şartlariga rozilik bildirasiz.",
+  "au.terms": "Foydalaniş şartlari",
+  "au.privacy": "Maxfiylik siyosati",
   "au.soon": "{what} tez orada qöşiladi. Hozirça email yoki telefon raqam orqali davom eting.",
   "tg.fullNumber": "Raqamni töliq kiriting: 90 123 45 67",
   "tg.changeNumber": "Raqamni özgartiriş",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES, translate } from "./index";
+import { LOCALES, pickLocale, translate } from "./index";
 
 describe("i18n", () => {
   const uzKeys = Object.keys(LOCALES.uz).sort();
@@ -36,5 +36,22 @@ describe("translate params", () => {
         expect(names(value), `${locale}:${key}`).toEqual(names(LOCALES.uz[key as keyof typeof LOCALES.uz]));
       }
     }
+  });
+});
+
+describe("pickLocale", () => {
+  it("follows an Uzbek or Russian Office / system language", () => {
+    expect(pickLocale(["uz-Latn-UZ"])).toBe("uz");
+    expect(pickLocale(["en-US", "ru-RU"])).toBe("ru");
+    expect(pickLocale([undefined, "uz"])).toBe("uz");
+  });
+  it("opens in Uzbek in Uzbekistan even when Word is in English", () => {
+    expect(pickLocale(["en-US"], "Asia/Tashkent")).toBe("uz");
+    expect(pickLocale(["en-GB"], "Asia/Samarkand")).toBe("uz");
+  });
+  it("falls back to English elsewhere", () => {
+    expect(pickLocale(["en-US"], "America/Los_Angeles")).toBe("en");
+    expect(pickLocale(["de-DE"])).toBe("en");
+    expect(pickLocale([])).toBe("en");
   });
 });

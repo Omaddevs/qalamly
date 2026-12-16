@@ -1,0 +1,89 @@
+# qalamly: AppSource listing (Word add-in)
+
+Everything to paste into Partner Center → Marketplace offers → qalamly (Office add-in).
+Uzbek is not one of AppSource's listing languages, so the listing is in English and Russian;
+the add-in itself opens in Uzbek, Russian or English (see `src/i18n/index.tsx`, `pickLocale`).
+
+## Package
+
+- Manifest: the production manifest served at https://qalamly.uz/manifest.xml
+  (built by `deploy/web.Dockerfile` with `scripts/make-manifest.mjs`). Do not upload the repository's
+  `manifest.xml`: it points to localhost.
+- Raise `<Version>` in `manifest.xml` before every resubmission.
+
+## Properties
+
+- Categories: Productivity · Document Review · Education
+- Privacy policy: https://qalamly.uz/privacy.html
+- Terms of use (own EULA): https://qalamly.uz/terms.html
+- Support / help: https://qalamly.uz/support.html
+- Pricing: free, with a daily limit on AI requests. Nothing is sold inside the add-in.
+
+## Images
+
+- Logo: `docs/store/logo-300.png` (300 × 300 PNG)
+- Screenshots: `docs/store/screenshots/*.png` (1366 × 768)
+
+---
+
+## English
+
+**Name:** qalamly
+
+**Summary** (100 characters max):
+AI assistant for Word in Uzbek: translate, Cyrillic ↔ Latin, write, templates and spell check.
+
+**Description:**
+
+qalamly is an AI assistant that works inside Word, made for people who write in Uzbek, Russian and English.
+
+What you can do:
+• AI Chat: ask for a change in plain words ("make this paragraph formal", "add a table of contents") and qalamly applies it to your document.
+• Translate: translate the selected text or the whole document between Uzbek, Russian, English, Turkish, German, Italian and French, keeping the formatting.
+• Cyrillic ↔ Latin: convert Uzbek text between Cyrillic and Latin script, the current Latin and the new Latin alphabet (Ö, Ğ, Ş, Ç). Bold, italics and fonts are kept, and Word's Undo reverts it. Works offline, without an account.
+• AI Writer: draft new text, continue, expand, summarise or reword it, or make it formal or simpler. You see the result before anything changes in the document.
+• Templates: start official papers, business documents and personal letters from ready templates, filled in by AI.
+• Review: check spelling, and compare two versions of a document.
+• Document from a picture or PDF: turn a photo or a scanned page into an editable Word document.
+• A document for everyone on a list: fill a Word template from each row of an Excel or CSV list.
+• Format: apply consistent page, font and paragraph settings in one click.
+
+Pricing: qalamly is free. Cyrillic ↔ Latin and formatting need no account. The AI features need a free qalamly account and have a daily request limit.
+
+Privacy: text leaves your document only when you run an AI action, and only the part you chose. It is used to answer your request and is not stored. Details: https://qalamly.uz/privacy.html
+
+Requirements: Microsoft 365 or Word 2021 and later on Windows and Mac, or Word on the web. Word 2016 and 2019 are not supported.
+
+**Search keywords** (3): Uzbek · Transliteration · Translation
+
+---
+
+## Русский
+
+**Название:** qalamly
+
+**Краткое описание** (до 100 символов):
+AI-помощник для Word: перевод, кириллица ↔ латиница, тексты, шаблоны и проверка орфографии.
+
+**Описание:**
+
+qalamly — AI-помощник, который работает прямо в Word. Он создан для тех, кто пишет на узбекском, русском и английском.
+
+Возможности:
+• AI-чат: попросите изменить документ простыми словами («сделай абзац официальнее», «добавь оглавление») — qalamly внесёт правку сам.
+• Перевод: выделенный текст или весь документ между узбекским, русским, английским, турецким, немецким, итальянским и французским с сохранением форматирования.
+• Кириллица ↔ латиница: узбекский текст между кириллицей, текущей латиницей и новой латиницей (Ö, Ğ, Ş, Ç). Жирный, курсив и шрифты сохраняются, отмена — через «Отменить» в Word. Работает без интернета и без учётной записи.
+• AI-автор: новый текст, продолжение, расширение, краткое изложение, перефразирование, официальный или простой стиль. Вы видите результат до того, как документ изменится.
+• Шаблоны: официальные бумаги, деловые документы и личные письма из готовых шаблонов, которые заполняет AI.
+• Проверка: орфография и сравнение двух версий документа.
+• Документ из фото или PDF: превращает фотографию или скан в редактируемый документ Word.
+• Документ для каждого из списка: заполняет шаблон Word по каждой строке списка Excel или CSV.
+• Форматирование: единые настройки страницы, шрифта и абзацев в один клик.
+
+Цена: qalamly бесплатен. Кириллица ↔ латиница и форматирование работают без учётной записи. Для функций AI нужна бесплатная учётная запись qalamly; число запросов в день ограничено.
+
+Конфиденциальность: текст покидает документ только когда вы запускаете действие AI, и только выбранная вами часть. Он используется для ответа и не сохраняется. Подробнее: https://qalamly.uz/privacy.html
+
+Требования: Microsoft 365 или Word 2021 и новее для Windows и Mac, либо Word в браузере. Word 2016 и 2019 не поддерживаются.
+
+**Ключевые слова** (3): Uzbek · Транслитерация · Перевод

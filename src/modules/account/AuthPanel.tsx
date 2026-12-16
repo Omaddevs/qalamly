@@ -216,7 +216,14 @@ export function AuthPanel() {
           {isSignup ? t("au.login") : t("au.createAccount")}
         </button>
       </p>
-      {isSignup ? <p className="au-agree">{t("au.agree")}</p> : null}
+      {isSignup ? (
+        <p className="au-agree">
+          {t("au.agree")}{" "}
+          <a href="https://qalamly.uz/terms.html" target="_blank" rel="noopener noreferrer">{t("au.terms")}</a>
+          {" · "}
+          <a href="https://qalamly.uz/privacy.html" target="_blank" rel="noopener noreferrer">{t("au.privacy")}</a>
+        </p>
+      ) : null}
     </section>
   );
 }
