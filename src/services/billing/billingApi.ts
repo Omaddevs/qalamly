@@ -1,0 +1,107 @@
+// Subscriptions and payments (backend/src/billing/payments.ts). Each app (Word, Excel) is paid
+// for separately, by card transfer: the buyer sends the receipt, the team checks it and the
+// app's month and AI units are added.
+
+import { ApiClient, ApiError } from "../api/client";
+import { authService, getAccessToken } from "../auth/authService";
+
+export type Product = "word" | "excel";
+
+export interface ProductPlan {
+  id: Product;
+  label: string;
+  /** Söm a month. */
+  price: number;
+  monthlyUnits: number;
+  freeDaily: number;
+  periodDays: number;
+}
+
+export interface PayCard {
+  id: "humo" | "uzcard" | "visa";
+  number: string;
+  holder: string;
+}
+
+export interface Subscription {
+  product: Product;
+  active: boolean;
+  startedAt: string;
+  expiresAt: string;
+  unitsLeft: number;
+}
+
+export interface ProductQuota {
+  free: { used: number; limit: number; remaining: number };
+  subscription: Subscription | null;
+  available: number;
+}
+
+export type PaymentStatus = "pending" | "approved" | "rejected";
+
+export interface Payment {
+  id: string;
+  product: Product;
+  amount: number;
+  payAmount: number;
+  units: number;
+  days: number;
+  method: string;
+  status: PaymentStatus;
+  reason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface Billing {
+  products: ProductPlan[];
+  cards: PayCard[];
+  /** The buyer's own last söm, added to the price. */
+  tail: number;
+  receiptMaxMb: number;
+  usage: { resetsAt: string; products: Record<Product, ProductQuota> };
+  payments: Payment[];
+}
+
+const client = new ApiClient();
+
+/** A request with the access token; an expired one is refreshed once and the request retried. */
+async function authed<T>(path: string, lang: string, init: { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
+  const send = () => client.request<T>(path, { ...init, accessToken: getAccessToken() ?? undefined, lang });
+  try {
+    return await send();
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 401)) throw err;
+    if (!(await authService.restore(lang))) throw err;
+    return send();
+  }
+}
+
+export const getBilling = (lang: string) => authed<Billing>("billing", lang);
+
+export function sendPayment(
+  req: { product: Product; method: PayCard["id"]; receipt: string; note?: string },
+  lang: string,
+): Promise<{ payment: Payment }> {
+  return authed("billing/payments", lang, {
+    method: "POST",
+    body: { product: req.product, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },
+    timeoutMs: 60_000,
+  });
+}
+
+/** A file's bytes as base64 (no data: prefix). */
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(r.error ?? new Error("read failed"));
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
+    r.readAsDataURL(file);
+  });
+}
+
+/** 49000 → "49 000". */
+export const formatSom = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+/** 9860123456789012 → "9860 1234 5678 9012". */
+export const formatCard = (n: string) => n.replace(/(\d{4})(?=\d)/g, "$1 ");

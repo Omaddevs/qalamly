@@ -1,15 +1,19 @@
-// Daily AI allowance per user (UTC days), counted in units: each kind of request costs what it
-// roughly costs us, so one long template section weighs more than a short translation.
-// A request takes its units before the AI is called, atomically, so parallel requests can't go
-// over the limit; tokens are added afterwards.
+// AI allowance, counted in units: each kind of request costs what it roughly costs us, so one long
+// template section weighs more than a short translation. Each app (Word, Excel) has its own: the
+// units left of its monthly subscription first (billing/subscriptions.ts), else a small free
+// allowance a day (UTC). A request takes its units before the AI is called, atomically, so
+// parallel requests can't go over; tokens are added afterwards. The usage table keeps the totals
+// of every request, whichever allowance paid for it (statistics).
 
-import type { Db } from "../db.js";
+import { PRODUCTS, PRODUCT_LABEL, type Product } from "../billing/products.js";
+import { subView, type Subscriptions, type SubscriptionView } from "../billing/subscriptions.js";
+import { nowIso, tx, type Db } from "../db.js";
 import { AppError } from "../errors.js";
-import { currentPlan, type UserRow } from "../auth/users.js";
+import type { UserRow } from "../auth/users.js";
 import type { AppSettings } from "../settings.js";
 
 /** What a request is, for pricing it. */
-export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare";
+export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare" | "formula";
 
 /** Units each kind of request takes from the daily allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
@@ -21,6 +25,7 @@ export const COST: Record<AiKind, number> = {
   spellcheck: 1,
   scan: 2,
   compare: 2,
+  formula: 1,
 };
 
 /** How size adds to the price of chat and translation. */
@@ -93,16 +98,36 @@ export function translateCost(texts: string[]): number {
   return Math.min(SIZE.maxUnits, Math.max(COST.translate, Math.ceil(chars / SIZE.translateChars)));
 }
 
+export interface ProductQuota {
+  /** Free units today in this app. */
+  free: { used: number; limit: number; remaining: number };
+  /** The app's subscription, if the user ever had one (active: false once it ended). */
+  subscription: SubscriptionView | null;
+  /** Units the next requests can use now: the subscription's, then today's free ones. */
+  available: number;
+}
+
 export interface QuotaState {
   day: string;
-  /** Units used today. */
+  /** The app asked about (X-Qalam-App): its free units today, as before. */
+  product: Product;
   used: number;
   limit: number;
   remaining: number;
-  /** AI requests made today, whatever their weight. */
+  /** AI requests made today in every app, whatever their weight. */
   requests: number;
   resetsAt: string;
   cost: Record<AiKind, number>;
+  products: Record<Product, ProductQuota>;
+}
+
+/** Where a request's units came from, so a failed request can give them back. */
+export interface Ticket {
+  userId: string;
+  product: Product;
+  cost: number;
+  from: "subscription" | "free";
+  day: string;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -113,52 +138,85 @@ const tomorrowIso = () => {
 };
 
 export class Quota {
-  constructor(private readonly db: Db, private readonly settings: AppSettings) {}
+  constructor(private readonly db: Db, private readonly settings: AppSettings, private readonly subs: Subscriptions) {}
 
-  /** The user's own limit set by the admin, else the plan's (admin settings, else the environment). */
-  limitFor(user: Pick<UserRow, "plan" | "plan_expires_at"> & Partial<Pick<UserRow, "daily_units">>): number {
+  /** Free units a day in this app: the admin's own limit for this account, else the app's. */
+  freeLimit(user: Partial<Pick<UserRow, "daily_units">>, product: Product): number {
     if (user.daily_units != null) return user.daily_units;
-    const limits = this.settings.limits();
-    return currentPlan(user) === "free" ? limits.free : limits.pro;
+    return this.settings.plans()[product].freeDaily;
   }
 
-  /** Today's usage starts again from zero (admin). */
+  /** Today's free usage starts again from zero in every app (admin). */
   resetToday(userId: string): void {
-    this.db.prepare("UPDATE usage SET units = 0 WHERE user_id = ? AND day = ?").run(userId, today());
+    this.db.prepare("UPDATE product_usage SET units = 0 WHERE user_id = ? AND day = ?").run(userId, today());
   }
 
-  state(user: UserRow): QuotaState {
+  state(user: UserRow, product: Product = "word"): QuotaState {
     const day = today();
-    const row = this.db.prepare("SELECT requests, units FROM usage WHERE user_id = ? AND day = ?")
-      .get(user.id, day) as { requests: number; units: number } | undefined;
-    const used = row?.units ?? 0;
-    const limit = this.limitFor(user);
+    const now = nowIso();
+    const used = new Map((this.db.prepare("SELECT product, units FROM product_usage WHERE user_id = ? AND day = ?")
+      .all(user.id, day) as { product: string; units: number }[]).map((r) => [r.product, r.units]));
+    const subs = new Map(this.subs.all(user.id).map((r) => [r.product, r]));
+    const products = Object.fromEntries(PRODUCTS.map((p) => {
+      const limit = this.freeLimit(user, p);
+      const u = used.get(p) ?? 0;
+      const row = subs.get(p);
+      const sub = row ? subView(row, now) : null;
+      const free = { used: u, limit, remaining: Math.max(0, limit - u) };
+      return [p, { free, subscription: sub, available: free.remaining + (sub?.unitsLeft ?? 0) }];
+    })) as Record<Product, ProductQuota>;
+    const totals = this.db.prepare("SELECT requests FROM usage WHERE user_id = ? AND day = ?").get(user.id, day) as { requests: number } | undefined;
+    const mine = products[product].free;
     return {
-      day, used, limit, remaining: Math.max(0, limit - used), requests: row?.requests ?? 0,
-      resetsAt: tomorrowIso(), cost: COST,
+      day, product, used: mine.used, limit: mine.limit, remaining: mine.remaining, requests: totals?.requests ?? 0,
+      resetsAt: tomorrowIso(), cost: COST, products,
     };
   }
 
-  /** Take the request's units (COST[kind], or chatCost / translateCost) from today's allowance, or throw QUOTA_EXCEEDED. */
-  take(user: UserRow, cost: number): void {
-    const limit = this.limitFor(user);
+  /**
+   * Take the request's units (COST[kind], or chatCost / translateCost…) in this app: from its
+   * subscription, else from today's free units, or throw QUOTA_EXCEEDED.
+   */
+  take(user: UserRow, product: Product, cost: number): Ticket {
     const day = today();
-    this.db.prepare("INSERT OR IGNORE INTO usage (user_id, day) VALUES (?, ?)").run(user.id, day);
-    const res = this.db.prepare(
-      "UPDATE usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ? AND units + ? <= ?",
-    ).run(cost, user.id, day, cost, limit);
-    if (Number(res.changes) === 0) throw new AppError("QUOTA_EXCEEDED", 429, { limit });
+    return tx(this.db, () => {
+      let from: Ticket["from"] = "subscription";
+      if (!this.subs.take(user.id, product, cost)) {
+        from = "free";
+        const limit = this.freeLimit(user, product);
+        this.db.prepare("INSERT OR IGNORE INTO product_usage (user_id, day, product) VALUES (?, ?, ?)").run(user.id, day, product);
+        const res = this.db.prepare(
+          "UPDATE product_usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ? AND product = ? AND units + ? <= ?",
+        ).run(cost, user.id, day, product, cost, limit);
+        if (Number(res.changes) === 0) {
+          const sub = this.subs.get(user.id, product);
+          const paid = !!sub && sub.expires_at > nowIso();
+          throw new AppError(paid ? "SUB_UNITS_EXCEEDED" : "QUOTA_EXCEEDED", 429, { limit, app: PRODUCT_LABEL[product], product });
+        }
+      }
+      this.db.prepare("INSERT OR IGNORE INTO usage (user_id, day) VALUES (?, ?)").run(user.id, day);
+      this.db.prepare("UPDATE usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ?").run(cost, user.id, day);
+      return { userId: user.id, product, cost, from, day };
+    });
   }
 
   /** Give the units back when the AI call failed through no fault of the user. */
-  refund(user: UserRow, cost: number): void {
-    this.db.prepare(
-      "UPDATE usage SET requests = MAX(0, requests - 1), units = MAX(0, units - ?) WHERE user_id = ? AND day = ?",
-    ).run(cost, user.id, today());
+  refund(t: Ticket): void {
+    tx(this.db, () => {
+      if (t.from === "subscription") this.subs.giveBack(t.userId, t.product, t.cost);
+      else {
+        this.db.prepare(
+          "UPDATE product_usage SET requests = MAX(0, requests - 1), units = MAX(0, units - ?) WHERE user_id = ? AND day = ? AND product = ?",
+        ).run(t.cost, t.userId, t.day, t.product);
+      }
+      this.db.prepare(
+        "UPDATE usage SET requests = MAX(0, requests - 1), units = MAX(0, units - ?) WHERE user_id = ? AND day = ?",
+      ).run(t.cost, t.userId, t.day);
+    });
   }
 
-  addTokens(user: UserRow, input: number, output: number): void {
+  addTokens(t: Ticket, input: number, output: number): void {
     this.db.prepare("UPDATE usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE user_id = ? AND day = ?")
-      .run(input, output, user.id, today());
+      .run(input, output, t.userId, t.day);
   }
 }

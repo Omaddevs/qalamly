@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeApp, register, type TestApp } from "./helpers.js";
+
+const PASS = "admin-parol-123";
+let t: TestApp;
+let admin: string;
+let auth: Record<string, string>;
+let userId: string;
+
+// A 1×1 PNG: a receipt the server accepts.
+const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
+const png = (extra = "") => Buffer.concat([PNG, Buffer.from(extra)]).toString("base64");
+
+const adminSend = (method: "POST" | "PUT", url: string, payload?: object) =>
+  t.app.inject({ method, url, headers: { cookie: admin }, ...(payload ? { payload } : {}) });
+const pay = (payload: object) => t.app.inject({ method: "POST", url: "/billing/payments", headers: auth, payload });
+const chat = (headers: Record<string, string> = {}) =>
+  t.app.inject({ method: "POST", url: "/ai/chat", headers: { ...auth, ...headers }, payload: { messages: [{ role: "user", text: "Salom" }] } });
+
+beforeEach(async () => {
+  t = await makeApp({ ADMIN_PASSWORD: PASS, PAYMENTS_CHAT_ID: "777" });
+  const login = await t.app.inject({ method: "POST", url: "/admin/login", payload: { password: PASS } });
+  const c = login.cookies.find((x) => x.name === "qalamly_adm");
+  admin = `qalamly_adm=${c?.value}`;
+  const { body } = await register(t.app);
+  auth = { authorization: `Bearer ${body.accessToken}` };
+  userId = body.user.id;
+});
+afterEach(() => t.app.close());
+
+async function withCards() {
+  const res = await adminSend("PUT", "/admin/settings/cards", {
+    humo: { number: "9860 1234 5678 9012", holder: "Ali Valiyev", enabled: true },
+    uzcard: { number: "8600", holder: "", enabled: true },
+  });
+  expect(res.statusCode).toBe(400); // an incomplete card number
+  await adminSend("PUT", "/admin/settings/cards", { humo: { number: "9860 1234 5678 9012", holder: "Ali Valiyev", enabled: true } });
+}
+
+describe("free allowance per app", () => {
+  // The test server allows 6 free units a day in each app; a short chat costs 2.
+  it("Word and Excel each have their own", async () => {
+    for (let i = 0; i < 3; i++) expect((await chat()).statusCode).toBe(200);
+    const over = await chat();
+    expect(over.statusCode).toBe(429);
+    expect(over.json().error.code).toBe("QUOTA_EXCEEDED");
+    expect(over.json().error.message).toContain("Word");
+    expect((await chat({ "x-qalam-app": "excel" })).statusCode).toBe(200);
+    const sub = (await t.app.inject({ url: "/me/subscription", headers: auth })).json();
+    expect(sub.usage.products.word.free).toMatchObject({ used: 6, remaining: 0 });
+    expect(sub.usage.products.excel.free).toMatchObject({ used: 2, remaining: 4 });
+    expect(sub.usage.requests).toBe(4);
+  });
+
+  it("a formula is always Excel's", async () => {
+    await t.app.inject({ method: "POST", url: "/ai/formula", headers: auth, payload: { mode: "write", request: "B ni qoʻsh", lang: "uz" } });
+    const sub = (await t.app.inject({ url: "/me/subscription", headers: auth })).json();
+    expect(sub.usage.products).toMatchObject({ word: { free: { used: 0 } }, excel: { free: { used: 1 } } });
+  });
+});
+
+describe("paying by card transfer", () => {
+  it("shows prices, cards and the buyer's own sum", async () => {
+    await withCards();
+    const b = (await t.app.inject({ url: "/billing", headers: auth })).json();
+    expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
+    expect(b.products[0]).toMatchObject({ price: 49_000, monthlyUnits: 150, periodDays: 30 });
+    expect(b.cards).toEqual([{ id: "humo", number: "9860123456789012", holder: "Ali Valiyev" }]);
+    expect(b.tail).toBeGreaterThanOrEqual(1);
+    expect(b.tail).toBeLessThanOrEqual(999);
+    expect((await t.app.inject({ url: "/billing", headers: auth })).json().tail).toBe(b.tail);
+  });
+
+  it("refuses a card that is off and a file that is not a receipt", async () => {
+    expect((await pay({ product: "word", method: "humo", receipt: { data: png() } })).json().error.code).toBe("PAY_METHOD_OFF");
+    await withCards();
+    const txt = await pay({ product: "word", method: "humo", receipt: { data: Buffer.from("salom").toString("base64") } });
+    expect(txt.json().error.code).toBe("RECEIPT_TYPE");
+  });
+
+  it("a checked receipt turns the app's subscription on; the AI uses its units first", async () => {
+    await withCards();
+    const res = await pay({ product: "excel", method: "humo", receipt: { data: png() }, note: "Ali V." });
+    expect(res.statusCode).toBe(201);
+    const p = res.json().payment;
+    const tail = (await t.app.inject({ url: "/billing", headers: auth })).json().tail;
+    expect(p).toMatchObject({ product: "excel", status: "pending", amount: 49_000, payAmount: 49_000 + tail, units: 150 });
+    expect(t.tg.sent.at(-1)).toMatchObject({ chatId: "777" });
+    expect(t.tg.sent.at(-1)?.text).toContain("Excel");
+    // The same file again is not a second payment.
+    expect((await pay({ product: "excel", method: "humo", receipt: { data: png() } })).json().error.code).toBe("RECEIPT_DUPLICATE");
+
+    const list = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json();
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0].user.id).toBe(userId);
+    const receipt = await t.app.inject({ url: `/admin/payments/${p.id}/receipt`, headers: { cookie: admin } });
+    expect(receipt.headers["content-type"]).toBe("image/png");
+    expect(receipt.rawPayload.equals(Buffer.from(png(), "base64"))).toBe(true);
+
+    expect((await adminSend("POST", `/admin/payments/${p.id}/approve`)).json().payment.status).toBe("approved");
+    expect((await adminSend("POST", `/admin/payments/${p.id}/approve`)).json().error.code).toBe("NOT_PENDING");
+
+    const me = (await t.app.inject({ url: "/me", headers: auth })).json().user;
+    expect(me.plan).toBe("pro");
+    expect(me.subscriptions.word).toBeNull();
+    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 150 });
+
+    await chat({ "x-qalam-app": "excel" });
+    const sub = (await t.app.inject({ url: "/me/subscription", headers: { ...auth, "x-qalam-app": "excel" } })).json();
+    expect(sub.usage.products.excel).toMatchObject({ free: { used: 0 }, subscription: { unitsLeft: 148 }, available: 154 });
+
+    // Paying again while it runs adds the month and its units on top.
+    const again = (await pay({ product: "excel", method: "humo", receipt: { data: png("2") } })).json().payment;
+    await adminSend("POST", `/admin/payments/${again.id}/approve`);
+    const next = (await t.app.inject({ url: "/me", headers: auth })).json().user.subscriptions.excel;
+    expect(next.unitsLeft).toBe(298);
+    expect(Math.round((Date.parse(next.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
+  });
+
+  it("when the subscription's units run out, the free ones are next, then a clear error", async () => {
+    await adminSend("POST", `/admin/users/${userId}/subscription`, { action: "set", product: "word", expiresAt: "2099-01-01T00:00:00Z", units: 3 });
+    expect((await chat()).statusCode).toBe(200); // subscription: 3 → 1
+    for (let i = 0; i < 3; i++) expect((await chat()).statusCode).toBe(200); // free: 6 → 0
+    const over = await chat();
+    expect(over.json().error.code).toBe("SUB_UNITS_EXCEEDED");
+  });
+
+  it("gives the units back when the AI fails", async () => {
+    await adminSend("POST", `/admin/users/${userId}/subscription`, { action: "set", product: "word", expiresAt: "2099-01-01T00:00:00Z", units: 10 });
+    t.ai.fail = new Error("down");
+    expect((await chat()).statusCode).toBe(500);
+    const me = (await t.app.inject({ url: "/me", headers: auth })).json().user;
+    expect(me.subscriptions.word.unitsLeft).toBe(10);
+  });
+
+  it("a rejected payment says why; three waiting payments are the most", async () => {
+    await withCards();
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) ids.push((await pay({ product: "word", method: "humo", receipt: { data: png(String(i)) } })).json().payment.id);
+    expect((await pay({ product: "word", method: "humo", receipt: { data: png("x") } })).json().error.code).toBe("PAYMENTS_PENDING");
+    const rej = await adminSend("POST", `/admin/payments/${ids[0]}/reject`, { reason: "Summa tushmagan" });
+    expect(rej.json().payment).toMatchObject({ status: "rejected", reason: "Summa tushmagan" });
+    const mine = (await t.app.inject({ url: "/billing", headers: auth })).json().payments;
+    expect(mine.find((x: { id: string }) => x.id === ids[0])).toMatchObject({ status: "rejected", reason: "Summa tushmagan" });
+    expect((await t.app.inject({ url: "/me", headers: auth })).json().user.plan).toBe("free");
+  });
+});

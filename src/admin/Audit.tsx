@@ -7,7 +7,8 @@ import { AuditList } from "./UserPage";
 
 const KINDS = [
   { value: "", label: "Hammasi" },
-  { value: "user.plan", label: "Tariflar" },
+  { value: "user.plan", label: "Obunalar" },
+  { value: "payment.", label: "Toʻlovlar" },
   { value: "user.block", label: "Bloklash" },
   { value: "user.", label: "Hisoblar" },
   { value: "settings.", label: "Sozlamalar" },

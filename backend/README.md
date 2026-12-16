@@ -91,14 +91,39 @@ Sign-in finds the account by Google id, then by verified e-mail (and links Googl
 
 ### AI
 
-Each call needs sign-in and takes units from the user's daily allowance (free: 40, pro: 600,
-`FREE_DAILY_UNITS` / `PRO_DAILY_UNITS`). A request costs by kind: write 1, template plan 1, template
+Each call needs sign-in and takes units from the allowance of the app it comes from (the
+`X-Qalam-App: word|excel` header; an Excel workbook or a formula is always Excel): first the units
+left of that app's monthly subscription, else the app's free units today (`FREE_DAILY_UNITS`,
+default 5, or the admin's value). See **Subscriptions and payments** below. A request costs by kind: write 1, template plan 1, template
 section 3. Chat and translation are priced by size: chat is 2, +1 for each full 10 000
 characters (messages, text files, document), +1 per image, +1 per started ~750 KB of PDF;
 translation is 1 per started 2 000 characters. No request costs more than 30 (`COST` and
 `SIZE` in `src/me/quota.ts`). A request that fails on the
-AI side is given back. `GET /me/subscription` reports `usage.used`, `limit`, `remaining`,
-`requests` and the `cost` table.
+AI side is given back. `GET /me/subscription` reports, for the app in the header, `usage.used`,
+`limit`, `remaining` (free units today), `requests`, the `cost` table, and `usage.products`: each
+app's free units, subscription and units available now.
+
+### Subscriptions and payments
+
+Word and Excel (PowerPoint later) are sold separately, by the month (`src/billing/`). A
+subscription per user and app holds an end date and the AI units left. Paying is a card transfer,
+as in QalamAI: the add-in shows the team's cards and the sum (the app's price + the buyer's own
+last söm, 1–999, so a receipt points to its account); the buyer uploads the receipt; the team is
+told in Telegram (`PAYMENTS_CHAT_ID`); an admin approves it in the panel (Toʻlovlar) and the app
+gets 30 days and its monthly units, added on top of a running subscription (so a user whose units
+ran out can pay for the next month at once). Prices, monthly units, free units a day and the
+cards are set in the panel (Sozlamalar); defaults and the cost reasoning are in
+`src/billing/products.ts`.
+
+| Method | Path | Body | Answer |
+| --- | --- | --- | --- |
+| GET | `/billing` | — | `{ products, cards, tail, receiptMaxMb, usage, payments }` |
+| POST | `/billing/payments` | `{ product, method: humo\|uzcard\|visa, receipt: { data: base64 }, note? }` | `{ payment }` (201) |
+
+Admin: `GET /admin/payments?status=`, `GET /admin/payments/:id/receipt`,
+`POST /admin/payments/:id/approve`, `POST /admin/payments/:id/reject { reason }`,
+`POST /admin/users/:id/subscription { action: add\|set\|end, product, … }`,
+`PUT /admin/settings/plans`, `PUT /admin/settings/cards`.
 
 | Method | Path | Body | Answer |
 | --- | --- | --- | --- |

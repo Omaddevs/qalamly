@@ -1,5 +1,7 @@
-// AI endpoints. Each needs a signed-in user and takes one request from their daily allowance
-// (given back if the AI fails through no fault of the user). Sizes are capped here, so no
+// AI endpoints. Each needs a signed-in user and takes the request's units from the allowance of
+// the app it comes from (X-Qalam-App; an Excel workbook or a formula is always Excel): that app's
+// subscription, else its free units today. They are given back if the AI fails through no fault
+// of the user. Sizes are capped here, so no
 // request can ship a huge document to the model.
 //
 //   POST /ai/chat          { messages: [{ role, text }], document?, selection?, word? }
@@ -12,6 +14,7 @@
 //   POST /ai/scan/stream   { files: (image | pdf)[] }                 → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/compare/stream { a, b: attachment, lang }                → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
+//   POST /ai/formula       { mode, request? | formula?, cell?, context?, lang } → { formula, explanation } (Excel)
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
 //                                   → text/event-stream: delta* then done { text, truncated } | error
@@ -21,6 +24,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { requireUser } from "../auth/guard.js";
 import type { UserRow } from "../auth/users.js";
+import { productOf, type Product } from "../billing/products.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
 import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost } from "../me/quota.js";
@@ -50,6 +54,9 @@ export const LIMITS = {
   /** Base64 characters of all images and PDFs in one request (about 22 MB of files). */
   attachmentDataChars: 30_000_000,
   detailsChars: 3_000,
+  formulaChars: 8_000,
+  /** The active sheet sent with a formula request. */
+  formulaContextChars: 30_000,
 };
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -90,6 +97,10 @@ const chatBody = z.object({
   workbook: Workbook.optional(),
 }).refine((b) => !(b.word && b.workbook), "word and workbook cannot both be given");
 
+/** The app paying for a chat: a workbook is Excel, Word actions are Word, else the header's. */
+const chatProduct = (req: FastifyRequest, body: z.infer<typeof chatBody>): Product =>
+  body.workbook ? "excel" : body.word ? "word" : productOf(req);
+
 /** A chat request's price: the workbook counts like a document of its size. */
 const chatPrice = (body: z.infer<typeof chatBody>) =>
   chatCost({ ...body, workbookChars: body.workbook ? workbookChars(body.workbook) : 0 });
@@ -125,6 +136,15 @@ const spellcheckBody = z.object({
   paragraphs: z.array(z.string()).min(1).max(LIMITS.spellcheckItems)
     .refine((t) => t.reduce((n, s) => n + s.length, 0) <= LIMITS.spellcheckChars, `at most ${LIMITS.spellcheckChars} characters in total`),
 });
+
+const formulaBody = z.object({
+  mode: z.enum(["write", "explain"]),
+  request: z.string().trim().max(LIMITS.instructionChars).optional(),
+  formula: z.string().trim().max(LIMITS.formulaChars).optional(),
+  cell: z.string().trim().max(300).optional(),
+  context: z.string().max(LIMITS.formulaContextChars).optional(),
+  lang: z.enum(["uz", "ru", "en"]),
+}).refine((b) => (b.mode === "write" ? !!b.request : !!b.formula), { message: "write needs a request; explain needs a formula" });
 
 /** Chat requests may carry files (base64): room for them and the conversation. */
 const CHAT_BODY_LIMIT = 36 * 1024 * 1024;
@@ -172,17 +192,17 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
 
   /** Authenticate, check the AI is there, take the request's units, run, record tokens. */
   async function metered<T extends { usage: Usage }>(
-    req: FastifyRequest, cost: number, work: (ai: Ai, user: UserRow) => Promise<T>,
+    req: FastifyRequest, cost: number, work: (ai: Ai, user: UserRow) => Promise<T>, product: Product = productOf(req),
   ): Promise<T> {
     const user = await requireUser(s, req);
     if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
-    s.quota.take(user, cost);
+    const ticket = s.quota.take(user, product, cost);
     try {
       const out = await work(s.ai, user);
-      s.quota.addTokens(user, out.usage.input, out.usage.output);
+      s.quota.addTokens(ticket, out.usage.input, out.usage.output);
       return out;
     } catch (err) {
-      if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(user, cost);
+      if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(ticket);
       if (err instanceof AppError && err.cause) req.log.error({ err: err.cause }, "AI provider error");
       throw err;
     }
@@ -191,7 +211,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/chat", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
     const body = parseBody(chatBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, chatPrice(body), (ai) => ai.chat(body, { signal }));
+    const out = await metered(req, chatPrice(body), (ai) => ai.chat(body, { signal }), chatProduct(req, body));
     return { message: { role: "assistant", text: out.text }, truncated: out.truncated, actions: out.actions };
   });
 
@@ -202,10 +222,11 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     cost: number,
     work: (ai: Ai, signal: AbortSignal, onText: (text: string) => void) => Promise<R>,
     done: (res: R) => unknown,
+    product: Product = productOf(req),
   ) {
     const user = await requireUser(s, req);
     if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
-    s.quota.take(user, cost);
+    const ticket = s.quota.take(user, product, cost);
 
     const lang = langOf(req.headers);
     const signal = abortOnClose(reply);
@@ -215,11 +236,11 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     };
     work(s.ai, signal, (text) => send("delta", { text }))
       .then((res) => {
-        s.quota.addTokens(user, res.usage.input, res.usage.output);
+        s.quota.addTokens(ticket, res.usage.input, res.usage.output);
         send("done", done(res));
       })
       .catch((err: unknown) => {
-        if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(user, cost);
+        if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(ticket);
         if (signal.aborted) return;
         const code = err instanceof AppError ? err.code : "INTERNAL";
         if (!(err instanceof AppError)) req.log.error({ err }, "AI stream failed");
@@ -238,7 +259,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/chat/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
     const body = parseBody(chatBody, req.body);
     return streamed(req, reply, chatPrice(body), (ai, signal, onText) => ai.chat(body, { signal, onText }),
-      (res) => ({ message: { role: "assistant", text: res.text }, truncated: res.truncated, actions: res.actions }));
+      (res) => ({ message: { role: "assistant", text: res.text }, truncated: res.truncated, actions: res.actions }), chatProduct(req, body));
   });
 
   app.post("/ai/template/plan", { config: AI_RATE_LIMIT }, async (req, reply) => {
@@ -283,6 +304,13 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const signal = abortOnClose(reply);
     const out = await metered(req, spellcheckCost(body.paragraphs), (ai) => ai.spellcheck(body, { signal }));
     return { issues: out.issues };
+  });
+
+  app.post("/ai/formula", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(formulaBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, COST.formula, (ai) => ai.formula(body, { signal }), "excel");
+    return { formula: out.formula, explanation: out.explanation };
   });
 
   app.post("/translate", { config: AI_RATE_LIMIT }, async (req, reply) => {

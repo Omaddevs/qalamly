@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DownloadSimple, MagnifyingGlass, Plus, X } from "@phosphor-icons/react";
-import { admin, type Method, type UserFilter, type UserQuery, type UserSort } from "./api";
+import { admin, PRODUCT_LABEL, PRODUCTS, type Method, type Product, type UserFilter, type UserQuery, type UserSort } from "./api";
 import { openUser } from "./nav";
 import { ago, dateOnly, daysLeft, displayName, fmt } from "./format";
 import { Avatar, Card, Empty, ErrorBox, Field, Methods, Modal, PageHead, Pager, PlanBadge, RefreshButton, Segmented, useAction, useLoad } from "./ui";
@@ -123,7 +123,11 @@ export function UsersPage() {
                     </td>
                     <td>
                       <PlanBadge plan={u.plan} blocked={u.blocked} />
-                      {u.plan !== "free" && u.planExpiresAt && !u.blocked && <span className="ad-sub-line">{daysLeft(u.planExpiresAt)} kun qoldi</span>}
+                      {!u.blocked && PRODUCTS.some((p) => u.subscriptions[p]?.active) && (
+                        <span className="ad-sub-line">
+                          {PRODUCTS.flatMap((p) => { const s = u.subscriptions[p]; return s?.active ? [`${PRODUCT_LABEL[p]} ${daysLeft(s.expiresAt)} kun`] : []; }).join(" · ")}
+                        </span>
+                      )}
                     </td>
                     <td><Methods linked={u.linked} /></td>
                     <td className="num">
@@ -152,12 +156,13 @@ function CreateUser({ onClose }: { onClose: () => void }) {
   const [login, setLogin] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [plan, setPlan] = useState<"free" | "pro">("free");
-  const [days, setDays] = useState(30);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [months, setMonths] = useState(1);
   const { busy, run } = useAction();
+  const toggle = (p: Product) => setProducts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
   const save = async () => {
     const out = await run(() => admin.createUser({
-      login, name: name || undefined, password: password || undefined, plan, days: plan === "pro" ? days : undefined,
+      login, name: name || undefined, password: password || undefined, products, months,
     }), "Hisob yaratildi");
     if (out) openUser(out.user.id);
   };
@@ -172,14 +177,15 @@ function CreateUser({ onClose }: { onClose: () => void }) {
       <Field label="Ism"><input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Parol" hint="Kamida 8 belgi. Boʻsh qolsa — foydalanuvchi Google yoki Telegram orqali kiradi."><input className="ad-input" type="text" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" /></Field>
       <div className="ad-form-row">
-        <Field label="Tarif">
-          <select className="ad-select" value={plan} onChange={(e) => setPlan(e.target.value as "free" | "pro")}>
-            <option value="free">Bepul</option>
-            <option value="pro">Pro</option>
-          </select>
+        <Field label="Obuna (ixtiyoriy)">
+          <div className="ad-presets">
+            {PRODUCTS.map((p) => (
+              <button key={p} type="button" className={`ad-chip ${products.includes(p) ? "on" : ""}`} onClick={() => toggle(p)}>{PRODUCT_LABEL[p]}</button>
+            ))}
+          </div>
         </Field>
-        {plan === "pro" && (
-          <Field label="Necha kunga"><input className="ad-input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value))} /></Field>
+        {products.length > 0 && (
+          <Field label="Necha oyga"><input className="ad-input" type="number" min={1} max={36} value={months} onChange={(e) => setMonths(Math.max(1, Number(e.target.value)))} /></Field>
         )}
       </div>
     </Modal>

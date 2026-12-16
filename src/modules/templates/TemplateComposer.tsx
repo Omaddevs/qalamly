@@ -9,6 +9,7 @@ import { useI18n, type MessageKey } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
 import { useBackend } from "../../hooks/useBackend";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
+import { AiProblem, type Problem } from "../../components/AiProblem";
 import { AiRequestError } from "../../services/ai/chatApi";
 import { planTemplate, writeTemplate, type TemplatePlan } from "../../services/ai/templateApi";
 import { insertDocxIntoDocument, openDocxAsNewDocument } from "../../services/office/document";
@@ -21,7 +22,6 @@ import { buildDocx, docxFileName, type BuildInput } from "./docx/build";
 import { toBase64 } from "./docx/zip";
 
 type Stage = "form" | "planning" | "plan" | "writing" | "done";
-type Problem = { kind: "signIn" } | { kind: "error"; text: string } | null;
 
 interface Form {
   topic: string;
@@ -102,6 +102,7 @@ export function TemplateComposer({ template, inWord, onBack, onOpenAccount }: {
     if (err instanceof AiRequestError) {
       if (err.code === "UNAUTHORIZED") return { kind: "signIn" };
       if (err.code === "NETWORK") return { kind: "error", text: t("chat.err.network") };
+      if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED") return { kind: "quota", text: err.serverMessage ?? t("bl.quota") };
       return { kind: "error", text: err.serverMessage ?? t("chat.err.generic") };
     }
     return { kind: "error", text: t("chat.err.generic") };
@@ -233,6 +234,8 @@ export function TemplateComposer({ template, inWord, onBack, onOpenAccount }: {
       <span>{t("tpl.signIn")}</span>
       {onOpenAccount ? <button type="button" className="tr-chip" onClick={onOpenAccount}>{t("tpl.signInBtn")}</button> : null}
     </div>
+  ) : problem?.kind === "quota" ? (
+    <AiProblem problem={problem} onOpenAccount={onOpenAccount} />
   ) : problem?.kind === "error" ? (
     <div className="tl-notice error" role="alert"><WarningCircle size={16} weight="fill" /><span>{problem.text}</span></div>
   ) : null;

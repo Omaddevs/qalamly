@@ -6,6 +6,8 @@ import type { Db } from "./db.js";
 import { Sessions } from "./auth/sessions.js";
 import { Users } from "./auth/users.js";
 import type { Ai } from "./ai/service.js";
+import { Payments } from "./billing/payments.js";
+import { Subscriptions } from "./billing/subscriptions.js";
 import { Quota } from "./me/quota.js";
 import { AppSettings } from "./settings.js";
 import type { TelegramApi } from "./auth/telegram.js";
@@ -16,6 +18,8 @@ export interface Services {
   users: Users;
   sessions: Sessions;
   quota: Quota;
+  subs: Subscriptions;
+  payments: Payments;
   settings: AppSettings;
   /** Null when ANTHROPIC_API_KEY is not set: AI routes answer AI_NOT_CONFIGURED. */
   ai: Ai | null;
@@ -27,12 +31,15 @@ export interface Services {
 
 export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" | "telegram"> & Partial<Pick<Services, "fetch">>): Services {
   const settings = new AppSettings(db, config);
+  const subs = new Subscriptions(db);
   return {
     config,
     db,
     users: new Users(db),
     sessions: new Sessions(db, config),
-    quota: new Quota(db, settings),
+    quota: new Quota(db, settings, subs),
+    subs,
+    payments: new Payments({ db, config, telegram: deps.telegram }, subs),
     settings,
     ai: deps.ai,
     telegram: deps.telegram,

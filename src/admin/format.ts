@@ -64,7 +64,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "users.export": "Roʻyxatni CSV qilib yukladi",
   "user.create": "Hisob yaratdi",
   "user.update": "Profilni tahrirladi",
-  "user.plan": "Tarifni oʻzgartirdi",
+  "user.plan": "Obunani oʻzgartirdi",
   "user.password": "Parolni yangiladi",
   "user.unlink": "Kirish usulini uzdi",
   "user.block": "Blokladi",
@@ -74,6 +74,10 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.reset_usage": "Bugungi limitni tikladi",
   "user.delete": "Hisobni oʻchirdi",
   "settings.limits": "Tarif limitlarini oʻzgartirdi",
+  "settings.plans": "Obuna narxlarini oʻzgartirdi",
+  "settings.cards": "Toʻlov kartalarini oʻzgartirdi",
+  "payment.approve": "Toʻlovni tasdiqladi",
+  "payment.reject": "Toʻlovni rad etdi",
 };
 
 export const FIELD_LABEL: Record<string, string> = {

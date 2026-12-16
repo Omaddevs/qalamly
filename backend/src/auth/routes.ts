@@ -29,7 +29,7 @@ export async function signIn(s: Services, req: FastifyRequest, reply: FastifyRep
   s.db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(new Date().toISOString(), user.id);
   const refresh = s.sessions.create(user.id, clientOf(req));
   setRefreshCookie(s, reply, refresh);
-  return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user) };
+  return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user, s.subs.all(user.id)) };
 }
 
 export function setRefreshCookie(s: Services, reply: FastifyReply, token: string) {
@@ -83,7 +83,7 @@ export async function authRoutes(app: FastifyInstance, s: Services) {
       if (!user) throw new AppError("NO_SESSION", 401);
       assertNotBlocked(user);
       setRefreshCookie(s, reply, next.token);
-      return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user) };
+      return { accessToken: await s.sessions.accessToken(user.id), user: toPublic(user, s.subs.all(user.id)) };
     } catch (err) {
       clearRefreshCookie(s, reply);
       throw err;

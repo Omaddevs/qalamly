@@ -281,6 +281,22 @@ const CELL_PROPS: Excel.CellPropertiesLoadOptions = {
   },
 };
 
+/**
+ * Text that Excel would turn into something else when written back through `formulas` ("00123" → 123,
+ * "+998 90…" → a formula, "TRUE" → a boolean, "1.2" → a date or number) gets a leading apostrophe, the
+ * way Excel itself keeps it text.
+ */
+export function needsApostrophe(text: string): boolean {
+  if (!text) return false;
+  return /^[+\-@]/.test(text) || /^[\d\s.,:/%$-]+$/.test(text) || /^(true|false)$/i.test(text.trim());
+}
+
+/** The formulas of a range, with text constants protected (needsApostrophe), so writing them back restores them. */
+export function textSafe(formulas: unknown[][], valueTypes: readonly (readonly string[])[]): unknown[][] {
+  return formulas.map((row, i) => row.map((f, j) =>
+    typeof f === "string" && !f.startsWith("=") && valueTypes[i]?.[j] === "String" && needsApostrophe(f) ? `'${f}` : f));
+}
+
 class UndoLog {
   steps: UndoStep[] = [];
   cells = 0;
@@ -298,12 +314,12 @@ class UndoLog {
       return;
     }
     this.cells += n;
-    range.load("formulas,numberFormat");
+    range.load("formulas,numberFormat,valueTypes");
     const props = excelSupports("1.9") ? range.getCellProperties(CELL_PROPS) : null;
     await context.sync();
     const [sheet, address] = splitRef(range.address);
     this.steps.push({
-      kind: "cells", sheet: sheet ?? "", address, formulas: range.formulas, numberFormat: range.numberFormat,
+      kind: "cells", sheet: sheet ?? "", address, formulas: textSafe(range.formulas, range.valueTypes), numberFormat: range.numberFormat,
       ...(props ? { props: props.value as Excel.SettableCellProperties[][] } : {}),
     });
   }

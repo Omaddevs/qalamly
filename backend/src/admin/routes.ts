@@ -3,7 +3,10 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { currentPlan, normalizePhone, parseLogin, type UserRow } from "../auth/users.js";
+import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
+import { paymentOut, type PaymentRow } from "../billing/payments.js";
+import { PERIOD_DAYS, PRODUCTS } from "../billing/products.js";
+import { PAY_METHODS, digits } from "../settings.js";
 import { nowIso, tx } from "../db.js";
 import { AppError } from "../errors.js";
 import { hashPassword } from "../lib/crypto.js";
@@ -12,7 +15,6 @@ import type { Services } from "../services.js";
 import { AdminGate } from "./auth.js";
 import { adminUser, dayOf, listUsers, overview, USER_FILTERS, USER_SORTS } from "./stats.js";
 
-const PLANS = ["free", "pro"] as const;
 const DAY_MS = 24 * 3600_000;
 
 const listQuery = z.object({
@@ -32,20 +34,43 @@ const profileBody = z.object({
   dailyUnits: z.number().int().min(0).max(1_000_000).nullable().optional(),
 }).strict();
 
-const planBody = z.object({
-  plan: z.enum(PLANS),
-  /** End of the plan; null = no end. */
-  expiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
-  /** Or: this many days added to what is left of the current paid plan. */
-  days: z.number().int().min(1).max(3650).optional(),
-}).strict();
+/** An app's subscription, by hand: add months (with their units), set it exactly, or end it. */
+const subBody = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("add"), product: z.enum(PRODUCTS), months: z.number().int().min(1).max(36) }).strict(),
+  z.object({
+    action: z.literal("set"), product: z.enum(PRODUCTS),
+    expiresAt: z.iso.datetime({ offset: true }),
+    units: z.number().int().min(0).max(10_000_000),
+  }).strict(),
+  z.object({ action: z.literal("end"), product: z.enum(PRODUCTS) }).strict(),
+]);
+
+const plansBody = z.object(Object.fromEntries(PRODUCTS.map((p) => [p, z.object({
+  price: z.number().int().min(0).max(100_000_000),
+  monthlyUnits: z.number().int().min(0).max(1_000_000),
+  freeDaily: z.number().int().min(0).max(1_000_000),
+}).strict()])) as Record<(typeof PRODUCTS)[number], z.ZodObject<{ price: z.ZodNumber; monthlyUnits: z.ZodNumber; freeDaily: z.ZodNumber }>>).strict();
+
+const cardsBody = z.object(Object.fromEntries(PAY_METHODS.map((m) => [m, z.object({
+  number: z.string().max(40).refine((v) => !digits(v) || digits(v).length === 16, "16 digits"),
+  holder: z.string().trim().max(80),
+  enabled: z.boolean(),
+}).strict().optional()])) as Record<(typeof PAY_METHODS)[number], z.ZodOptional<z.ZodObject<{ number: z.ZodString; holder: z.ZodString; enabled: z.ZodBoolean }>>>).strict();
+
+const payQuery = z.object({
+  status: z.enum(["pending", "approved", "rejected", "all"]).default("pending"),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  user: z.string().max(40).optional(),
+});
 
 const createBody = z.object({
   login: z.string().max(254),
   password: z.string().min(8).max(200).optional(),
   name: z.string().trim().max(80).optional(),
-  plan: z.enum(PLANS).default("free"),
-  days: z.number().int().min(1).max(3650).optional(),
+  /** Apps to subscribe at once, each for `months` (with their monthly units). */
+  products: z.array(z.enum(PRODUCTS)).max(PRODUCTS.length).default([]),
+  months: z.number().int().min(1).max(36).default(1),
 }).strict();
 
 /** The ways this account can still sign in. */
@@ -83,6 +108,8 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
     if (!u) throw new AppError("NOT_FOUND", 404);
     return u;
   };
+  const view = (u: UserRow) => adminUser(u, s.subs.all(u.id));
+  const subsSnapshot = (userId: string) => Object.fromEntries(s.subs.all(userId).map((r) => [r.product, { expiresAt: r.expires_at, units: r.units_left }]));
 
   await app.register(async (admin) => {
     admin.addHook("onRequest", async (req, reply) => {
@@ -142,10 +169,11 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       a.get("/users.csv", async (req, reply: FastifyReply) => {
         const q = parseBody(listQuery.omit({ page: true, limit: true }), req.query);
         const rows = listUsers(s.db, { ...q, page: 1, limit: 100_000 }).items;
-        const head = ["id", "name", "email", "phone", "plan", "plan_expires_at", "google", "telegram", "password",
+        const head = ["id", "name", "email", "phone", "plan", "word_until", "excel_until", "google", "telegram", "password",
           "blocked", "daily_limit", "units_today", "units_30d", "requests_30d", "created_at", "last_seen_at", "note"];
         const lines = rows.map((u) => [
-          u.id, u.name, u.email, u.phone, u.plan, u.planExpiresAt, u.linked.google ? 1 : 0, u.linked.telegram ? 1 : 0,
+          u.id, u.name, u.email, u.phone, u.plan, u.subscriptions.word?.active ? u.subscriptions.word.expiresAt : "",
+          u.subscriptions.excel?.active ? u.subscriptions.excel.expiresAt : "", u.linked.google ? 1 : 0, u.linked.telegram ? 1 : 0,
           u.linked.password ? 1 : 0, u.blocked ? 1 : 0, u.dailyUnits, u.unitsToday, u.units30, u.requests30,
           u.createdAt, u.lastSeenAt, u.note,
         ].map(csvCell).join(","));
@@ -165,12 +193,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           name: body.name || null,
           password_hash: body.password ? await hashPassword(body.password) : null,
         });
-        if (body.plan !== "free") {
-          const expires = body.days ? new Date(Date.now() + body.days * DAY_MS).toISOString() : null;
-          s.db.prepare("UPDATE users SET plan = ?, plan_expires_at = ?, updated_at = ? WHERE id = ?").run(body.plan, expires, nowIso(), user.id);
-        }
-        audit(req, "user.create", user.id, { login: login.value, plan: body.plan, days: body.days });
-        return { user: adminUser(userOr404(user.id)) };
+        const plans = s.settings.plans();
+        for (const p of body.products) s.subs.extend(user.id, p, PERIOD_DAYS * body.months, plans[p].monthlyUnits * body.months);
+        audit(req, "user.create", user.id, { login: login.value, products: body.products, months: body.products.length ? body.months : undefined });
+        return { user: view(userOr404(user.id)) };
       });
 
       a.get<{ Params: { id: string } }>("/users/:id", async (req) => {
@@ -193,9 +219,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           ORDER BY s.created_at DESC LIMIT 50`).all(u.id, now);
         const log = s.db.prepare("SELECT id, at, action, detail, ip FROM admin_audit WHERE user_id = ? ORDER BY id DESC LIMIT 50").all(u.id);
         return {
-          user: adminUser(u),
+          user: view(u),
           quota: s.quota.state(u),
-          planLimit: s.quota.limitFor({ ...u, daily_units: null }),
+          plans: s.settings.plans(),
+          payments: (s.db.prepare("SELECT * FROM payments WHERE user_id = ? ORDER BY created_at DESC LIMIT 20").all(u.id) as unknown as PaymentRow[]).map(paymentOut),
           methods: signInMethods(u),
           usage,
           allTime,
@@ -242,25 +269,26 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           for (const c of cols) changed[c] = { from: u[c], to: next[c] };
           audit(req, "user.update", u.id, changed);
         }
-        return { user: adminUser(userOr404(u.id)) };
+        return { user: view(userOr404(u.id)) };
       });
 
-      a.post<{ Params: { id: string } }>("/users/:id/plan", async (req) => {
+      a.post<{ Params: { id: string } }>("/users/:id/subscription", async (req) => {
         const u = userOr404(req.params.id);
-        const body = parseBody(planBody, req.body);
-        let expires: string | null = null;
-        if (body.plan !== "free") {
-          if (body.days) {
-            // Added to what is left of the current paid plan, else from now.
-            const base = currentPlan(u) !== "free" && u.plan_expires_at ? Date.parse(u.plan_expires_at) : Date.now();
-            expires = new Date(Math.max(base, Date.now()) + body.days * DAY_MS).toISOString();
-          } else {
-            expires = body.expiresAt ? new Date(body.expiresAt).toISOString() : null;
-          }
+        const body = parseBody(subBody, req.body);
+        const before = subsSnapshot(u.id)[body.product] ?? null;
+        if (body.action === "add") {
+          const units = s.settings.plans()[body.product].monthlyUnits * body.months;
+          s.subs.extend(u.id, body.product, PERIOD_DAYS * body.months, units);
+        } else if (body.action === "set") {
+          s.subs.set(u.id, body.product, new Date(body.expiresAt).toISOString(), body.units);
+        } else {
+          s.subs.end(u.id, body.product);
         }
-        s.db.prepare("UPDATE users SET plan = ?, plan_expires_at = ?, updated_at = ? WHERE id = ?").run(body.plan, expires, nowIso(), u.id);
-        audit(req, "user.plan", u.id, { from: { plan: currentPlan(u), expiresAt: u.plan_expires_at }, to: { plan: body.plan, expiresAt: expires } });
-        return { user: adminUser(userOr404(u.id)) };
+        audit(req, "user.plan", u.id, {
+          product: body.product, action: body.action, months: body.action === "add" ? body.months : undefined,
+          from: before, to: subsSnapshot(u.id)[body.product] ?? null,
+        });
+        return { user: view(userOr404(u.id)) };
       });
 
       a.post<{ Params: { id: string } }>("/users/:id/password", async (req) => {
@@ -270,7 +298,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         s.db.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?").run(await hashPassword(body.password), nowIso(), u.id);
         if (body.signOut) endSessions(u.id);
         audit(req, "user.password", u.id, { signOut: body.signOut });
-        return { user: adminUser(userOr404(u.id)) };
+        return { user: view(userOr404(u.id)) };
       });
 
       a.post<{ Params: { id: string } }>("/users/:id/unlink", async (req) => {
@@ -280,7 +308,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         if (!signInMethods({ ...u, [col]: null }).length) throw new AppError("LAST_LOGIN_METHOD", 400);
         s.db.prepare(`UPDATE users SET ${col} = NULL, updated_at = ? WHERE id = ?`).run(nowIso(), u.id);
         audit(req, "user.unlink", u.id, { method });
-        return { user: adminUser(userOr404(u.id)) };
+        return { user: view(userOr404(u.id)) };
       });
 
       a.post<{ Params: { id: string } }>("/users/:id/block", async (req) => {
@@ -291,14 +319,14 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           endSessions(u.id);
         });
         audit(req, "user.block", u.id, { reason: reason || undefined });
-        return { user: adminUser(userOr404(u.id)) };
+        return { user: view(userOr404(u.id)) };
       });
 
       a.delete<{ Params: { id: string } }>("/users/:id/block", async (req) => {
         const u = userOr404(req.params.id);
         s.db.prepare("UPDATE users SET blocked_at = NULL, blocked_reason = NULL, updated_at = ? WHERE id = ?").run(nowIso(), u.id);
         audit(req, "user.unblock", u.id);
-        return { user: adminUser(userOr404(u.id)) };
+        return { user: view(userOr404(u.id)) };
       });
 
       a.post<{ Params: { id: string } }>("/users/:id/logout", async (req) => {
@@ -330,8 +358,55 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         const { confirm } = parseBody(z.object({ confirm: z.string() }), req.body);
         if (confirm !== u.id) throw new AppError("VALIDATION", 400, { details: "confirm" });
         s.db.prepare("DELETE FROM users WHERE id = ?").run(u.id);
-        audit(req, "user.delete", u.id, { name: u.name, email: u.email, phone: u.phone, plan: currentPlan(u) });
+        audit(req, "user.delete", u.id, { name: u.name, email: u.email, phone: u.phone, plan: planOf(s.subs.all(u.id)).plan });
         return { ok: true };
+      });
+
+      /* ───────── payments ───────── */
+
+      a.get("/payments", async (req) => {
+        const q = parseBody(payQuery, req.query);
+        const where: string[] = [];
+        const args: string[] = [];
+        if (q.status !== "all") { where.push("p.status = ?"); args.push(q.status); }
+        if (q.user) { where.push("p.user_id = ?"); args.push(q.user); }
+        const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+        const total = (s.db.prepare(`SELECT COUNT(*) AS n FROM payments p ${w}`).get(...args) as { n: number }).n;
+        const rows = s.db.prepare(`
+          SELECT p.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.avatar_url AS user_avatar
+          FROM payments p JOIN users u ON u.id = p.user_id ${w}
+          ORDER BY ${q.status === "pending" ? "p.created_at ASC" : "p.created_at DESC"} LIMIT ? OFFSET ?`)
+          .all(...args, q.limit, (q.page - 1) * q.limit) as unknown as (PaymentRow & { user_name: string | null; user_email: string | null; user_phone: string | null; user_avatar: string | null })[];
+        const counts = Object.fromEntries((s.db.prepare("SELECT status, COUNT(*) AS n FROM payments GROUP BY status").all() as { status: string; n: number }[])
+          .map((r) => [r.status, r.n]));
+        return {
+          total, page: q.page, limit: q.limit, counts,
+          items: rows.map((r) => ({
+            ...paymentOut(r),
+            receiptMime: r.receipt_mime,
+            receiptSize: r.receipt_size,
+            user: { id: r.user_id, name: r.user_name, email: r.user_email, phone: r.user_phone, avatarUrl: r.user_avatar },
+          })),
+        };
+      });
+
+      a.get<{ Params: { id: string } }>("/payments/:id/receipt", async (req, reply) => {
+        const file = s.payments.receipt(req.params.id);
+        if (!file) throw new AppError("NOT_FOUND", 404);
+        return reply.header("content-type", file.mime).header("content-disposition", "inline").send(file.data);
+      });
+
+      a.post<{ Params: { id: string } }>("/payments/:id/approve", async (req) => {
+        const p = s.payments.approve(req.params.id);
+        audit(req, "payment.approve", p.user_id, { payment: p.id, product: p.product, amount: p.pay_amount, units: p.units, days: p.days });
+        return { payment: paymentOut(s.payments.byId(p.id) as PaymentRow) };
+      });
+
+      a.post<{ Params: { id: string } }>("/payments/:id/reject", async (req) => {
+        const { reason } = parseBody(z.object({ reason: z.string().trim().min(2).max(300) }), req.body);
+        const p = s.payments.reject(req.params.id, reason);
+        audit(req, "payment.reject", p.user_id, { payment: p.id, product: p.product, reason });
+        return { payment: paymentOut(p) };
       });
 
       /* ───────── log ───────── */
@@ -357,26 +432,35 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       a.get("/settings", async () => {
         const auth = s.settings.get<{ changedAt?: string }>("admin_auth");
         return {
-          limits: s.settings.limits(),
-          envLimits: { free: s.config.FREE_DAILY_UNITS, pro: s.config.PRO_DAILY_UNITS },
+          plans: s.settings.plans(),
+          defaultPlans: s.settings.defaultPlans(),
+          periodDays: PERIOD_DAYS,
+          cards: s.settings.cards(),
           features: {
             ai: !!s.ai, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
             google: !!(s.config.GOOGLE_CLIENT_ID && s.config.GOOGLE_CLIENT_SECRET),
+            paymentsChat: !!(s.telegram && s.config.PAYMENTS_CHAT_ID),
           },
           server: { publicUrl: s.config.publicUrl, env: s.config.NODE_ENV },
           adminPasswordChangedAt: auth?.changedAt ?? null,
         };
       });
 
-      a.put("/settings/limits", async (req) => {
-        const body = parseBody(z.object({
-          free: z.number().int().min(0).max(1_000_000),
-          pro: z.number().int().min(0).max(1_000_000),
-        }).strict(), req.body);
-        const before = s.settings.limits();
-        s.settings.set("limits", body);
-        audit(req, "settings.limits", null, { from: before, to: body });
-        return { limits: s.settings.limits() };
+      a.put("/settings/plans", async (req) => {
+        const body = parseBody(plansBody, req.body);
+        const before = s.settings.plans();
+        s.settings.set("plans", body);
+        audit(req, "settings.plans", null, { from: before, to: body });
+        return { plans: s.settings.plans() };
+      });
+
+      a.put("/settings/cards", async (req) => {
+        const body = parseBody(cardsBody, req.body);
+        const clean = Object.fromEntries(Object.entries(body).flatMap(([k, c]) => (c ? [[k, { ...c, number: digits(c.number) }]] : [])));
+        s.settings.set("payment_cards", clean);
+        // Only the last digits go to the log.
+        audit(req, "settings.cards", null, Object.fromEntries(Object.entries(clean).map(([k, c]) => [k, { last4: c.number.slice(-4), enabled: c.enabled }])));
+        return { cards: s.settings.cards() };
       });
     });
   }, { prefix: "/admin" });

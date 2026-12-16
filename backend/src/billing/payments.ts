@@ -1,0 +1,236 @@
+// Paying for an app by card transfer (until Click / Payme are connected), the way QalamAI does it:
+//   1. The add-in shows the cards (Sozlamalar in the panel) and the sum to send: the app's price
+//      plus the buyer's own last söm (tail), so a receipt points to its account.
+//   2. The buyer sends the receipt (photo or PDF) → a pending payment; the team is told in Telegram.
+//   3. The admin checks it in the panel: approve → a month and its units are added to that app's
+//      subscription (on top of a running one); reject → with a reason the buyer sees.
+//
+//   GET  /billing           prices, cards, the buyer's tail, subscriptions, usage, last payments
+//   POST /billing/payments  { product, method, receipt: { data (base64) }, note? } → { payment }
+
+import { createHash, createHmac } from "node:crypto";
+import type { FastifyBaseLogger, FastifyInstance } from "fastify";
+import { z } from "zod";
+import { requireUser } from "../auth/guard.js";
+import type { UserRow } from "../auth/users.js";
+import { nowIso, tx, type Db } from "../db.js";
+import { AppError } from "../errors.js";
+import { randomId } from "../lib/crypto.js";
+import { parseBody } from "../lib/validate.js";
+import type { Services } from "../services.js";
+import { PAY_METHODS } from "../settings.js";
+import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, productOf, type Product } from "./products.js";
+import type { Subscriptions } from "./subscriptions.js";
+
+export const RECEIPT_MAX_MB = 5;
+export const MAX_PENDING = 3;
+/** Base64 of RECEIPT_MAX_MB, with room for the JSON around it. */
+const BILLING_BODY_LIMIT = Math.ceil((RECEIPT_MAX_MB * 1024 * 1024 * 4) / 3) + 64 * 1024;
+
+export type PaymentStatus = "pending" | "approved" | "rejected";
+
+export interface PaymentRow {
+  id: string;
+  user_id: string;
+  product: Product;
+  amount: number;
+  pay_amount: number;
+  units: number;
+  days: number;
+  method: string;
+  card: string;
+  receipt_mime: string;
+  receipt_size: number;
+  receipt_hash: string;
+  note: string | null;
+  status: PaymentStatus;
+  reason: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+/** The buyer's own last söm (1–999), the same every time, from the server's secret. */
+export function payTail(userId: string, secret: string): number {
+  const h = createHmac("sha256", secret).update(`tail:${userId}`).digest();
+  return (h.readUInt32BE(0) % 999) + 1;
+}
+
+/** The receipt's type from its first bytes: only images and PDFs. */
+export function receiptType(bytes: Buffer): { mime: string; ext: string } | null {
+  const head = (n: number) => bytes.subarray(0, n);
+  if (head(4).toString("latin1") === "%PDF") return { mime: "application/pdf", ext: "pdf" };
+  if (bytes[0] === 0x89 && head(4).toString("latin1").slice(1) === "PNG") return { mime: "image/png", ext: "png" };
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
+  if (head(4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") return { mime: "image/webp", ext: "webp" };
+  const brand = bytes.subarray(4, 12).toString("latin1");
+  if (/^ftyp(heic|heix|mif1|msf1|hevc)/.test(brand)) return { mime: "image/heic", ext: "heic" };
+  return null;
+}
+
+export const paymentOut = (p: PaymentRow) => ({
+  id: p.id,
+  product: p.product,
+  amount: p.amount,
+  payAmount: p.pay_amount,
+  units: p.units,
+  days: p.days,
+  method: p.method,
+  card: JSON.parse(p.card) as { number: string; holder: string },
+  note: p.note,
+  status: p.status,
+  reason: p.reason,
+  createdAt: p.created_at,
+  reviewedAt: p.reviewed_at,
+});
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string);
+export const fmtSom = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+export class Payments {
+  constructor(
+    private readonly s: Pick<Services, "db" | "config" | "telegram">,
+    private readonly subs: Subscriptions,
+    private readonly log?: FastifyBaseLogger,
+  ) {}
+
+  private get db(): Db {
+    return this.s.db;
+  }
+
+  byId(id: string): PaymentRow | undefined {
+    return this.db.prepare("SELECT * FROM payments WHERE id = ?").get(id) as PaymentRow | undefined;
+  }
+
+  mine(userId: string, limit = 10): PaymentRow[] {
+    return this.db.prepare("SELECT * FROM payments WHERE user_id = ? ORDER BY created_at DESC LIMIT ?").all(userId, limit) as unknown as PaymentRow[];
+  }
+
+  receipt(id: string): { data: Buffer; mime: string } | null {
+    const row = this.db.prepare("SELECT r.data, p.receipt_mime AS mime FROM payment_receipts r JOIN payments p ON p.id = r.payment_id WHERE r.payment_id = ?")
+      .get(id) as { data: Uint8Array; mime: string } | undefined;
+    return row ? { data: Buffer.from(row.data), mime: row.mime } : null;
+  }
+
+  create(user: UserRow, input: {
+    product: Product; method: string; card: { number: string; holder: string };
+    price: number; units: number; bytes: Buffer; mime: string; note: string | null;
+  }): PaymentRow {
+    const pending = (this.db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'pending'").get(user.id) as { n: number }).n;
+    if (pending >= MAX_PENDING) throw new AppError("PAYMENTS_PENDING", 429, { max: MAX_PENDING });
+    const hash = createHash("sha256").update(input.bytes).digest("hex");
+    // The same file again (a double tap, or someone else's receipt): not a new payment.
+    if (this.db.prepare("SELECT 1 FROM payments WHERE receipt_hash = ? AND status <> 'rejected'").get(hash)) {
+      throw new AppError("RECEIPT_DUPLICATE", 409);
+    }
+    const id = `pay_${randomId(9)}`;
+    const now = nowIso();
+    tx(this.db, () => {
+      this.db.prepare(`
+        INSERT INTO payments (id, user_id, product, amount, pay_amount, units, days, method, card, receipt_mime, receipt_size, receipt_hash, note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id, user.id, input.product, input.price, input.price + payTail(user.id, this.s.config.JWT_SECRET), input.units, PERIOD_DAYS,
+        input.method, JSON.stringify(input.card), input.mime, input.bytes.length, hash, input.note, now,
+      );
+      this.db.prepare("INSERT INTO payment_receipts (payment_id, data) VALUES (?, ?)").run(id, input.bytes);
+    });
+    const row = this.byId(id) as PaymentRow;
+    this.announce(row, user);
+    return row;
+  }
+
+  /** Tell the team in Telegram (PAYMENTS_CHAT_ID). */
+  private announce(p: PaymentRow, u: UserRow): void {
+    const chat = this.s.config.PAYMENTS_CHAT_ID;
+    if (!this.s.telegram || !chat) return;
+    const text = [
+      `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,
+      "",
+      `📦 <b>${PRODUCT_LABEL[p.product]}</b> — ${fmtSom(p.pay_amount)} soʻm (${p.units} birlik, ${p.days} kun)`,
+      `👤 ${esc(u.name || u.email || u.phone || u.id)}`,
+      p.note && `📝 ${esc(p.note)}`,
+      "",
+      "Chekni admin panelda tekshiring: Toʻlovlar.",
+    ].filter((x) => x !== null).join("\n");
+    this.s.telegram.sendMessage(chat, text).catch((err: unknown) => this.log?.warn({ err }, "payments: telegram notify failed"));
+  }
+
+  /** Tell the buyer, when their account is linked to Telegram (a private chat's id is the user's id). */
+  private tellBuyer(p: PaymentRow, text: string): void {
+    const u = this.db.prepare("SELECT telegram_id FROM users WHERE id = ?").get(p.user_id) as { telegram_id: string | null } | undefined;
+    if (!this.s.telegram || !u?.telegram_id) return;
+    this.s.telegram.sendMessage(u.telegram_id, text).catch((err: unknown) => this.log?.warn({ err }, "payments: buyer notify failed"));
+  }
+
+  /** Approve once: the month and its units are added to the app's subscription. */
+  approve(id: string): PaymentRow {
+    const row = tx(this.db, () => {
+      const res = this.db.prepare("UPDATE payments SET status = 'approved', reason = NULL, reviewed_at = ? WHERE id = ? AND status = 'pending'")
+        .run(nowIso(), id);
+      const p = this.byId(id);
+      if (!p) throw new AppError("NOT_FOUND", 404);
+      if (Number(res.changes) === 0) throw new AppError("NOT_PENDING", 409);
+      this.subs.extend(p.user_id, p.product, p.days, p.units);
+      return p;
+    });
+    const sub = this.subs.get(row.user_id, row.product);
+    this.tellBuyer(row, [
+      `✅ <b>${PRODUCT_LABEL[row.product]}</b> obunangiz faollashtirildi.`,
+      sub ? `${sub.expires_at.slice(0, 10)} gacha · ${sub.units_left} AI birlik.` : "",
+    ].join("\n"));
+    return row;
+  }
+
+  reject(id: string, reason: string): PaymentRow {
+    const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'")
+      .run(reason, nowIso(), id);
+    const p = this.byId(id);
+    if (!p) throw new AppError("NOT_FOUND", 404);
+    if (Number(res.changes) === 0) throw new AppError("NOT_PENDING", 409);
+    this.tellBuyer(p, `❌ <b>${PRODUCT_LABEL[p.product]}</b> uchun toʻlov qabul qilinmadi.\nSabab: ${esc(reason)}`);
+    return p;
+  }
+}
+
+const payBody = z.object({
+  product: z.enum(PRODUCTS),
+  method: z.enum(PAY_METHODS),
+  receipt: z.object({ data: z.string().min(1).regex(/^[A-Za-z0-9+/]+={0,2}$/, "base64") }),
+  note: z.string().trim().max(300).optional(),
+}).strict();
+
+export async function billingRoutes(app: FastifyInstance, s: Services) {
+  app.get("/billing", async (req) => {
+    const user = await requireUser(s, req);
+    const plans = s.settings.plans();
+    return {
+      products: PRODUCTS.map((id) => ({ id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, ...plans[id] })),
+      cards: s.settings.liveCards(),
+      tail: payTail(user.id, s.config.JWT_SECRET),
+      receiptMaxMb: RECEIPT_MAX_MB,
+      usage: s.quota.state(user, productOf(req)),
+      payments: s.payments.mine(user.id).map(paymentOut),
+    };
+  });
+
+  app.post("/billing/payments", {
+    bodyLimit: BILLING_BODY_LIMIT,
+    config: { rateLimit: { max: 6, timeWindow: "10 minutes" } },
+  }, async (req, reply) => {
+    const user = await requireUser(s, req);
+    const body = parseBody(payBody, req.body);
+    const card = s.settings.liveCards().find((c) => c.id === body.method);
+    if (!card) throw new AppError("PAY_METHOD_OFF", 400);
+    const bytes = Buffer.from(body.receipt.data, "base64");
+    if (bytes.length > RECEIPT_MAX_MB * 1024 * 1024) throw new AppError("RECEIPT_TOO_BIG", 413, { mb: RECEIPT_MAX_MB });
+    const type = receiptType(bytes);
+    if (!type) throw new AppError("RECEIPT_TYPE", 415);
+    const plan = s.settings.plans()[body.product];
+    const payment = s.payments.create(user, {
+      product: body.product, method: card.id, card: { number: card.number, holder: card.holder },
+      price: plan.price, units: plan.monthlyUnits, bytes, mime: type.mime, note: body.note || null,
+    });
+    reply.code(201);
+    return { payment: paymentOut(payment) };
+  });
+}

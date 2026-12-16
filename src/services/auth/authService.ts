@@ -14,6 +14,8 @@ export interface AuthUser {
   phone: string | null;
   plan?: string | null;
   planExpiresAt?: string | null;
+  /** Each app's own subscription (Word, Excel), null if there never was one. */
+  subscriptions?: Partial<Record<"word" | "excel", { active: boolean; expiresAt: string; unitsLeft: number } | null>>;
   isGuest?: boolean;
   avatarUrl?: string | null;
   linked?: { google: boolean; telegram: boolean; password: boolean };

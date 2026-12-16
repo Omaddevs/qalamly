@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
 import { useAuth } from "../../hooks/useAuth";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
+import { AiProblem, type Problem } from "../../components/AiProblem";
 import { AiRequestError, streamChat } from "../../services/ai/chatApi";
 import { readDocumentOutline, readSelectionText } from "../../services/office/document";
 import { applyWordActions, insertMarkdown, reviewAllChanges } from "../../services/office/wordActions";
@@ -36,7 +37,6 @@ const useStyles = makeStyles({
 });
 
 type Note = "copied" | "inserted" | "truncated";
-type Problem = { kind: "signIn" } | { kind: "error"; text: string } | null;
 
 let nextId = 0;
 const newId = () => `m${Date.now()}-${nextId++}`;
@@ -150,6 +150,7 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
     if (err instanceof AiRequestError) {
       if (err.code === "UNAUTHORIZED") return { kind: "signIn" };
       if (err.code === "NETWORK") return { kind: "error", text: t("chat.err.network") };
+      if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED") return { kind: "quota", text: err.serverMessage ?? t("bl.quota") };
       return { kind: "error", text: err.serverMessage ?? t("chat.err.generic") };
     }
     return { kind: "error", text: t("chat.err.generic") };
@@ -300,6 +301,8 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
       <span>{t("chat.signIn")}</span>
       {onOpenAccount ? <button type="button" className="tr-chip" onClick={onOpenAccount}>{t("chat.signInBtn")}</button> : null}
     </div>
+  ) : problem?.kind === "quota" ? (
+    <div className="chat-problem"><AiProblem problem={problem} onOpenAccount={onOpenAccount} /></div>
   ) : problem?.kind === "error" ? (
     <div className="tl-notice error chat-problem" role="alert">
       <WarningCircle size={16} weight="fill" />

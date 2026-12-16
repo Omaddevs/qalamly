@@ -1,8 +1,8 @@
 // Statistika: accounts, activity and AI use over a period, top users and newest accounts.
 
 import { useState } from "react";
-import { Crown, Lightning, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
-import { admin, type Overview } from "./api";
+import { Crown, Hourglass, Lightning, Money, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
+import { admin, PRODUCT_LABEL, PRODUCTS, type Overview } from "./api";
 import { openUser, openUsers as goUsers } from "./nav";
 import { AreaChart, BarList } from "./charts";
 import { ago, compact, displayName, fmt, pct } from "./format";
@@ -41,11 +41,22 @@ function Body({ o }: { o: Overview }) {
           foot={<>Bugun <b>+{fmt(t.today)}</b> · {o.days} kunda <b>+{fmt(t.period)}</b></>} delta={<Delta now={t.period} prev={t.prevPeriod} />} />
         <Kpi icon={<Lightning size={15} weight="bold" />} label="Faol (24 soat)" value={fmt(t.active24h)}
           foot={<>7 kun: <b>{fmt(t.active7d)}</b> · 30 kun: <b>{fmt(t.active30d)}</b></>} />
-        <Kpi icon={<Crown size={15} weight="bold" />} label="Pro foydalanuvchilar" value={fmt(t.paid)}
-          foot={t.users ? <>Hamma hisoblarning <b>{pct(t.paid / t.users, 1)}</b></> : "—"} />
+        <Kpi icon={<Crown size={15} weight="bold" />} label="Obunachilar" value={fmt(t.paid)}
+          foot={<>{PRODUCTS.map((p) => <span key={p}>{PRODUCT_LABEL[p]} <b>{fmt(o.money.subscribers[p] ?? 0)}</b> · </span>)}
+            {t.users ? <>hammaning <b>{pct(t.paid / t.users, 1)}</b></> : "—"}</>} />
         <Kpi icon={<Robot size={15} weight="bold" />} label={`AI soʻrovlar (${o.days} kun)`} value={compact(o.ai.requests)}
           delta={<Delta now={o.ai.requests} prev={o.ai.prevRequests} />}
           foot={<>Bugun <b>{fmt(o.ai.today.requests)}</b> soʻrov, <b>{fmt(o.ai.today.users)}</b> kishi</>} />
+      </div>
+
+      <div className="ad-kpis two">
+        <Kpi accent icon={<Money size={15} weight="bold" />} label={`Daromad (${o.days} kun)`} value={<>{fmt(o.money.revenue)} <small>soʻm</small></>}
+          delta={<Delta now={o.money.revenue} prev={o.money.prevRevenue} />} foot={<><b>{fmt(o.money.payments)}</b> ta tasdiqlangan toʻlov</>} />
+        <button type="button" className="ad-card ad-kpi ad-kpi-link" onClick={() => (window.location.hash = "payments")}>
+          <span className="ad-kpi-top"><span className="ad-kpi-label"><span className="ad-kpi-ic"><Hourglass size={15} weight="bold" /></span>Tekshirilishi kerak</span></span>
+          <b className="ad-kpi-value">{fmt(o.money.pending)}</b>
+          <span className="ad-kpi-foot">{o.money.pending ? "Toʻlov cheklarini koʻrib chiqing →" : "Hamma toʻlovlar koʻrib chiqilgan"}</span>
+        </button>
       </div>
 
       <div className="ad-grid-2">

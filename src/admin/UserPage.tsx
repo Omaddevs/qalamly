@@ -1,14 +1,16 @@
-// One account: profile, plan, AI limit and usage, sign-in methods, devices, and every admin action
-// (Pro, limit, block, sign out, password, edit, delete) with the log of what was done.
+// One account: profile, each app's subscription, AI limit and usage, payments, sign-in methods,
+// devices, and every admin action (subscription, limit, block, sign out, password, edit, delete)
+// with the log of what was done.
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwise, ArrowLeft, Copy, Crown, DeviceMobile, Gauge, GoogleLogo, Key, LinkBreak, NotePencil, PencilSimple, Prohibit,
   ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
 } from "@phosphor-icons/react";
-import { admin, type AdminUser, type AuditEntry, type UserDetail } from "./api";
+import { admin, PRODUCT_LABEL, PRODUCTS, type AdminUser, type AuditEntry, type Product, type UserDetail } from "./api";
+import { PaymentStatusBadge } from "./Payments";
 import { DayBars } from "./charts";
-import { ACTION_LABEL, ago, compact, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, fmt, PLAN_LABEL } from "./format";
+import { ACTION_LABEL, ago, compact, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, fmt } from "./format";
 import { Avatar, Card, ErrorBox, Field, Kpi, Modal, PlanBadge, RefreshButton, Skeleton, useAction, useLoad, useToast } from "./ui";
 
 type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete";
@@ -34,7 +36,7 @@ export function UserPage({ id }: { id: string }) {
       ) : (
         <><Skeleton h={150} /><Skeleton h={300} /></>
       )}
-      {d.data && dialog === "plan" && <PlanDialog u={d.data.user} onClose={close} onDone={done} />}
+      {d.data && dialog === "plan" && <SubDialog d={d.data} onClose={close} onDone={done} />}
       {d.data && dialog === "limit" && <LimitDialog d={d.data} onClose={close} onDone={done} />}
       {d.data && dialog === "block" && <BlockDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "edit" && <EditDialog u={d.data.user} onClose={close} onDone={done} />}
@@ -59,7 +61,9 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
     }
     return out;
   }, [d.usage]);
-  const usedPct = d.quota.limit ? Math.min(1, d.quota.used / d.quota.limit) : 1;
+  const freeUsed = PRODUCTS.reduce((n, p) => n + d.quota.products[p].free.used, 0);
+  const freeLimit = PRODUCTS.reduce((n, p) => n + d.quota.products[p].free.limit, 0);
+  const usedPct = freeLimit ? Math.min(1, freeUsed / freeLimit) : 1;
 
   return (
     <>
@@ -89,7 +93,7 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
           )}
         </div>
         <div className="ad-profile-actions">
-          <button className="ad-btn ad-btn-primary" onClick={() => open("plan")}><Crown size={16} weight="bold" /> Tarif</button>
+          <button className="ad-btn ad-btn-primary" onClick={() => open("plan")}><Crown size={16} weight="bold" /> Obuna</button>
           <button className="ad-btn" onClick={() => open("edit")}><PencilSimple size={16} /> Tahrirlash</button>
           {u.blocked ? (
             <button className="ad-btn" disabled={act.busy} onClick={() => act.run(() => admin.unblock(u.id), "Blokdan chiqarildi").then((r) => r && reload())}>
@@ -103,17 +107,34 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
 
       {/* ───── numbers ───── */}
       <div className="ad-kpis">
-        <Kpi accent label="Tarif" icon={<Crown size={15} weight="bold" />} value={PLAN_LABEL[u.plan] ?? u.plan}
-          foot={u.plan === "free" ? (u.storedPlan !== "free" ? <>Pro muddati tugagan: {dateOnly(u.planExpiresAt)}</> : "Bepul tarif")
-            : u.planExpiresAt ? <>{dateOnly(u.planExpiresAt)} gacha · <b>{daysLeft(u.planExpiresAt)} kun</b></> : "Muddatsiz"} />
+        <div className="ad-card ad-kpi accent">
+          <div className="ad-kpi-top">
+            <span className="ad-kpi-label"><span className="ad-kpi-ic"><Crown size={15} weight="bold" /></span>Obunalar</span>
+          </div>
+          <ul className="ad-subs">
+            {PRODUCTS.map((p) => {
+              const sub = u.subscriptions[p];
+              return (
+                <li key={p}>
+                  <b>{PRODUCT_LABEL[p]}</b>
+                  {sub?.active
+                    ? <span>{dateOnly(sub.expiresAt)} gacha · {daysLeft(sub.expiresAt)} kun · <b>{fmt(sub.unitsLeft)}</b> birlik</span>
+                    : <span className="ad-muted">{sub ? `Tugagan: ${dateOnly(sub.expiresAt)}` : "Bepul"}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
         <div className="ad-card ad-kpi">
           <div className="ad-kpi-top">
-            <span className="ad-kpi-label"><span className="ad-kpi-ic"><Gauge size={15} weight="bold" /></span>Bugungi limit</span>
+            <span className="ad-kpi-label"><span className="ad-kpi-ic"><Gauge size={15} weight="bold" /></span>Bugungi bepul</span>
             {u.dailyUnits != null && <span className="ad-badge pro" title="Admin belgilagan shaxsiy limit">shaxsiy</span>}
           </div>
-          <b className="ad-kpi-value">{fmt(d.quota.used)} <small>/ {fmt(d.quota.limit)}</small></b>
+          <b className="ad-kpi-value">{fmt(freeUsed)} <small>/ {fmt(freeLimit)}</small></b>
           <div className="ad-meter"><div style={{ width: `${usedPct * 100}%` }} className={usedPct >= 1 ? "full" : ""} /></div>
-          <p className="ad-kpi-foot">{fmt(d.quota.requests)} ta soʻrov bugun</p>
+          <p className="ad-kpi-foot">
+            {PRODUCTS.map((p) => `${PRODUCT_LABEL[p]} ${d.quota.products[p].free.used}/${d.quota.products[p].free.limit}`).join(" · ")} · {fmt(d.quota.requests)} soʻrov
+          </p>
         </div>
         <Kpi label="Jami AI soʻrovlar" value={fmt(d.allTime.requests)} foot={<>{fmt(d.allTime.units)} birlik · {d.allTime.days} kun faol</>} />
         <Kpi label="Jami tokenlar" value={compact(d.allTime.inputTokens + d.allTime.outputTokens)}
@@ -124,7 +145,7 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
         <Card title="AI sarfi" sub="Oxirgi 30 kun, birliklarda" right={
           <div className="ad-row-gap">
             <button className="ad-btn ad-btn-sm" onClick={() => open("limit")}><Gauge size={14} /> Limit</button>
-            <button className="ad-btn ad-btn-sm" disabled={act.busy || !d.quota.used}
+            <button className="ad-btn ad-btn-sm" disabled={act.busy || !freeUsed}
               onClick={() => act.run(() => admin.resetUsage(u.id), "Bugungi sarf nolga tushirildi").then((r) => r && reload())}>
               <ArrowCounterClockwise size={14} /> Bugunni tiklash
             </button>
@@ -159,6 +180,27 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
           <NoteEditor u={u} onSaved={reload} />
         </Card>
       </div>
+
+      {d.payments.length > 0 && (
+        <Card title="Toʻlovlar" sub={`${d.payments.length} ta`} right={
+          <button className="ad-btn ad-btn-sm" onClick={() => (window.location.hash = "payments")}>Hammasi</button>
+        }>
+          <table className="ad-table compact">
+            <thead><tr><th>Sana</th><th>Ilova</th><th className="num">Summa</th><th>Karta</th><th>Holat</th></tr></thead>
+            <tbody>
+              {d.payments.map((p) => (
+                <tr key={p.id}>
+                  <td>{dateTime(p.createdAt)}</td>
+                  <td>{PRODUCT_LABEL[p.product]}</td>
+                  <td className="num">{fmt(p.payAmount)}</td>
+                  <td>{p.method.toUpperCase()}</td>
+                  <td><PaymentStatusBadge status={p.status} />{p.reason ? <span className="ad-muted"> {p.reason}</span> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
 
       <div className="ad-grid-2">
         <Card title="Qurilmalar va sessiyalar" sub={`${d.sessions.length} ta faol sessiya`} right={
@@ -264,8 +306,14 @@ function AuditDetail({ a }: { a: AuditEntry }) {
   const show = (v: unknown) => (v == null || v === "" ? "—" : String(v));
   let text: ReactNode = null;
   if (a.action === "user.plan") {
-    const to = d.to as { plan: string; expiresAt: string | null };
-    text = <>→ {PLAN_LABEL[to.plan] ?? to.plan}{to.plan !== "free" ? (to.expiresAt ? `, ${dateOnly(to.expiresAt)} gacha` : ", muddatsiz") : ""}</>;
+    const to = d.to as { expiresAt: string; units: number } | null;
+    const app = PRODUCT_LABEL[d.product as Product] ?? show(d.product);
+    text = d.action === "end" ? <>{app}: obuna tugatildi</>
+      : <>{app}{d.action === "add" ? ` +${show(d.months)} oy` : ""} → {to ? `${dateOnly(to.expiresAt)} gacha, ${fmt(to.units)} birlik` : "—"}</>;
+  } else if (a.action === "payment.approve") {
+    text = <>{PRODUCT_LABEL[d.product as Product] ?? show(d.product)} · {fmt(Number(d.amount))} soʻm · +{show(d.units)} birlik</>;
+  } else if (a.action === "payment.reject") {
+    text = <>{PRODUCT_LABEL[d.product as Product] ?? show(d.product)} · {show(d.reason)}</>;
   } else if (a.action === "user.update") {
     text = Object.entries(d).map(([k, v]) => {
       const c = v as { from: unknown; to: unknown };
@@ -274,10 +322,13 @@ function AuditDetail({ a }: { a: AuditEntry }) {
   } else if (a.action === "user.block" && d.reason) text = <>Sabab: {show(d.reason)}</>;
   else if (a.action === "user.unlink") text = <>{show(d.method)}</>;
   else if (a.action === "user.reset_usage") text = <>Avval {show(d.used)} birlik</>;
-  else if (a.action === "settings.limits") {
-    const to = d.to as { free: number; pro: number };
-    text = <>Bepul {to.free}, Pro {to.pro} birlik/kun</>;
-  } else if (a.action === "user.create") text = <>{show(d.login)} · {PLAN_LABEL[String(d.plan)] ?? show(d.plan)}</>;
+  else if (a.action === "settings.plans") {
+    const to = d.to as Record<Product, { price: number; monthlyUnits: number; freeDaily: number }>;
+    text = <>{PRODUCTS.map((p) => `${PRODUCT_LABEL[p]}: ${fmt(to[p].price)} soʻm, ${to[p].monthlyUnits} birlik/oy, bepul ${to[p].freeDaily}/kun`).join(" · ")}</>;
+  } else if (a.action === "user.create") {
+    const apps = (d.products as Product[] | undefined) ?? [];
+    text = <>{show(d.login)}{apps.length ? ` · ${apps.map((p) => PRODUCT_LABEL[p]).join(", ")} ${show(d.months)} oy` : ""}</>;
+  }
   else if (a.action === "user.delete") text = <>{[d.name, d.email, d.phone].filter(Boolean).map(String).join(" · ")}</>;
   else if (a.action === "users.export") text = <>{show(d.rows)} qator</>;
   return text ? <span className="ad-audit-detail">{text}</span> : null;
@@ -290,47 +341,69 @@ interface DialogProps {
   onDone: () => void;
 }
 
-function PlanDialog({ u, onClose, onDone }: DialogProps & { u: AdminUser }) {
-  const [mode, setMode] = useState<"add" | "until" | "forever" | "free">(u.plan === "free" ? "add" : "add");
-  const [days, setDays] = useState(30);
-  const [until, setUntil] = useState(() => (u.planExpiresAt ?? new Date(Date.now() + 30 * DAY_MS).toISOString()).slice(0, 10));
+function SubDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
+  const u = d.user;
+  const [product, setProduct] = useState<Product>(PRODUCTS.find((p) => u.subscriptions[p]?.active) ?? "word");
+  const sub = u.subscriptions[product];
+  const active = !!sub?.active;
+  const plan = d.plans[product];
+  const [mode, setMode] = useState<"add" | "set" | "end">("add");
+  const [months, setMonths] = useState(1);
+  const [until, setUntil] = useState(() => (active && sub ? sub.expiresAt : new Date(Date.now() + 30 * DAY_MS).toISOString()).slice(0, 10));
+  const [units, setUnits] = useState(active && sub ? sub.unitsLeft : plan.monthlyUnits);
   const { busy, run } = useAction();
-  const save = async () => {
-    const body = mode === "free" ? { plan: "free" as const }
-      : mode === "forever" ? { plan: "pro" as const, expiresAt: null }
-      : mode === "until" ? { plan: "pro" as const, expiresAt: new Date(`${until}T23:59:59+05:00`).toISOString() }
-      : { plan: "pro" as const, days };
-    if (await run(() => admin.setPlan(u.id, body), "Tarif yangilandi")) onDone();
+  const pick = (p: Product) => {
+    setProduct(p);
+    const s2 = u.subscriptions[p];
+    setUntil((s2?.active ? s2.expiresAt : new Date(Date.now() + 30 * DAY_MS).toISOString()).slice(0, 10));
+    setUnits(s2?.active ? s2.unitsLeft : d.plans[p].monthlyUnits);
+    if (mode === "end" && !s2?.active) setMode("add");
   };
-  const base = u.plan !== "free" && u.planExpiresAt ? Math.max(Date.parse(u.planExpiresAt), Date.now()) : Date.now();
+  const save = async () => {
+    const body = mode === "end" ? { action: "end" as const, product }
+      : mode === "set" ? { action: "set" as const, product, expiresAt: new Date(`${until}T23:59:59+05:00`).toISOString(), units }
+      : { action: "add" as const, product, months };
+    if (await run(() => admin.setSubscription(u.id, body), "Obuna yangilandi")) onDone();
+  };
+  const base = active && sub ? Math.max(Date.parse(sub.expiresAt), Date.now()) : Date.now();
   return (
-    <Modal title="Tarifni boshqarish" onClose={onClose} footer={
+    <Modal title="Obunani boshqarish" onClose={onClose} footer={
       <>
         <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
         <button className="ad-btn ad-btn-primary" disabled={busy} onClick={save}>Saqlash</button>
       </>
     }>
-      <p className="ad-muted">Hozir: <b>{PLAN_LABEL[u.plan] ?? u.plan}</b>{u.plan !== "free" && (u.planExpiresAt ? `, ${dateOnly(u.planExpiresAt)} gacha` : ", muddatsiz")}</p>
+      <div className="ad-presets">
+        {PRODUCTS.map((p) => <button key={p} className={`ad-chip ${product === p ? "on" : ""}`} onClick={() => pick(p)}>{PRODUCT_LABEL[p]}</button>)}
+      </div>
+      <p className="ad-muted">
+        Hozir: {active && sub ? <><b>{dateOnly(sub.expiresAt)} gacha</b>, {fmt(sub.unitsLeft)} birlik qolgan</> : <b>bepul</b>}
+      </p>
       <div className="ad-choices">
-        <Choice on={mode === "add"} onClick={() => setMode("add")} title="Pro qoʻshish" sub="Qolgan muddatga kun qoʻshiladi" />
-        <Choice on={mode === "until"} onClick={() => setMode("until")} title="Sanagacha Pro" sub="Aniq tugash sanasi" />
-        <Choice on={mode === "forever"} onClick={() => setMode("forever")} title="Muddatsiz Pro" sub="Oʻzingiz bekor qilguncha" />
-        <Choice on={mode === "free"} onClick={() => setMode("free")} title="Bepulga oʻtkazish" sub="Pro darhol tugaydi" />
+        <Choice on={mode === "add"} onClick={() => setMode("add")} title="Oy qoʻshish" sub={`Har oy: ${fmt(plan.monthlyUnits)} birlik, 30 kun`} />
+        <Choice on={mode === "set"} onClick={() => setMode("set")} title="Aniq belgilash" sub="Tugash sanasi va birliklar" />
+        {active && <Choice on={mode === "end"} onClick={() => setMode("end")} title="Obunani tugatish" sub="Darhol bepulga oʻtadi" />}
       </div>
       {mode === "add" && (
         <>
           <div className="ad-presets">
-            {[7, 30, 90, 180, 365].map((n) => <button key={n} className={`ad-chip ${days === n ? "on" : ""}`} onClick={() => setDays(n)}>{n === 365 ? "1 yil" : `${n} kun`}</button>)}
+            {[1, 3, 6, 12].map((n) => <button key={n} className={`ad-chip ${months === n ? "on" : ""}`} onClick={() => setMonths(n)}>{n === 12 ? "1 yil" : `${n} oy`}</button>)}
           </div>
-          <Field label="Kun" hint={<>Tugaydi: <b>{dateOnly(new Date(base + days * DAY_MS).toISOString())}</b></>}>
-            <input className="ad-input" type="number" min={1} max={3650} value={days} onChange={(e) => setDays(Math.max(1, Number(e.target.value)))} />
-          </Field>
+          <p className="ad-muted ad-small">
+            Tugaydi: <b>{dateOnly(new Date(base + months * 30 * DAY_MS).toISOString())}</b> · +{fmt(plan.monthlyUnits * months)} birlik
+            {active ? " (hozirgisining ustiga)" : ""}
+          </p>
         </>
       )}
-      {mode === "until" && (
-        <Field label="Tugash sanasi (Toshkent vaqti bilan kun oxirigacha)">
-          <input className="ad-input" type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} />
-        </Field>
+      {mode === "set" && (
+        <div className="ad-form-row">
+          <Field label="Tugash sanasi (Toshkent vaqti)">
+            <input className="ad-input" type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} />
+          </Field>
+          <Field label="AI birliklar">
+            <input className="ad-input" type="number" min={0} value={units} onChange={(e) => setUnits(Math.max(0, Number(e.target.value)))} />
+          </Field>
+        </div>
       )}
     </Modal>
   );
@@ -347,24 +420,25 @@ function Choice({ on, onClick, title, sub }: { on: boolean; onClick: () => void;
 
 function LimitDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
   const [custom, setCustom] = useState(d.user.dailyUnits != null);
-  const [value, setValue] = useState(d.user.dailyUnits ?? d.planLimit);
+  const [value, setValue] = useState(d.user.dailyUnits ?? d.plans.word.freeDaily);
   const { busy, run } = useAction();
   const save = async () => {
     if (await run(() => admin.updateUser(d.user.id, { dailyUnits: custom ? value : null }), "Limit saqlandi")) onDone();
   };
   return (
-    <Modal title="Kunlik AI limiti" onClose={onClose} footer={
+    <Modal title="Kunlik bepul AI limiti" onClose={onClose} footer={
       <>
         <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
         <button className="ad-btn ad-btn-primary" disabled={busy} onClick={save}>Saqlash</button>
       </>
     }>
       <div className="ad-choices two">
-        <Choice on={!custom} onClick={() => setCustom(false)} title="Tarif boʻyicha" sub={`${fmt(d.planLimit)} birlik/kun`} />
+        <Choice on={!custom} onClick={() => setCustom(false)} title="Ilova boʻyicha"
+          sub={PRODUCTS.map((p) => `${PRODUCT_LABEL[p]} ${fmt(d.plans[p].freeDaily)}`).join(", ") + " birlik/kun"} />
         <Choice on={custom} onClick={() => setCustom(true)} title="Shaxsiy limit" sub="Faqat shu foydalanuvchi uchun" />
       </div>
       {custom && (
-        <Field label="Birlik kuniga" hint="0 — AI butunlay oʻchiq. Har kuni UTC yarim tunda yangilanadi.">
+        <Field label="Birlik kuniga (har bir ilovada)" hint="Obuna birliklari bundan tashqari. 0 — bepul AI oʻchiq. Har kuni UTC yarim tunda yangilanadi.">
           <input className="ad-input" type="number" min={0} max={1_000_000} value={value} onChange={(e) => setValue(Math.max(0, Number(e.target.value)))} autoFocus />
         </Field>
       )}

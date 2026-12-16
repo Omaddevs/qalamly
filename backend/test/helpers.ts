@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
-import type { Ai, AiText, ChatInput, CompareInput, ScanInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import type { Ai, AiText, ChatInput, CompareInput, FormulaInput, ScanInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
 import { keepIssues } from "../src/ai/spellcheck.js";
 import type { TemplatePlan } from "../src/ai/templates.js";
 import type { WordAction } from "../src/ai/wordTools.js";
@@ -61,6 +61,12 @@ export class FakeAi implements Ai {
   async spellcheck(input: { paragraphs: string[] }) {
     const out = this.done("spellcheck", input);
     return { issues: keepIssues(input.paragraphs, this.spellIssues), usage: out.usage };
+  }
+  /** The formula the next formula request returns. */
+  formulaReply = "=SUM(B2:B10)";
+  async formula(input: FormulaInput) {
+    const out = this.done("formula", input);
+    return { formula: this.formulaReply, explanation: out.text, usage: out.usage };
   }
   async templateWrite(input: TemplateWriteInput, opts?: { onText?: (d: string) => void }) {
     const out = this.done("templateWrite", input);

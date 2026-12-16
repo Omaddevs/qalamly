@@ -49,6 +49,61 @@ const enc = encodeURIComponent;
 
 /* ───────── shapes ───────── */
 
+export type Product = "word" | "excel";
+export const PRODUCTS: Product[] = ["word", "excel"];
+export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
+
+export interface Subscription {
+  product: Product;
+  active: boolean;
+  startedAt: string;
+  expiresAt: string;
+  unitsLeft: number;
+}
+
+export interface ProductPlan {
+  price: number;
+  monthlyUnits: number;
+  freeDaily: number;
+}
+
+export type PayMethod = "humo" | "uzcard" | "visa";
+export const PAY_METHODS: PayMethod[] = ["humo", "uzcard", "visa"];
+export interface PayCard {
+  number: string;
+  holder: string;
+  enabled: boolean;
+}
+
+export type PaymentStatus = "pending" | "approved" | "rejected";
+export interface Payment {
+  id: string;
+  product: Product;
+  amount: number;
+  payAmount: number;
+  units: number;
+  days: number;
+  method: PayMethod;
+  card: { number: string; holder: string };
+  note: string | null;
+  status: PaymentStatus;
+  reason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+export interface ListedPayment extends Payment {
+  receiptMime: string;
+  receiptSize: number;
+  user: { id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null };
+}
+export interface PaymentList {
+  total: number;
+  page: number;
+  limit: number;
+  counts: Partial<Record<PaymentStatus, number>>;
+  items: ListedPayment[];
+}
+
 export interface Linked {
   google: boolean;
   telegram: boolean;
@@ -61,9 +116,10 @@ export interface AdminUser {
   email: string | null;
   phone: string | null;
   avatarUrl: string | null;
+  /** "pro" while any app's subscription runs. */
   plan: string;
-  storedPlan: string;
   planExpiresAt: string | null;
+  subscriptions: Record<Product, Subscription | null>;
   linked: Linked;
   telegramId: string | null;
   blocked: boolean;
@@ -134,8 +190,12 @@ export interface AuditEntry {
 
 export interface UserDetail {
   user: AdminUser;
-  quota: { day: string; used: number; limit: number; remaining: number; requests: number; resetsAt: string };
-  planLimit: number;
+  quota: {
+    day: string; used: number; limit: number; remaining: number; requests: number; resetsAt: string;
+    products: Record<Product, { free: { used: number; limit: number; remaining: number }; subscription: Subscription | null; available: number }>;
+  };
+  plans: Record<Product, ProductPlan>;
+  payments: Payment[];
   methods: string[];
   usage: UsageDay[];
   allTime: { requests: number; units: number; inputTokens: number; outputTokens: number; days: number; firstDay: string | null; lastDay: string | null };
@@ -168,6 +228,7 @@ export interface Overview {
     requests: number; units: number; inputTokens: number; outputTokens: number; users: number;
     prevRequests: number; prevUnits: number; today: { requests: number; units: number; users: number };
   };
+  money: { revenue: number; payments: number; prevRevenue: number; pending: number; subscribers: Partial<Record<Product, number>> };
   series: DayPoint[];
   methods: { google: number; telegram: number; password: number; email: number; phone: number };
   top: (MiniUser & { units: number; requests: number; tokens: number })[];
@@ -175,9 +236,11 @@ export interface Overview {
 }
 
 export interface Settings {
-  limits: { free: number; pro: number };
-  envLimits: { free: number; pro: number };
-  features: { ai: boolean; model: string; telegram: boolean; google: boolean };
+  plans: Record<Product, ProductPlan>;
+  defaultPlans: Record<Product, ProductPlan>;
+  periodDays: number;
+  cards: Partial<Record<PayMethod, PayCard>>;
+  features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
   adminPasswordChangedAt: string | null;
 }
@@ -196,11 +259,14 @@ export const admin = {
 
   users: (q: UserQuery) => request<UserList>("GET", `/users?${qs({ ...q })}`),
   exportUsers: async (q: Omit<UserQuery, "page" | "limit">) => (await call("GET", `/users.csv?${qs({ ...q })}`)).blob(),
-  createUser: (body: { login: string; password?: string; name?: string; plan: "free" | "pro"; days?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
+  createUser: (body: { login: string; password?: string; name?: string; products: Product[]; months?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
   user: (id: string) => request<UserDetail>("GET", `/users/${enc(id)}`),
   updateUser: (id: string, patch: { name?: string | null; email?: string | null; phone?: string | null; note?: string | null; dailyUnits?: number | null }): One =>
     request("PATCH", `/users/${enc(id)}`, patch),
-  setPlan: (id: string, body: { plan: "free" | "pro"; days?: number; expiresAt?: string | null }): One => request("POST", `/users/${enc(id)}/plan`, body),
+  setSubscription: (id: string, body:
+    | { action: "add"; product: Product; months: number }
+    | { action: "set"; product: Product; expiresAt: string; units: number }
+    | { action: "end"; product: Product }): One => request("POST", `/users/${enc(id)}/subscription`, body),
   setPassword: (id: string, password: string, signOut: boolean): One => request("POST", `/users/${enc(id)}/password`, { password, signOut }),
   unlink: (id: string, method: "google" | "telegram" | "password"): One => request("POST", `/users/${enc(id)}/unlink`, { method }),
   block: (id: string, reason: string): One => request("POST", `/users/${enc(id)}/block`, { reason }),
@@ -213,5 +279,11 @@ export const admin = {
   audit: (page: number, action = "") => request<{ total: number; page: number; limit: number; items: AuditEntry[] }>("GET", `/audit?${qs({ page, action, limit: 50 })}`),
 
   settings: () => request<Settings>("GET", "/settings"),
-  saveLimits: (limits: { free: number; pro: number }) => request<{ limits: Settings["limits"] }>("PUT", "/settings/limits", limits),
+  savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"] }>("PUT", "/settings/plans", plans),
+  saveCards: (cards: Partial<Record<PayMethod, PayCard>>) => request<{ cards: Settings["cards"] }>("PUT", "/settings/cards", cards),
+
+  payments: (q: { status: PaymentStatus | "all"; page: number; user?: string }) => request<PaymentList>("GET", `/payments?${qs({ ...q })}`),
+  receipt: async (id: string) => (await call("GET", `/payments/${enc(id)}/receipt`)).blob(),
+  approvePayment: (id: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/approve`),
+  rejectPayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/reject`, { reason }),
 };

@@ -4,6 +4,10 @@ import { NavBar } from "../components/NavBar";
 import { useOfficeHost } from "../hooks/useOfficeHost";
 import { viewsFor, type View } from "../types/navigation";
 import { ExcelReviewView } from "../modules/excelReview/ExcelReviewView";
+import { FormulasView } from "../modules/excelKit/FormulasView";
+import { ExcelFormatView } from "../modules/excelKit/ExcelFormatView";
+import { ExcelTemplatesView } from "../modules/excelKit/ExcelTemplatesView";
+import { ExcelTranslateView } from "../modules/excelKit/ExcelTranslateView";
 import { ChatView } from "../modules/chat/ChatView";
 import { TranslationView } from "../modules/translation/TranslationView";
 import { TransliterationView } from "../modules/transliteration/TransliterationView";
@@ -23,12 +27,13 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
   const openAccount = navigate && (() => navigate("account"));
   switch (view) {
     case "chat": return <ChatView inWord={inWord} inExcel={inExcel} onOpenAccount={openAccount} />;
-    case "translate": return <TranslationView inWord={inWord} onOpenAccount={openAccount} />;
+    case "formulas": return <FormulasView onOpenAccount={openAccount} />;
+    case "translate": return inExcel ? <ExcelTranslateView onOpenAccount={openAccount} /> : <TranslationView inWord={inWord} onOpenAccount={openAccount} />;
     case "translit": return <TransliterationView host={inExcel ? null : host} />;
-    case "templates": return <TemplatesView inWord={inWord} onOpenAccount={openAccount} />;
+    case "templates": return inExcel ? <ExcelTemplatesView /> : <TemplatesView inWord={inWord} onOpenAccount={openAccount} />;
     case "spell": return inExcel ? <ExcelReviewView onOpenAccount={openAccount} /> : <ReviewView inWord={inWord} onOpenAccount={openAccount} />;
     case "writer": return <WriterView inWord={inWord} onOpenAccount={openAccount} />;
-    case "format": return <FormattingView inWord={inWord} />;
+    case "format": return inExcel ? <ExcelFormatView /> : <FormattingView inWord={inWord} />;
     case "settings": return <SettingsView host={host} />;
     case "account": return <AccountView />;
   }

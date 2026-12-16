@@ -41,9 +41,11 @@ const schema = z.object({
   GOOGLE_CLIENT_ID: optionalText,
   GOOGLE_CLIENT_SECRET: optionalText,
 
-  /** AI units per user per day (UTC), by plan; what each request costs is in me/quota.ts. */
-  FREE_DAILY_UNITS: z.coerce.number().int().min(0).default(40),
-  PRO_DAILY_UNITS: z.coerce.number().int().min(0).default(600),
+  /** AI units a day (UTC) in each app without a subscription; what each request costs is in me/quota.ts. */
+  FREE_DAILY_UNITS: z.coerce.number().int().min(0).default(5),
+
+  /** Telegram chat (an admin's or a group's) told about every new payment. Needs the Telegram bot. */
+  PAYMENTS_CHAT_ID: optionalText,
 
   /** The admin panel's first password (changed from the panel afterwards). Unset: the panel is off until set. */
   ADMIN_PASSWORD: optionalText,

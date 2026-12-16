@@ -1,15 +1,25 @@
 // Settings the admin panel changes at run time, kept in app_settings as JSON. A setting that was
-// never saved falls back to the environment (config.ts).
+// never saved falls back to the environment (config.ts) or the code's defaults.
 
+import { DEFAULT_PLAN, PRODUCTS, type Product, type ProductPlan } from "./billing/products.js";
 import type { Config } from "./config.js";
 import { nowIso, type Db } from "./db.js";
 
-export interface Limits {
-  /** AI units a day on the free plan. */
-  free: number;
-  /** AI units a day on Pro. */
-  pro: number;
+/** The cards buyers transfer the money to. */
+export const PAY_METHODS = ["humo", "uzcard", "visa"] as const;
+export type PayMethod = (typeof PAY_METHODS)[number];
+
+export interface PayCard {
+  number: string;
+  holder: string;
+  enabled: boolean;
 }
+
+export type Plans = Record<Product, ProductPlan>;
+export type Cards = Partial<Record<PayMethod, PayCard>>;
+
+const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : fallback);
+export const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 
 export class AppSettings {
   constructor(private readonly db: Db, private readonly config: Config) {}
@@ -31,12 +41,32 @@ export class AppSettings {
     `).run(key, JSON.stringify(value), nowIso());
   }
 
-  /** Daily AI units by plan: the admin's values, else FREE_DAILY_UNITS / PRO_DAILY_UNITS. */
-  limits(): Limits {
-    const saved = this.get<Partial<Limits>>("limits") ?? {};
-    return {
-      free: typeof saved.free === "number" ? saved.free : this.config.FREE_DAILY_UNITS,
-      pro: typeof saved.pro === "number" ? saved.pro : this.config.PRO_DAILY_UNITS,
-    };
+  /** The defaults when the admin saved nothing: the code's prices, the environment's free allowance. */
+  defaultPlans(): Plans {
+    return Object.fromEntries(PRODUCTS.map((p) => [p, { ...DEFAULT_PLAN[p], freeDaily: this.config.FREE_DAILY_UNITS }])) as Plans;
+  }
+
+  /** Price, monthly units and free daily units of each app: the admin's values, else the defaults. */
+  plans(): Plans {
+    const saved = this.get<Partial<Record<Product, Partial<ProductPlan>>>>("plans") ?? {};
+    const defaults = this.defaultPlans();
+    return Object.fromEntries(PRODUCTS.map((p) => {
+      const d = defaults[p];
+      const s = saved[p] ?? {};
+      return [p, { price: num(s.price, d.price), monthlyUnits: num(s.monthlyUnits, d.monthlyUnits), freeDaily: num(s.freeDaily, d.freeDaily) }];
+    })) as Plans;
+  }
+
+  cards(): Cards {
+    return this.get<Cards>("payment_cards") ?? {};
+  }
+
+  /** Only the cards a buyer can pay to now: switched on and with a full number. */
+  liveCards(): { id: PayMethod; number: string; holder: string }[] {
+    const cards = this.cards();
+    return PAY_METHODS.flatMap((id) => {
+      const c = cards[id];
+      return c && c.enabled !== false && digits(c.number).length >= 16 ? [{ id, number: digits(c.number), holder: c.holder.trim() }] : [];
+    });
   }
 }

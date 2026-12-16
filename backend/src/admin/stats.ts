@@ -2,14 +2,21 @@
 // like the AI allowance (me/quota.ts).
 
 import { nowIso, type Db } from "../db.js";
-import { currentPlan, type UserRow } from "../auth/users.js";
+import { planOf, subsByProduct, type UserRow } from "../auth/users.js";
+import { PAID_SQL, type SubscriptionRow } from "../billing/subscriptions.js";
 
 const DAY_MS = 24 * 3600_000;
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const today = () => dayOf(Date.now());
 
-/** Paid and not past its end: the same rule as currentPlan(), in SQL. */
-const PAID_SQL = "(u.plan <> 'free' AND (u.plan_expires_at IS NULL OR u.plan_expires_at > :now))";
+/** Subscriptions of these users, by user (one query for a page of accounts). */
+function subsOf(db: Db, ids: string[]): Map<string, SubscriptionRow[]> {
+  const out = new Map<string, SubscriptionRow[]>();
+  if (!ids.length) return out;
+  const rows = db.prepare(`SELECT * FROM subscriptions WHERE user_id IN (${ids.map(() => "?").join(",")})`).all(...ids) as unknown as SubscriptionRow[];
+  for (const r of rows) out.set(r.user_id, [...(out.get(r.user_id) ?? []), r]);
+  return out;
+}
 
 export interface DayPoint {
   day: string;
@@ -84,14 +91,27 @@ export function overview(db: Db, days: number) {
     FROM users`);
 
   const top = db.prepare(`
-    SELECT u.id, u.name, u.email, u.phone, u.avatar_url, u.plan, u.plan_expires_at,
+    SELECT u.id, u.name, u.email, u.phone, u.avatar_url,
            SUM(g.units) AS units, SUM(g.requests) AS requests, SUM(g.input_tokens + g.output_tokens) AS tokens
     FROM usage g JOIN users u ON u.id = g.user_id
-    WHERE g.day >= ? GROUP BY u.id ORDER BY units DESC LIMIT 10`).all(from) as (Pick<UserRow, "id" | "name" | "email" | "phone" | "avatar_url" | "plan" | "plan_expires_at"> & { units: number; requests: number; tokens: number })[];
+    WHERE g.day >= ? GROUP BY u.id ORDER BY units DESC LIMIT 10`).all(from) as (Pick<UserRow, "id" | "name" | "email" | "phone" | "avatar_url"> & { units: number; requests: number; tokens: number })[];
 
   const recent = db.prepare(`
-    SELECT id, name, email, phone, avatar_url, plan, plan_expires_at, google_sub, telegram_id, password_hash, created_at
-    FROM users ORDER BY created_at DESC LIMIT 8`).all() as Pick<UserRow, "id" | "name" | "email" | "phone" | "avatar_url" | "plan" | "plan_expires_at" | "google_sub" | "telegram_id" | "password_hash" | "created_at">[];
+    SELECT id, name, email, phone, avatar_url, google_sub, telegram_id, password_hash, created_at
+    FROM users ORDER BY created_at DESC LIMIT 8`).all() as Pick<UserRow, "id" | "name" | "email" | "phone" | "avatar_url" | "google_sub" | "telegram_id" | "password_hash" | "created_at">[];
+  const subs = subsOf(db, [...top.map((r) => r.id), ...recent.map((r) => r.id)]);
+  const planFor = (id: string) => planOf(subs.get(id) ?? []).plan;
+
+  // Money: approved payments in the period and the one before, and what waits for a check.
+  const money = one<{ sum: number; n: number }>(`
+    SELECT COALESCE(SUM(pay_amount), 0) AS sum, COUNT(*) AS n FROM payments WHERE status = 'approved' AND reviewed_at >= :from`,
+  { from: `${from}T00:00:00.000Z` });
+  const moneyPrev = one<{ sum: number }>(`
+    SELECT COALESCE(SUM(pay_amount), 0) AS sum FROM payments WHERE status = 'approved' AND reviewed_at >= :prevFrom AND reviewed_at < :from`,
+  { prevFrom: `${prevFrom}T00:00:00.000Z`, from: `${from}T00:00:00.000Z` });
+  const pending = one<{ n: number }>("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'");
+  const byProduct = db.prepare(`
+    SELECT product, COUNT(*) AS n FROM subscriptions WHERE expires_at > ? GROUP BY product`).all(now) as { product: string; n: number }[];
 
   return {
     days,
@@ -105,17 +125,21 @@ export function overview(db: Db, days: number) {
       prevRequests: aiPrev.requests, prevUnits: aiPrev.units,
       today: aiToday,
     },
+    money: {
+      revenue: money.sum, payments: money.n, prevRevenue: moneyPrev.sum, pending: pending.n,
+      subscribers: Object.fromEntries(byProduct.map((r) => [r.product, r.n])),
+    },
     series,
     methods: {
       google: methods.google ?? 0, telegram: methods.telegram ?? 0, password: methods.password ?? 0,
       email: methods.email ?? 0, phone: methods.phone ?? 0,
     },
     top: top.map((r) => ({
-      id: r.id, name: r.name, email: r.email, phone: r.phone, avatarUrl: r.avatar_url, plan: currentPlan(r),
+      id: r.id, name: r.name, email: r.email, phone: r.phone, avatarUrl: r.avatar_url, plan: planFor(r.id),
       units: r.units, requests: r.requests, tokens: r.tokens,
     })),
     recent: recent.map((r) => ({
-      id: r.id, name: r.name, email: r.email, phone: r.phone, avatarUrl: r.avatar_url, plan: currentPlan(r), createdAt: r.created_at,
+      id: r.id, name: r.name, email: r.email, phone: r.phone, avatarUrl: r.avatar_url, plan: planFor(r.id), createdAt: r.created_at,
       linked: { google: !!r.google_sub, telegram: !!r.telegram_id, password: !!r.password_hash },
     })),
   };
@@ -181,13 +205,14 @@ export function listUsers(db: Db, query: ListQuery) {
     seen: "u.last_seen_at IS NULL, u.last_seen_at DESC",
     usage: "COALESCE(a.units_30, 0) DESC, u.created_at DESC",
     name: "u.name IS NULL, u.name COLLATE NOCASE, u.email",
-    expires: "u.plan_expires_at IS NULL, u.plan_expires_at",
+    expires: "e.expires_at IS NULL, e.expires_at",
   };
 
   const from = `
     FROM users u
     LEFT JOIN (SELECT user_id, SUM(units) AS units_30, SUM(requests) AS requests_30 FROM usage WHERE day >= :from30 GROUP BY user_id) a ON a.user_id = u.id
     LEFT JOIN (SELECT user_id, units AS units_today FROM usage WHERE day = :t) d ON d.user_id = u.id
+    ${query.sort === "expires" ? "LEFT JOIN (SELECT user_id, MIN(expires_at) AS expires_at FROM subscriptions WHERE expires_at > :now GROUP BY user_id) e ON e.user_id = u.id" : ""}
     ${whereSql}`;
   const countSql = `SELECT COUNT(*) AS n ${from}`;
   const total = (db.prepare(countSql).get(bind(countSql, params)) as { n: number }).n;
@@ -204,6 +229,7 @@ export function listUsers(db: Db, query: ListQuery) {
     now, d1: new Date(Date.now() - DAY_MS).toISOString(), d7: new Date(Date.now() - 7 * DAY_MS).toISOString(),
   }) as { all_: number; paid: number | null; blocked: number | null; active: number | null; new_: number | null; custom: number | null };
 
+  const subs = subsOf(db, rows.map((r) => r.id));
   return {
     total,
     page: query.page,
@@ -213,7 +239,7 @@ export function listUsers(db: Db, query: ListQuery) {
       active: counts.active ?? 0, new: counts.new_ ?? 0, custom: counts.custom ?? 0,
     },
     items: rows.map((r) => ({
-      ...adminUser(r),
+      ...adminUser(r, subs.get(r.id) ?? []),
       unitsToday: r.units_today ?? 0,
       units30: r.units_30 ?? 0,
       requests30: r.requests_30 ?? 0,
@@ -222,16 +248,17 @@ export function listUsers(db: Db, query: ListQuery) {
 }
 
 /** An account as the panel shows it: everything but the password hash. */
-export function adminUser(u: UserRow) {
+export function adminUser(u: UserRow, subs: SubscriptionRow[]) {
+  const plan = planOf(subs);
   return {
     id: u.id,
     name: u.name,
     email: u.email,
     phone: u.phone,
     avatarUrl: u.avatar_url,
-    plan: currentPlan(u),
-    storedPlan: u.plan,
-    planExpiresAt: u.plan_expires_at,
+    plan: plan.plan,
+    planExpiresAt: plan.expiresAt,
+    subscriptions: subsByProduct(subs),
     linked: { google: !!u.google_sub, telegram: !!u.telegram_id, password: !!u.password_hash },
     telegramId: u.telegram_id,
     blocked: !!u.blocked_at,

@@ -107,6 +107,64 @@ const MIGRATIONS: string[] = [
      ip      TEXT
    );
    CREATE INDEX admin_audit_user ON admin_audit(user_id, id);`,
+  // Each app (Word, Excel) is paid for separately (billing/): a subscription per app holds an end
+  // date and the AI units left for it; without one, a small free allowance a day per app.
+  // Payments are card transfers with a receipt that the admin checks. The old single "pro" plan
+  // becomes a subscription to every app with the same end (and no practical unit limit).
+  `CREATE TABLE subscriptions (
+     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     product    TEXT NOT NULL,
+     started_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     units_left INTEGER NOT NULL,
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (user_id, product)
+   );
+   CREATE INDEX subscriptions_expires ON subscriptions(expires_at);
+
+   CREATE TABLE product_usage (
+     user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     day      TEXT NOT NULL,
+     product  TEXT NOT NULL,
+     requests INTEGER NOT NULL DEFAULT 0,
+     units    INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (user_id, day, product)
+   );
+
+   CREATE TABLE payments (
+     id           TEXT PRIMARY KEY,
+     user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     product      TEXT NOT NULL,
+     amount       INTEGER NOT NULL,
+     pay_amount   INTEGER NOT NULL,
+     units        INTEGER NOT NULL,
+     days         INTEGER NOT NULL,
+     method       TEXT NOT NULL,
+     card         TEXT NOT NULL,
+     receipt_mime TEXT NOT NULL,
+     receipt_size INTEGER NOT NULL,
+     receipt_hash TEXT NOT NULL,
+     note         TEXT,
+     status       TEXT NOT NULL DEFAULT 'pending',
+     reason       TEXT,
+     created_at   TEXT NOT NULL,
+     reviewed_at  TEXT
+   );
+   CREATE INDEX payments_user ON payments(user_id, created_at);
+   CREATE INDEX payments_status ON payments(status, created_at);
+   CREATE INDEX payments_hash ON payments(receipt_hash);
+
+   CREATE TABLE payment_receipts (
+     payment_id TEXT PRIMARY KEY REFERENCES payments(id) ON DELETE CASCADE,
+     data       BLOB NOT NULL
+   );
+
+   INSERT INTO subscriptions (user_id, product, started_at, expires_at, units_left, updated_at)
+     SELECT u.id, p.product, u.updated_at, COALESCE(u.plan_expires_at, '2099-12-31T00:00:00.000Z'), 1000000, u.updated_at
+     FROM users u, (SELECT 'word' AS product UNION ALL SELECT 'excel') p
+     WHERE u.plan <> 'free' AND (u.plan_expires_at IS NULL OR u.plan_expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+   UPDATE users SET plan = 'free', plan_expires_at = NULL;
+   DELETE FROM app_settings WHERE key = 'limits';`,
 ];
 
 export function migrate(db: Db): void {

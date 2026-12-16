@@ -75,17 +75,23 @@ describe("accounts", () => {
     expect(one.methods).toEqual(["password"]);
   });
 
-  it("gives Pro for some days and back", async () => {
+  it("gives an app's subscription by hand, sets it and ends it", async () => {
     const { body } = await register(t.app);
-    const res = await send("POST", `/admin/users/${body.user.id}/plan`, { plan: "pro", days: 30 });
-    expect(res.json().user.plan).toBe("pro");
-    const days = (Date.parse(res.json().user.planExpiresAt) - Date.now()) / 86_400_000;
-    expect(Math.round(days)).toBe(30);
+    const res = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "add", product: "excel", months: 2 });
+    const u = res.json().user;
+    expect(u.plan).toBe("pro");
+    expect(u.subscriptions.word).toBeNull();
+    expect(u.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 300 });
+    expect(Math.round((Date.parse(u.subscriptions.excel.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
     // The add-in sees it too.
-    const sub = await t.app.inject({ method: "GET", url: "/me/subscription", headers: { authorization: `Bearer ${body.accessToken}` } });
-    expect(sub.json()).toMatchObject({ plan: "pro", usage: { limit: 600 } });
-    const free = await send("POST", `/admin/users/${body.user.id}/plan`, { plan: "free" });
-    expect(free.json().user).toMatchObject({ plan: "free", planExpiresAt: null });
+    const me = await t.app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect(me.json().user.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 300 });
+    const set = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "set", product: "excel", expiresAt: "2099-01-01T00:00:00Z", units: 5 });
+    expect(set.json().user.subscriptions.excel).toMatchObject({ unitsLeft: 5, expiresAt: "2099-01-01T00:00:00.000Z" });
+    const end = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "end", product: "excel" });
+    expect(end.json().user).toMatchObject({ plan: "free", planExpiresAt: null, subscriptions: { excel: { active: false, unitsLeft: 0 } } });
+    const log = (await get("/admin/audit?action=user.plan")).json();
+    expect(log.items).toHaveLength(3);
   });
 
   it("blocks: sessions end, sign-in and requests are refused", async () => {
@@ -138,7 +144,7 @@ describe("accounts", () => {
   });
 
   it("creates and deletes accounts, and logs both", async () => {
-    const created = await send("POST", "/admin/users", { login: "new@example.com", password: "parol1234", plan: "pro", days: 7 });
+    const created = await send("POST", "/admin/users", { login: "new@example.com", password: "parol1234", products: ["word"] });
     const id = created.json().user.id;
     expect(created.json().user.plan).toBe("pro");
     expect((await send("DELETE", `/admin/users/${id}`, { confirm: "wrong" })).statusCode).toBe(400);
@@ -168,11 +174,15 @@ describe("dashboard and settings", () => {
     expect(o.top[0].id).toBe(body.user.id);
   });
 
-  it("changes the plan limits", async () => {
+  it("changes each app's price and allowances", async () => {
     const { body } = await register(t.app);
-    await send("PUT", "/admin/settings/limits", { free: 15, pro: 900 });
-    expect((await get("/admin/settings")).json().limits).toEqual({ free: 15, pro: 900 });
-    const sub = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: { authorization: `Bearer ${body.accessToken}` } })).json();
+    const plans = { word: { price: 39_000, monthlyUnits: 120, freeDaily: 15 }, excel: { price: 59_000, monthlyUnits: 200, freeDaily: 4 } };
+    expect((await send("PUT", "/admin/settings/plans", plans)).statusCode).toBe(200);
+    expect((await get("/admin/settings")).json().plans).toEqual(plans);
+    const auth = { authorization: `Bearer ${body.accessToken}` };
+    const sub = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: auth })).json();
     expect(sub.usage.limit).toBe(15);
+    const excel = (await t.app.inject({ method: "GET", url: "/me/subscription", headers: { ...auth, "x-qalam-app": "excel" } })).json();
+    expect(excel.usage).toMatchObject({ product: "excel", limit: 4 });
   });
 });

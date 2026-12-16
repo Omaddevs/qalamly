@@ -1,5 +1,7 @@
 // Accounts: lookup, creation and the public shape sent to the add-in.
 
+import { PRODUCTS, type Product } from "../billing/products.js";
+import { subView, type SubscriptionRow, type SubscriptionView } from "../billing/subscriptions.js";
 import { AppError } from "../errors.js";
 import { nowIso, type Db } from "../db.js";
 import { randomId } from "../lib/crypto.js";
@@ -13,6 +15,7 @@ export interface UserRow {
   google_sub: string | null;
   telegram_id: string | null;
   avatar_url: string | null;
+  /** Unused since each app has its own subscription (billing/subscriptions.ts). */
   plan: string;
   plan_expires_at: string | null;
   created_at: string;
@@ -34,8 +37,12 @@ export interface PublicUser {
   name: string | null;
   email: string | null;
   phone: string | null;
+  /** "pro" while any app's subscription runs, else "free". */
   plan: string;
+  /** The latest end of a running subscription. */
   planExpiresAt: string | null;
+  /** Each app's subscription, null if there never was one. */
+  subscriptions: Record<Product, SubscriptionView | null>;
   isGuest: false;
   avatarUrl: string | null;
   linked: { google: boolean; telegram: boolean; password: boolean };
@@ -66,20 +73,32 @@ export function parseLogin(raw: string): Login {
   throw new AppError("BAD_LOGIN", 400);
 }
 
-/** The plan in force now: a paid plan past its end date is back to free. */
-export function currentPlan(u: Pick<UserRow, "plan" | "plan_expires_at">): string {
-  if (u.plan !== "free" && u.plan_expires_at && u.plan_expires_at < nowIso()) return "free";
-  return u.plan;
+/** "pro" while any app's subscription runs (and the latest end of them), else "free". */
+export function planOf(subs: Pick<SubscriptionRow, "expires_at">[]): { plan: "pro" | "free"; expiresAt: string | null } {
+  const now = nowIso();
+  const ends = subs.map((r) => r.expires_at).filter((e) => e > now).sort();
+  return ends.length ? { plan: "pro", expiresAt: ends[ends.length - 1] as string } : { plan: "free", expiresAt: null };
 }
 
-export function toPublic(u: UserRow): PublicUser {
+/** Each app → its subscription's view, or null. */
+export function subsByProduct(subs: SubscriptionRow[]): Record<Product, SubscriptionView | null> {
+  const now = nowIso();
+  return Object.fromEntries(PRODUCTS.map((p) => {
+    const r = subs.find((x) => x.product === p);
+    return [p, r ? subView(r, now) : null];
+  })) as Record<Product, SubscriptionView | null>;
+}
+
+export function toPublic(u: UserRow, subs: SubscriptionRow[]): PublicUser {
+  const plan = planOf(subs);
   return {
     id: u.id,
     name: u.name,
     email: u.email,
     phone: u.phone,
-    plan: currentPlan(u),
-    planExpiresAt: u.plan_expires_at,
+    plan: plan.plan,
+    planExpiresAt: plan.expiresAt,
+    subscriptions: subsByProduct(subs),
     isGuest: false,
     avatarUrl: u.avatar_url,
     linked: { google: !!u.google_sub, telegram: !!u.telegram_id, password: !!u.password_hash },

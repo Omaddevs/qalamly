@@ -145,9 +145,44 @@ const MESSAGES = {
     ru: "Это единственный способ входа в аккаунт — его нельзя убрать.",
   },
   QUOTA_EXCEEDED: {
-    uz: "Bugungi AI limiti ({limit} birlik) tugadi. Ertaga yangilanadi.",
-    en: "Today's AI limit ({limit} units) is used up. It resets tomorrow.",
-    ru: "Дневной лимит AI ({limit} единиц) исчерпан. Он обновится завтра.",
+    uz: "{app} uchun bugungi bepul AI limiti ({limit} birlik) tugadi. Ertaga yangilanadi yoki oylik obuna oling (Hisob boʻlimi).",
+    en: "Today's free AI limit for {app} ({limit} units) is used up. It resets tomorrow, or get a monthly subscription (Account).",
+    ru: "Бесплатный дневной лимит AI для {app} ({limit} единиц) исчерпан. Он обновится завтра, или оформите подписку (Аккаунт).",
+  },
+  SUB_UNITS_EXCEEDED: {
+    uz: "{app} obunangizdagi AI birliklari tugadi. Keyingi oyni hoziroq toʻlab, davom etishingiz mumkin (Hisob boʻlimi).",
+    en: "Your {app} subscription's AI units are used up. Pay for the next month now to go on (Account).",
+    ru: "Единицы AI в подписке {app} закончились. Оплатите следующий месяц, чтобы продолжить (Аккаунт).",
+  },
+  PAY_METHOD_OFF: {
+    uz: "Bu karta orqali toʻlov hozir qabul qilinmaydi.",
+    en: "Payments to this card are not accepted right now.",
+    ru: "Оплата на эту карту сейчас не принимается.",
+  },
+  RECEIPT_TYPE: {
+    uz: "Chek rasm (JPG, PNG, WEBP, HEIC) yoki PDF boʻlishi kerak.",
+    en: "The receipt must be an image (JPG, PNG, WEBP, HEIC) or a PDF.",
+    ru: "Чек должен быть изображением (JPG, PNG, WEBP, HEIC) или PDF.",
+  },
+  RECEIPT_TOO_BIG: {
+    uz: "Chek fayli {mb} MB dan katta boʻlmasin.",
+    en: "The receipt must be at most {mb} MB.",
+    ru: "Файл чека должен быть не больше {mb} МБ.",
+  },
+  RECEIPT_DUPLICATE: {
+    uz: "Bu chek avval yuborilgan.",
+    en: "This receipt has already been sent.",
+    ru: "Этот чек уже был отправлен.",
+  },
+  PAYMENTS_PENDING: {
+    uz: "Sizda {max} ta tekshirilayotgan toʻlov bor. Ular koʻrib chiqilishini kuting.",
+    en: "You have {max} payments being checked. Please wait until they are reviewed.",
+    ru: "У вас {max} платежа на проверке. Дождитесь их рассмотрения.",
+  },
+  NOT_PENDING: {
+    uz: "Bu toʻlov allaqachon koʻrib chiqilgan.",
+    en: "This payment has already been reviewed.",
+    ru: "Этот платёж уже рассмотрен.",
   },
 } as const satisfies Record<string, Record<Lang, string>>;
 
