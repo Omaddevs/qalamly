@@ -8,6 +8,7 @@
 //                          (word: true lets Claude propose Word actions, see wordTools.ts)
 //   POST /ai/write         { operation, text?, instructions? }        → { text, truncated }
 //   POST /translate        { texts: string[], source, target }        → { translations }
+//   POST /ai/scan/stream   { files: (image | pdf)[] }                 → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
@@ -20,7 +21,7 @@ import { requireUser } from "../auth/guard.js";
 import type { UserRow } from "../auth/users.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
-import { chatCost, COST, spellcheckCost, translateCost } from "../me/quota.js";
+import { chatCost, COST, scanCost, spellcheckCost, translateCost } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
@@ -97,6 +98,12 @@ const translateBody = z.object({
     .refine((t) => t.reduce((n, s) => n + s.length, 0) <= LIMITS.translateChars, `at most ${LIMITS.translateChars} characters in total`),
   source: z.enum([...LANGUAGES, "auto"]),
   target: z.enum(LANGUAGES),
+});
+
+const scanBody = z.object({
+  files: z.array(attachment).min(1).max(LIMITS.attachments)
+    .refine((f) => f.every((a) => a.kind !== "text"), "only images and PDFs")
+    .refine((f) => f.reduce((n, a) => n + ("data" in a ? a.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large"),
 });
 
 const spellcheckBody = z.object({
@@ -237,6 +244,13 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const signal = abortOnClose(reply);
     const out = await metered(req, COST.write, (ai) => ai.write(body, { signal }));
     return { text: out.text, truncated: out.truncated };
+  });
+
+  app.post("/ai/scan/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const body = parseBody(scanBody, req.body);
+    const files = body.files.filter((f): f is Exclude<typeof f, { kind: "text" }> => f.kind !== "text");
+    return streamed(req, reply, scanCost(files), (ai, signal, onText) => ai.scan({ files }, { signal, onText }),
+      (res) => ({ text: res.text, truncated: res.truncated }));
   });
 
   app.post("/ai/spellcheck", { config: AI_RATE_LIMIT }, async (req, reply) => {

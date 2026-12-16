@@ -9,7 +9,7 @@ import { AppError } from "../errors.js";
 import { currentPlan, type UserRow } from "../auth/users.js";
 
 /** What a request is, for pricing it. */
-export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck";
+export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan";
 
 /** Units each kind of request takes from the daily allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
@@ -19,6 +19,7 @@ export const COST: Record<AiKind, number> = {
   templatePlan: 1,
   templateWrite: 3,
   spellcheck: 1,
+  scan: 2,
 };
 
 /** How size adds to the price of chat and translation. */
@@ -58,6 +59,12 @@ export function chatCost(body: ChatSize): number {
     }
   }
   return Math.min(SIZE.maxUnits, COST.chat + Math.floor(chars / SIZE.chatChars) + files);
+}
+
+/** Units for turning these files into a document: like chat, each image and each block of PDF adds. */
+export function scanCost(files: { kind: "image" | "pdf"; data: string }[]): number {
+  const extra = files.reduce((n, f) => n + (f.kind === "image" ? SIZE.image : Math.ceil(f.data.length / SIZE.pdfDataChars)), 0);
+  return Math.min(SIZE.maxUnits, COST.scan + extra);
 }
 
 /** Units for checking the spelling of these paragraphs. */

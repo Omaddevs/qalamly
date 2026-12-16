@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 import {
-  asDocument, asSelection, CHAT_SYSTEM, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
+  asDocument, asSelection, CHAT_SYSTEM, scanSystem, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
   type Language, type WriterOperation,
 } from "./prompts.js";
 import {
@@ -49,6 +49,10 @@ export interface ChatInput {
 export interface ChatText extends AiText {
   /** Document actions the add-in makes in Word, as tracked changes, once the answer ends (only with `word`). */
   actions: WordAction[];
+}
+
+export interface ScanInput {
+  files: Extract<ChatAttachment, { kind: "image" | "pdf" }>[];
 }
 
 export interface WriteInput {
@@ -94,6 +98,8 @@ export interface Ai {
   translate(input: TranslateInput, opts?: { signal?: AbortSignal }): Promise<{ translations: string[]; usage: Usage }>;
   templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }): Promise<{ plan: TemplatePlan; usage: Usage }>;
   templateWrite(input: TemplateWriteInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
+  /** The document shown in these pictures and PDFs, as template Markdown. */
+  scan(input: ScanInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
   /** Uzbek mistakes in these paragraphs (spellcheck.ts). */
   spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }): Promise<{ issues: SpellIssue[]; usage: Usage }>;
 }
@@ -299,6 +305,17 @@ export class ClaudeAi implements Ai {
     }
     if (out.truncated || parsed.translations.length !== input.texts.length) throw new AppError("AI_BAD_OUTPUT", 502);
     return { translations: parsed.translations, usage: out.usage };
+  }
+
+  scan(input: ScanInput, opts?: CallOpts) {
+    const content: Anthropic.Beta.BetaContentBlockParam[] = [
+      ...input.files.map(attachmentBlock),
+      { type: "text", text: "Turn these pages into the document." },
+    ];
+    return this.run(
+      { system: scanSystem(), messages: [{ role: "user", content }], effort: "medium", maxTokens: TEMPLATE_MAX_TOKENS },
+      opts,
+    );
   }
 
   async spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }) {

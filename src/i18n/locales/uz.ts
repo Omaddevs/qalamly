@@ -524,6 +524,21 @@ export const uz = {
   "sp.kind.punctuation": "Tiniş belgisi",
   "sp.showHint": "Hujjatda körsatiş",
   "sp.hint": "Xatoni bossangiz, u hujjatda belgilanadi. Tuzatişni Word'da Ctrl+Z bilan qaytariş mumkin.",
+  "scan.entry": "Rasm yoki PDF’dan Word hujjat",
+  "scan.entryHint": "Skan, surat yoki PDF’ni tahrirlanadigan hujjatga aylantiring",
+  "scan.badge": "Rasmdan hujjat",
+  "scan.title": "Rasm yoki PDF’dan Word hujjat",
+  "scan.sub": "Hujjatning suratini, skanini yoki PDF’ini yuklang: AI matnini sarlavha, jadval va röyxatlari bilan öqib, tahrirlanadigan Word hujjat yasaydi.",
+  "scan.pick": "Fayllarni tanlang yoki şu yerga taşlang",
+  "scan.pickHint": "Rasm (PNG, JPG) yoki PDF, {max} tagaça. Bir neçta sahifa bölsa, tartib bilan qöşing.",
+  "scan.orderHint": "Sahifalar şu tartibda bitta hujjatga birlaştiriladi.",
+  "scan.remove": "Olib taşlaş",
+  "scan.loading": "Fayl öqilmoqda…",
+  "scan.run": "Word hujjatga aylantiriş",
+  "scan.reading": "AI sahifalarni öqiyapti…",
+  "scan.result": "Tayyor hujjat",
+  "scan.verify": "AI ba'zan söz yoki raqamni notöğri öqişi mumkin: hujjatni asl nusxa bilan soliştirib çiqing.",
+  "scan.again": "Boşqa fayllar",
 } as const;
 
 export type MessageKey = keyof typeof uz;

@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Briefcase, FileDoc, Info, Stamp, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
+  ArrowRight, Briefcase, FileDoc, Info, Scan, Stamp, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { TemplateThumbnail } from "./TemplateThumbnail";
 import { TemplateComposer } from "./TemplateComposer";
+import { ScanView } from "../scan/ScanView";
 import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory, type TemplateInfo } from "./catalog";
 
 type Filter = TemplateCategory | "all";
@@ -42,6 +43,7 @@ function HeaderStack() {
 export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: boolean; onOpenAccount?: () => void }) {
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState<TemplateInfo | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Filter>("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +61,7 @@ export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: bool
     inputRef.current?.focus();
   };
 
+  if (scanning) return <ScanView inWord={inWord} onOpenAccount={onOpenAccount} onBack={() => setScanning(false)} />;
   if (selected) {
     return <TemplateComposer template={selected} inWord={inWord} onOpenAccount={onOpenAccount} onBack={() => setSelected(null)} />;
   }
@@ -73,6 +76,15 @@ export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: bool
         <h2 className="tr-title tp-title">{t("tpl.title")} <em>{t("tpl.titleEm")}</em> {t("tpl.titleEnd")}</h2>
         <p className="tr-sub">{t("tpl.sub")}</p>
       </section>
+
+      <button type="button" className="sc-entry" onClick={() => setScanning(true)}>
+        <span className="sc-entry-ic"><Scan size={22} weight="duotone" /></span>
+        <span className="sc-entry-text">
+          <b>{t("scan.entry")}</b>
+          <span>{t("scan.entryHint")}</span>
+        </span>
+        <ArrowRight size={16} weight="bold" />
+      </button>
 
       <div className="tp-tools">
         <label className="tp-search">

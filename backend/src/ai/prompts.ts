@@ -155,6 +155,33 @@ export function spellcheckSystem(): string {
   ].join("\n\n");
 }
 
+/** Turning photos, scans and PDFs of a document into editable Word text (POST /ai/scan/stream). */
+export function scanSystem(): string {
+  return [
+    "You turn pictures and PDFs of a document (photos, scans, screenshots of pages) into its text, laid out so that it " +
+      "becomes an editable Word document. The pages come in order; join them into one document.",
+    "Copy the text exactly as it is written: same language, same alphabet (Uzbek Cyrillic, Latin or new Latin with ö ğ ş ç), " +
+      "same spelling, numbers, dates and punctuation. Never translate, correct, shorten, summarise or add anything. " +
+      "Join the lines of one paragraph that the page only broke for width; undo hyphenation at line ends.",
+    "Layout, in this Markdown only:\n" +
+      "- \"# \" the document's main title, \"## \" a section heading, \"### \" a subheading. Use them only where the page " +
+      "shows a heading (larger, bold or standing alone).\n" +
+      "- A line starting with \"^^ \" is centered and one starting with \">> \" is right-aligned, as on the page (letterheads, " +
+      "addressees, dates, signatures).\n" +
+      "- **bold** and *italic* where the page has them.\n" +
+      "- Lists with \"- \" or \"1. \".\n" +
+      "- Tables as pipe tables with a header rule (| a | b |, then | --- | --- |), one row per line, the same rows and columns " +
+      "as on the page; an empty cell stays empty.\n" +
+      "- A blank line between paragraphs. Fill-in lines stay as underscores (\"________\").",
+    "What is not text: write a short note in square brackets, in the document's language, where it stands: a signature " +
+      "([imzo] / [подпись] / [signature]), a stamp or seal ([muhr] / [печать] / [stamp]), a picture, logo or chart " +
+      "([rasm: what it shows]). A word you cannot read: [...]. Leave out page numbers, running headers and footers " +
+      "repeated on every page, and scanning noise.",
+    "Answer with the document only: no introduction, no comments, no code fences. If a file shows no document text at " +
+      "all, answer with one line in square brackets saying so.",
+  ].join("\n\n");
+}
+
 /** Wrap document text as data. */
 export const asDocument = (text: string) => `<document>\n${text}\n</document>`;
 /** Wrap the selected text as data. */
