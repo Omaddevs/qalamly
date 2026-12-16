@@ -3,8 +3,8 @@
 // and the admin password.
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle, XCircle } from "@phosphor-icons/react";
-import { admin, AdminError, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
+import { CheckCircle, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
+import { admin, AdminError, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
 
@@ -21,15 +21,54 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
               <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : "ANTHROPIC_API_KEY yoʻq"} />
               <Status ok={s.data.features.google} label="Google orqali kirish" />
               <Status ok={s.data.features.telegram} label="Telegram orqali kirish" />
-              <Status ok={s.data.features.paymentsChat} label="Toʻlovlar haqida Telegram xabari"
-                detail={s.data.features.paymentsChat ? "yoqilgan" : "PAYMENTS_CHAT_ID yoʻq"} />
+              <Status ok={s.data.features.paymentsChat} label="Toʻlov va donat xabarlari"
+                detail={s.data.features.paymentsChat ? "yoqilgan" : "chat ID kiritilmagan (pastda)"} />
               <li><span /> <b>Manzil</b> <span className="ad-muted">{s.data.server.publicUrl} · {s.data.server.env}</span></li>
             </ul>
           </Card>
+          <TelegramChat telegram={s.data.telegram} botReady={s.data.features.telegram} onSaved={s.reload} />
           <Password changedAt={s.data.adminPasswordChangedAt} onOut={onOut} />
         </div>
       )}
     </div>
+  );
+}
+
+/** Where new payments and donations are announced: a person's chat or a group, found with /chatid. */
+function TelegramChat({ telegram, botReady, onSaved }: { telegram: Settings["telegram"]; botReady: boolean; onSaved: () => void }) {
+  const [chatId, setChatId] = useState(telegram.chat?.id ?? "");
+  useEffect(() => setChatId(telegram.chat?.id ?? ""), [telegram.chat?.id]);
+  const { busy, run } = useAction();
+  const value = chatId.trim();
+  const valid = /^-?\d{4,20}$/.test(value);
+  const changed = value !== (telegram.chat?.id ?? "");
+  const bot = telegram.bot ? `@${telegram.bot}` : "botga";
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(() => admin.savePaymentsChat(value || null), value ? "Chat saqlandi" : "Chat oʻchirildi")) onSaved();
+  };
+  return (
+    <Card title={<><TelegramLogo size={17} /> Telegram xabarlari</>} sub="Yangi toʻlov va donat kelganda shu chatga xabar yuboriladi">
+      {!botReady ? <p className="ad-form-error">Telegram bot sozlanmagan (TELEGRAM_BOT_TOKEN).</p> : (
+        <form onSubmit={save} className="ad-tg-chat">
+          <ol className="ad-tg-steps">
+            <li>Telegram'da {telegram.bot ? <a href={`https://t.me/${telegram.bot}`} target="_blank" rel="noreferrer">{bot}</a> : bot} ni oching (guruh uchun — botni guruhga qoʻshing).</li>
+            <li><code>/chatid</code> deb yozing — bot chat ID'ni yuboradi.</li>
+            <li>Uni shu yerga kiriting, saqlang va sinov xabarini yuboring.</li>
+          </ol>
+          <Field label="Chat ID" hint={telegram.chat?.source === "env" ? "Hozir server.env dagi PAYMENTS_CHAT_ID ishlatilmoqda" : "Shaxsiy chat: 123456789 · guruh: -100…"}>
+            <input className="ad-input mono" inputMode="numeric" placeholder="123456789" value={chatId} onChange={(e) => setChatId(e.target.value.replace(/[^\d-]/g, "").slice(0, 21))} />
+          </Field>
+          <div className="ad-tg-btns">
+            <button className="ad-btn ad-btn-primary" disabled={busy || !changed || (!!value && !valid)}>Saqlash</button>
+            <button type="button" className="ad-btn" disabled={busy || changed || !telegram.chat}
+              onClick={() => run(() => admin.testPaymentsChat(), "Sinov xabari yuborildi — Telegram'ni tekshiring")}>
+              <PaperPlaneTilt size={15} /> Sinov xabari
+            </button>
+          </div>
+        </form>
+      )}
+    </Card>
   );
 }
 

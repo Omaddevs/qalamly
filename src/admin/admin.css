@@ -583,3 +583,11 @@ a.ad-don-receipt:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1p
   .ad-don-receipt { width: 100%; height: 180px; }
 }
 @media (prefers-reduced-motion: reduce) { .ad-don-bar span::after, .ad-don-receipt.loading { animation: none; } }
+
+/* ───────── Telegram xabarlari (Settings.tsx) ───────── */
+.ad-card-head h2 > svg { vertical-align: -3px; color: #229ed9; }
+.ad-tg-chat { display: flex; flex-direction: column; gap: 12px; }
+.ad-tg-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.5; color: var(--ad-ink); }
+.ad-tg-steps code { padding: 1px 6px; border-radius: 6px; background: var(--ad-surface-2); box-shadow: inset 0 0 0 1px var(--ad-line); font-size: 12.5px; }
+.ad-tg-steps a { color: var(--ad-c2); font-weight: 600; }
+.ad-tg-btns { display: flex; flex-wrap: wrap; gap: 8px; }

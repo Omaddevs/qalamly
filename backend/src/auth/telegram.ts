@@ -45,7 +45,7 @@ export interface TelegramApi {
 export interface TelegramUpdate {
   update_id: number;
   message?: {
-    chat: { id: number };
+    chat: { id: number; type?: string; title?: string };
     from?: { id: number; first_name?: string };
     text?: string;
     contact?: { phone_number: string; user_id?: number };
@@ -81,6 +81,8 @@ const BOT_TEXT = {
   mismatch: "Bu raqam qalamly da kiritilgan raqamga mos kelmadi. Qaytadan urinib koʻring.",
   expired: "Bu soʻrovning muddati tugagan. qalamly da qaytadan boshlang.",
   noRequest: "Faol soʻrov topilmadi. qalamly oynasidagi «Telegram bot» tugmasi orqali kiring.",
+  chatId: (id: string, group: boolean) =>
+    `${group ? "Bu guruhning" : "Sizning"} chat ID: <code>${id}</code>\n\nUni qalamly admin panelida (Sozlamalar → Telegram xabarlari) kiriting — yangi toʻlov va donatlar haqida xabarlar shu yerga keladi.`,
   code: (code: string) => `Tasdiqlash kodingiz: <code>${code}</code>\n\nKod qalamly ga avtomatik kiritiladi yoki uni qoʻlda yozing. Kodni hech kimga bermang.`,
 };
 
@@ -101,6 +103,10 @@ export class TelegramFlow {
     const msg = u.message;
     if (!msg) return;
     const chatId = String(msg.chat.id);
+    // /chatid (also /chatid@bot in a group): the chat learns its own id, for the admin panel.
+    if (/^\/chatid(?:@\w+)?(?:\s|$)/i.test(msg.text ?? "")) {
+      return this.api.sendMessage(chatId, BOT_TEXT.chatId(chatId, msg.chat.type === "group" || msg.chat.type === "supergroup"));
+    }
     const start = /^\/start(?:\s+(\S+))?/.exec(msg.text ?? "");
     if (start) {
       const req = start[1] ? this.get(start[1]) : undefined;

@@ -91,7 +91,7 @@ export const fmtSom = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})
 
 export class Payments {
   constructor(
-    private readonly s: Pick<Services, "db" | "config" | "telegram">,
+    private readonly s: Pick<Services, "db" | "config" | "telegram" | "settings">,
     private readonly subs: Subscriptions,
     private readonly log?: FastifyBaseLogger,
   ) {}
@@ -142,9 +142,9 @@ export class Payments {
     return row;
   }
 
-  /** Tell the team in Telegram (PAYMENTS_CHAT_ID). */
+  /** Tell the team in Telegram (the payments chat: admin panel, else PAYMENTS_CHAT_ID). */
   private announce(p: PaymentRow, u: UserRow): void {
-    const chat = this.s.config.PAYMENTS_CHAT_ID;
+    const chat = this.s.settings.paymentsChat()?.id;
     if (!this.s.telegram || !chat) return;
     const text = [
       `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,

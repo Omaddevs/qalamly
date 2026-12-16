@@ -41,7 +41,7 @@ export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" |
     sessions: new Sessions(db, config),
     quota: new Quota(db, settings, subs),
     subs,
-    payments: new Payments({ db, config, telegram: deps.telegram }, subs),
+    payments: new Payments({ db, config, telegram: deps.telegram, settings }, subs),
     donations: new Donations({ db, config, telegram: deps.telegram, settings }),
     settings,
     ai: deps.ai,

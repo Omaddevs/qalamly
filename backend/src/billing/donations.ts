@@ -212,9 +212,9 @@ export class Donations {
     return row;
   }
 
-  /** Tell the team in Telegram (PAYMENTS_CHAT_ID), like a payment. */
+  /** Tell the team in Telegram (the payments chat), like a payment. */
   private announce(d: DonationRow, u: UserRow): void {
-    const chat = this.s.config.PAYMENTS_CHAT_ID;
+    const chat = this.s.settings.paymentsChat()?.id;
     if (!this.s.telegram || !chat) return;
     const text = [
       `💚 <b>Yangi donat</b> · ${esc(d.method.toUpperCase())}`,

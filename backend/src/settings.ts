@@ -64,6 +64,16 @@ export class AppSettings {
     })) as Plans;
   }
 
+  /**
+   * The Telegram chat (a person's id, or a group's -100…) told about new payments and donations:
+   * the one set in the admin panel, else PAYMENTS_CHAT_ID from the environment.
+   */
+  paymentsChat(): { id: string; source: "panel" | "env" } | null {
+    const saved = this.get<{ chatId?: string | null }>("payments_chat");
+    if (saved && saved.chatId !== undefined) return saved.chatId ? { id: saved.chatId, source: "panel" } : null;
+    return this.config.PAYMENTS_CHAT_ID ? { id: this.config.PAYMENTS_CHAT_ID, source: "env" } : null;
+  }
+
   cards(): Cards {
     return this.get<Cards>("payment_cards") ?? {};
   }

@@ -492,9 +492,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           features: {
             ai: !!s.ai, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
             google: !!(s.config.GOOGLE_CLIENT_ID && s.config.GOOGLE_CLIENT_SECRET),
-            paymentsChat: !!(s.telegram && s.config.PAYMENTS_CHAT_ID),
+            paymentsChat: !!(s.telegram && s.settings.paymentsChat()),
           },
           server: { publicUrl: s.config.publicUrl, env: s.config.NODE_ENV },
+          telegram: { bot: s.telegram?.username ?? null, chat: s.settings.paymentsChat() },
           adminPasswordChangedAt: auth?.changedAt ?? null,
         };
       });
@@ -505,6 +506,28 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         s.settings.set("plans", body);
         audit(req, "settings.plans", null, { from: before, to: body });
         return { plans: s.settings.plans() };
+      });
+
+      // The chat told about new payments and donations; null clears it (the environment's then applies).
+      a.put("/settings/telegram", async (req) => {
+        const { chatId } = parseBody(z.object({ chatId: z.string().trim().regex(/^-?\d{4,20}$/, "chat id").nullable() }).strict(), req.body);
+        const before = s.settings.paymentsChat();
+        s.settings.set("payments_chat", { chatId });
+        audit(req, "settings.telegram", null, { from: before?.id ?? null, to: chatId });
+        return { chat: s.settings.paymentsChat() };
+      });
+
+      a.post("/settings/telegram/test", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+        const chat = s.settings.paymentsChat();
+        if (!s.telegram) throw new AppError("TG_NOT_CONFIGURED", 503);
+        if (!chat) throw new AppError("VALIDATION", 400, { details: "chat id" });
+        try {
+          await s.telegram.sendMessage(chat.id, "✅ <b>qalamly</b>: sinov xabari. Yangi toʻlov va donatlar haqida xabarlar shu chatga keladi.");
+        } catch (err) {
+          req.log.warn({ err }, "admin: telegram test failed");
+          throw new AppError("TG_SEND_FAILED", 502);
+        }
+        return { ok: true };
       });
 
       a.put("/settings/cards", async (req) => {

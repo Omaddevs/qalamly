@@ -292,6 +292,8 @@ export interface Settings {
   cards: Partial<Record<PayMethod, PayCard>>;
   features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
+  /** The bot, and the chat told about new payments and donations. */
+  telegram: { bot: string | null; chat: { id: string; source: "panel" | "env" } | null };
   adminPasswordChangedAt: string | null;
 }
 
@@ -370,6 +372,8 @@ export const admin = {
 
   settings: () => request<Settings>("GET", "/settings"),
   savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"] }>("PUT", "/settings/plans", plans),
+  savePaymentsChat: (chatId: string | null) => request<{ chat: Settings["telegram"]["chat"] }>("PUT", "/settings/telegram", { chatId }),
+  testPaymentsChat: () => request<{ ok: true }>("POST", "/settings/telegram/test"),
   saveCards: (cards: Partial<Record<PayMethod, PayCard>>) => request<{ cards: Settings["cards"] }>("PUT", "/settings/cards", cards),
 
   payments: (q: { status: PaymentStatus | "all"; page: number; user?: string }) => request<PaymentList>("GET", `/payments?${qs({ ...q })}`),
