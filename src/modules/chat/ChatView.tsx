@@ -8,13 +8,16 @@ import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiRequestError, streamChat } from "../../services/ai/chatApi";
 import { readDocumentOutline, readSelectionText } from "../../services/office/document";
 import { applyWordActions, insertMarkdown, reviewAllChanges } from "../../services/office/wordActions";
+import { applyExcelActions, undoExcelActions } from "../../services/office/excelActions";
+import { readWorkbook, type WorkbookSnapshot } from "../../services/office/excelWorkbook";
+import { ExcelActionsCard } from "./ExcelActionsCard";
 import { copyRich } from "./clipboard";
 import { ActionsCard } from "./ActionsCard";
 import { MarkdownView } from "./MarkdownView";
 import { ChatHero } from "./ChatHero";
 import { AttachmentIcon, Composer } from "./Composer";
 import { AttachmentError, dataSize, MAX_ATTACHMENTS, MAX_DATA_CHARS, readAttachment, type Attachment } from "./attachments";
-import { SUGGESTIONS } from "./suggestions";
+import { EXCEL_SUGGESTIONS, SUGGESTIONS } from "./suggestions";
 import type { ChatContextMode, ChatMessage } from "./types";
 
 /** Matches the server's limits (backend/src/ai/routes.ts). */
@@ -50,6 +53,8 @@ interface Context {
   tables?: number;
   /** Comments in the outline, for the same check. */
   comments?: number;
+  /** In Excel: the workbook. */
+  workbook?: WorkbookSnapshot;
 }
 
 /**
@@ -58,7 +63,9 @@ interface Context {
  * With a picture attached (a screenshot of the page), the whole outline goes too, so the AI can
  * find the place the picture shows.
  */
-async function readContext(mode: ChatContextMode, inWord: boolean, withImage = false): Promise<Context> {
+async function readContext(mode: ChatContextMode, inWord: boolean, withImage = false, inExcel = false): Promise<Context> {
+  // In Excel the whole workbook goes (the selection is marked in it): the AI needs addresses to act.
+  if (inExcel && mode !== "none") return { workbook: await readWorkbook() };
   if (mode === "none" || !inWord) return {};
   const sel = await readSelectionText().catch(() => ({ text: "" }));
   const selection = sel.text.trim() ? sel.text : undefined;
@@ -76,6 +83,11 @@ function conversationImages(messages: readonly ChatMessage[]): Record<string, st
 
 /** What an earlier answer did to the document, for the AI's memory of the conversation. */
 function actionsNote(m: ChatMessage): string {
+  if (m.excelActions?.length) {
+    const tools = m.excelActions.map((a) => a.tool).join(", ");
+    const done = m.excelResults ? `applied (${m.excelResults.filter((r) => r.ok).length} of ${m.excelResults.length} succeeded)` : "not applied";
+    return `\n\n(Workbook actions: ${tools}; ${done}${m.undone ? ", then undone by the user (the workbook is back as it was)" : ""}.)`;
+  }
   if (!m.actions?.length) return "";
   const tools = m.actions.map((a) => a.tool).join(", ");
   const done = m.results ? `applied (${m.results.filter((r) => r.ok).length} of ${m.results.length} succeeded)` : "not applied";
@@ -84,7 +96,7 @@ function actionsNote(m: ChatMessage): string {
   return `\n\n(Proposed document actions: ${tools}; ${state}.)`;
 }
 
-export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; onOpenAccount?: () => void }) {
+export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { inWord?: boolean; inExcel?: boolean; onOpenAccount?: () => void }) {
   const s = useStyles();
   const { t, locale } = useI18n();
   const { connected } = useBackend();
@@ -165,9 +177,9 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       setMessages((all) => all.map((m) => (m.id === reply.id ? { ...m, text: value } : m)));
     try {
       const withImage = attached.some((f) => f.kind === "image");
-      const ctx = await readContext(context, inWord, withImage).catch((): Context => ({}));
+      const ctx = await readContext(context, inWord, withImage, inExcel).catch((): Context => ({}));
       const turns = history
-        .filter((m) => m.text.trim() || m.attachments?.length || m.actions?.length)
+        .filter((m) => m.text.trim() || m.attachments?.length || m.actions?.length || m.excelActions?.length)
         .slice(-MAX_TURNS)
         .map((m) => ({
           role: m.role,
@@ -178,21 +190,24 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       // The server wants the conversation to start with the user.
       while (turns[0]?.role === "assistant") turns.shift();
       const out = await streamChat({
-        messages: turns, document: ctx.document, selection: ctx.selection, word: inWord,
+        messages: turns, document: ctx.document, selection: ctx.selection, word: inWord, workbook: ctx.workbook,
         lang: locale, signal: ctrl.signal, onDelta: setReply,
       });
       const answer: ChatMessage = {
         ...reply, text: out.text,
         ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTexts: ctx.paragraphTexts, outlineTables: ctx.tables, outlineComments: ctx.comments } : {}),
+        ...(out.excelActions.length ? { excelActions: out.excelActions, activeSheet: ctx.workbook?.activeSheet } : {}),
       };
       setMessages((all) => all.map((m) => (m.id === reply.id ? answer : m)));
       // The changes go straight into the document, marked as tracked changes to accept or reject.
       if (answer.actions?.length && inWord && !ctrl.signal.aborted) await apply(answer, history);
+      // In Excel the changes go in straight away too; the card can undo them.
+      if (answer.excelActions?.length && inExcel && !ctrl.signal.aborted) await applyExcel(answer, history);
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
       if (ctrl.signal.aborted) return;
       // Drop the empty answer bubble and give the question back, so nothing is lost.
-      setMessages((all) => all.filter((m) => m.id !== reply.id || m.text || m.actions?.length));
+      setMessages((all) => all.filter((m) => m.id !== reply.id || m.text || m.actions?.length || m.excelActions?.length));
       setInput((cur) => cur || text);
       setFiles((cur) => (cur.length ? cur : attached));
       setProblem(describe(err));
@@ -241,6 +256,24 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       setProblem({ kind: "error", text: t("chat.act.err.failed") });
     }
   };
+  const applyExcel = async (m: ChatMessage, conversation: readonly ChatMessage[] = messages) => {
+    if (!m.excelActions?.length) return;
+    try {
+      const out = await applyExcelActions(m.excelActions, { activeSheet: m.activeSheet, images: conversationImages(conversation) });
+      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, excelResults: out.results, undo: out.undo } : x)));
+    } catch {
+      setProblem({ kind: "error", text: t("chat.act.err.failed") });
+    }
+  };
+  const undoExcel = async (m: ChatMessage) => {
+    if (!m.undo) return;
+    try {
+      await undoExcelActions(m.undo);
+      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, undone: true } : x)));
+    } catch {
+      setProblem({ kind: "error", text: t("chat.xa.err.undo") });
+    }
+  };
   const review = async (m: ChatMessage, accept: boolean) => {
     try {
       await reviewAllChanges(accept);
@@ -255,7 +288,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
   };
 
   const composer = (
-    <Composer ref={inputRef} value={input} onChange={setInput} context={context}
+    <Composer ref={inputRef} excel={inExcel} value={input} onChange={setInput} context={context}
       onContextChange={setContext} canSend={canSend} onSend={() => void send()}
       attachments={files} reading={reading} onAttach={(f) => void attach(f)}
       onRemoveAttachment={(i) => setFiles((cur) => cur.filter((_, k) => k !== i))} />
@@ -292,12 +325,17 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
                     </ul>
                   ) : null}
                   {m.text || (m.role === "user" && m.attachments?.length) ? (m.role === "assistant" ? <MarkdownView text={m.text} /> : m.text ? <Body1 className="chat-user-text">{m.text}</Body1> : null) : (
-                    m.actions?.length ? null : <span className="chat-thinking"><CircleNotch size={14} className="au-spin" />{t("chat.thinking")}</span>
+                    m.actions?.length || m.excelActions?.length ? null : <span className="chat-thinking"><CircleNotch size={14} className="au-spin" />{t("chat.thinking")}</span>
                   )}
                   {m.actions?.length ? (
                     <ActionsCard actions={m.actions} results={m.results} inWord={inWord} applying={streaming}
                       review={m.review} reviewOnlyOurs={m.reviewOnlyOurs}
                       onApply={() => apply(m)} onReview={(accept) => review(m, accept)} />
+                  ) : null}
+                  {m.excelActions?.length ? (
+                    <ExcelActionsCard actions={m.excelActions} results={m.excelResults} inExcel={inExcel} applying={streaming}
+                      canUndo={!!m.undo} undone={m.undone}
+                      onApply={() => applyExcel(m)} onUndo={() => undoExcel(m)} />
                   ) : null}
                   {m.role === "assistant" && streaming ? (
                     <div className={s.bubbleActions}>
@@ -310,7 +348,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
                           {notes[m.id] === "copied" ? <Check size={17} /> : <Copy size={17} />}
                         </button>
                       </Tooltip>
-                      {m.actions?.length ? null : (
+                      {m.actions?.length || inExcel ? null : (
                         <Tooltip content={inWord ? t("common.insert") : t("tl.notInWord")} relationship="label">
                           <button type="button" className="icon-btn" disabled={!inWord} onClick={() => void insert(m)}>
                             {notes[m.id] === "inserted" ? <Check size={17} /> : <FilePlus size={17} />}
@@ -338,12 +376,12 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
 
   return (
     <div className="qa-chat">
-      <ChatHero>
+      <ChatHero excel={inExcel}>
         <div style={{ width: "100%", marginTop: 20 }}>{composer}</div>
         {problemBox ? <div style={{ width: "100%", marginTop: 10 }}>{problemBox}</div> : null}
         <div className="hx-below">
           <div className="hx-chips">
-            {SUGGESTIONS.map(({ id, color, label }, i) => (
+            {(inExcel ? EXCEL_SUGGESTIONS : SUGGESTIONS).map(({ id, color, label }, i) => (
               <button key={id} type="button" className="hx-chip" style={{ "--i": i } as CSSProperties} onClick={() => applySuggestion(t(label))}>
                 <span className="hx-chip-dot" style={{ background: color }} />
                 {t(label)}
@@ -352,8 +390,8 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
           </div>
         </div>
         <ul className="hx-trust">
-          <li><ShieldCheck size={15} weight="duotone" />{t("chat.trust.confirm")}</li>
-          <li><MagicWand size={15} weight="duotone" />{t("chat.trust.word")}</li>
+          <li><ShieldCheck size={15} weight="duotone" />{t(inExcel ? "chat.x.trustUndo" : "chat.trust.confirm")}</li>
+          <li><MagicWand size={15} weight="duotone" />{t(inExcel ? "chat.x.trust" : "chat.trust.word")}</li>
           <li><TextAa size={15} weight="duotone" />{t("chat.trust.alphabet")}</li>
         </ul>
       </ChatHero>

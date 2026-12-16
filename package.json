@@ -12,11 +12,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "validate": "office-addin-manifest validate manifest.xml",
+    "validate:excel": "office-addin-manifest validate manifest.excel.xml",
     "manifest:prod": "node scripts/make-manifest.mjs",
     "certs:install": "office-addin-dev-certs install",
     "certs:verify": "office-addin-dev-certs verify",
     "start:mac": "office-addin-debugging start manifest.xml desktop --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
     "start:web": "office-addin-debugging start manifest.xml web --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "start:excel:mac": "office-addin-debugging start manifest.excel.xml desktop --app excel --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "start:excel:web": "office-addin-debugging start manifest.excel.xml web --app excel --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
     "stop": "office-addin-debugging stop manifest.xml"
   },
   "dependencies": {

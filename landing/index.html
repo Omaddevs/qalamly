@@ -100,7 +100,7 @@
 <div class="canvas">
   <section class="hero hx" id="hx" data-app="word">
     <!-- Background: a soft grid and colour blobs that take the colour of the app on show. -->
-    <div class="hx-bg" aria-hidden="true"><div class="hx-grid"></div><span class="hx-blob b1"></span><span class="hx-blob b2"></span><span class="hx-blob b3"></span></div>
+    <div class="hx-bg" aria-hidden="true"><div class="hx-grid"></div><span class="hx-blob b2"></span><span class="hx-blob b3" data-app="word"></span><span class="hx-blob b3" data-app="excel"></span><span class="hx-blob b3" data-app="ppt"></span></div>
 
     <a class="hx-eyebrow reveal" href="#ilovalar">
       <span class="hx-stack" aria-hidden="true"><img src="assets/apps/word.png" alt=""><img src="assets/apps/excel.png" alt=""><img src="assets/apps/powerpoint.png" alt=""></span>
@@ -123,6 +123,7 @@
 
     <!-- The showcase: one window that turns into Word, Excel and PowerPoint, each with qalamly at work. -->
     <div class="hx-show reveal" id="hx-show">
+      <span class="hx-glow" data-app="word" aria-hidden="true"></span><span class="hx-glow" data-app="excel" aria-hidden="true"></span><span class="hx-glow" data-app="ppt" aria-hidden="true"></span>
       <div class="hx-tilt" id="hx-tilt">
         <div class="hx-win">
           <div class="hx-top">

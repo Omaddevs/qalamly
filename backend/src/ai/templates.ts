@@ -481,13 +481,15 @@ const TABLE_WORD: Record<DocLang, (n: string) => string> = {
 
 /**
  * Sections are written one request each, so table numbers restart in every section unless the
- * numbering is tied to the section: chapter k numbers its tables k.1, k.2, …; other sections
- * caption theirs without a number.
+ * numbering is tied to the section: chapter k numbers its tables k.1, k.2, …; the summary,
+ * conclusion and appendices caption theirs without a number.
  */
 function tableNumbering(plan: TemplatePlan, index: number, lang: DocLang): string {
   const s = plan.sections[index] as PlanSection;
-  if (s.kind === "appendix") return "";
-  if (s.kind !== "chapter") return "If this section has a table, its caption line carries no number: \"^^ **<caption>**\".";
+  if (s.kind !== "chapter") {
+    return "Tables in this section carry no number, so they never clash with the chapters' k.n numbering: caption " +
+      "each one \"^^ **<caption>**\".";
+  }
   const k = plan.sections.slice(0, index + 1).filter((x) => x.kind === "chapter").length;
   const word = TABLE_WORD[lang];
   return `Number the tables of this section ${word(`${k}.1`)}, ${word(`${k}.2`)} and so on, in their captions and in ` +

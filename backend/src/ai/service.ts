@@ -8,7 +8,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 import {
-  asDocument, asSelection, CHAT_SYSTEM, compareSystem, scanSystem, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
+  asDocument, asSelection, asWorkbook, CHAT_SYSTEM, compareSystem, EXCEL_CHAT_SYSTEM, scanSystem, spellcheckSystem, translateSystem,
+  WORD_CHAT_SYSTEM, writerSystem,
   type Language, type WriterOperation,
 } from "./prompts.js";
 import {
@@ -18,6 +19,8 @@ import {
 import { answerReadTool, condensedOutline, INLINE_DOCUMENT_CHARS, isReadTool, READ_TOOLS } from "./longDocument.js";
 import { keepIssues, SPELL_SCHEMA, type SpellIssue } from "./spellcheck.js";
 import { MAX_ACTIONS, parseToolCall, WORD_TOOLS, type WordAction } from "./wordTools.js";
+import { EXCEL_TOOLS, MAX_EXCEL_ACTIONS, parseExcelToolCall, type ExcelAction } from "./excelTools.js";
+import { answerWorkbookReadTool, isWorkbookReadTool, WORKBOOK_READ_TOOLS, workbookForPrompt, type Workbook } from "./workbook.js";
 
 export interface Usage {
   input: number;
@@ -44,11 +47,13 @@ export interface ChatInput {
   selection?: string;
   /** Chat inside Word: Claude may propose document actions (wordTools.ts). */
   word?: boolean;
+  /** Chat inside Excel: the workbook snapshot; Claude may make workbook actions (excelTools.ts). */
+  workbook?: Workbook;
 }
 
 export interface ChatText extends AiText {
-  /** Document actions the add-in makes in Word, as tracked changes, once the answer ends (only with `word`). */
-  actions: WordAction[];
+  /** Actions the add-in makes once the answer ends: in Word as tracked changes (with `word`), in Excel (with `workbook`). */
+  actions: WordAction[] | ExcelAction[];
 }
 
 export interface ScanInput {
@@ -206,15 +211,18 @@ export class ClaudeAi implements Ai {
   }
 
   async chat(input: ChatInput, opts: CallOpts = {}): Promise<ChatText> {
-    // A long document: Claude sees a condensed view and reads the rest with tools (longDocument.ts).
+    // A long document or big workbook: Claude sees a condensed view and reads the rest with tools (longDocument.ts, workbook.ts).
     const fullDoc = input.document ?? "";
-    const long = fullDoc.length > INLINE_DOCUMENT_CHARS;
-    const shownDoc = !long ? fullDoc
-      : input.word ? condensedOutline(fullDoc)
-      : `${fullDoc.slice(0, INLINE_DOCUMENT_CHARS)}\n(… the rest of the document is not shown)`;
+    const book = input.workbook ? workbookForPrompt(input.workbook) : null;
+    const long = book ? book.long : fullDoc.length > INLINE_DOCUMENT_CHARS;
+    const shownDoc = book ? asWorkbook(book.text)
+      : !fullDoc ? ""
+      : asDocument(!long ? fullDoc
+        : input.word ? condensedOutline(fullDoc)
+        : `${fullDoc.slice(0, INLINE_DOCUMENT_CHARS)}\n(… the rest of the document is not shown)`);
     const messages: Anthropic.Beta.BetaMessageParam[] = input.messages.map((m, i) => {
       const last = i === input.messages.length - 1;
-      const context = last ? [shownDoc && asDocument(shownDoc), input.selection && asSelection(input.selection)] : [];
+      const context = last ? [shownDoc, input.selection && asSelection(input.selection)] : [];
       const text = [...context, m.text].filter(Boolean).join("\n\n");
       if (m.role === "assistant" || !m.attachments?.length) return { role: m.role, content: text };
       // Files go first, then the question about them.
@@ -222,14 +230,27 @@ export class ClaudeAi implements Ai {
       content.push({ type: "text", text: text || "(no text: see the attached files)" });
       return { role: "user", content };
     });
-    if (!input.word) {
+    if (!input.word && !input.workbook) {
       const out = await this.run({ system: CHAT_SYSTEM, messages, effort: "medium" }, opts);
       return { ...out, actions: [] };
     }
 
-    // In Word Claude may call the document tools. Each call is checked and queued, Claude is told
-    // so, and it goes on until it answers in text. The add-in runs the queue as tracked changes after the answer.
-    const actions: WordAction[] = [];
+    // In Word and Excel Claude may call the app's tools. Each call is checked and queued, Claude is told
+    // so, and it goes on until it answers in text. The add-in runs the queue after the answer.
+    const workbook = input.workbook;
+    const excel = !!workbook;
+    const actions: (WordAction | ExcelAction)[] = [];
+    const maxActions = excel ? MAX_EXCEL_ACTIONS : MAX_ACTIONS;
+    const tools = excel
+      ? (long ? [...EXCEL_TOOLS, ...WORKBOOK_READ_TOOLS] : EXCEL_TOOLS)
+      : (long ? [...WORD_TOOLS, ...READ_TOOLS] : WORD_TOOLS);
+    const isRead = (name: string) => long && (excel ? isWorkbookReadTool(name) : isReadTool(name));
+    const answerRead = (name: string, args: unknown) =>
+      workbook ? answerWorkbookReadTool(workbook, name, args) : answerReadTool(fullDoc, name, args);
+    const parse = (name: string, args: unknown) => (excel ? parseExcelToolCall(name, args) : parseToolCall(name, args));
+    const queued = (n: number) => excel
+      ? `Queued as action ${n}. It runs in the user's workbook when your answer ends, after the actions before it.`
+      : `Queued as action ${n}. It runs in the user's document as a tracked change when your answer ends.`;
     const usage: Usage = { input: 0, output: 0 };
     /** Pictures insert_image may name: the ones attached in the conversation. */
     const images = new Set(input.messages.flatMap((m) => (m.attachments ?? []).filter((a) => a.kind === "image").map((a) => a.name)));
@@ -244,7 +265,7 @@ export class ClaudeAi implements Ai {
       if (wrote) opts.onText?.("\n\n");
       wrote = false;
       const msg = await this.call(
-        { system: WORD_CHAT_SYSTEM, messages, effort: "medium", tools: long ? [...WORD_TOOLS, ...READ_TOOLS] : WORD_TOOLS, cache: true },
+        { system: excel ? EXCEL_CHAT_SYSTEM : WORD_CHAT_SYSTEM, messages, effort: "medium", tools, cache: true },
         { signal: opts.signal, onText },
       );
       usage.input += msg.usage.input_tokens;
@@ -253,18 +274,18 @@ export class ClaudeAi implements Ai {
       if (piece) text = text ? `${text}\n\n${piece}` : piece;
       const calls = msg.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
       if (msg.stop_reason !== "tool_use" || !calls.length || round === MAX_TOOL_ROUNDS) {
-        return { text, truncated: msg.stop_reason === "max_tokens", usage, actions };
+        return { text, truncated: msg.stop_reason === "max_tokens", usage, actions: actions as WordAction[] | ExcelAction[] };
       }
       // The whole assistant turn goes back unchanged (thinking blocks included).
       messages.push({ role: "assistant", content: msg.content });
       messages.push({
         role: "user",
         content: calls.map((c): Anthropic.Beta.BetaToolResultBlockParam => {
-          if (long && isReadTool(c.name)) {
-            const read = answerReadTool(fullDoc, c.name, c.input);
+          if (isRead(c.name)) {
+            const read = answerRead(c.name, c.input);
             return { type: "tool_result", tool_use_id: c.id, content: read.content, ...(read.ok ? {} : { is_error: true }) };
           }
-          const res = parseToolCall(c.name, c.input);
+          const res = parse(c.name, c.input);
           if (!res.ok) return { type: "tool_result", tool_use_id: c.id, is_error: true, content: res.error };
           if (res.action.tool === "insert_image" && !images.has(res.action.image)) {
             const names = [...images].map((n) => `"${n}"`).join(", ");
@@ -273,14 +294,11 @@ export class ClaudeAi implements Ai {
               content: names ? `No attached picture is called "${res.action.image}". Attached: ${names}.` : "No picture is attached in this conversation.",
             };
           }
-          if (actions.length >= MAX_ACTIONS) {
-            return { type: "tool_result", tool_use_id: c.id, is_error: true, content: `At most ${MAX_ACTIONS} actions per answer.` };
+          if (actions.length >= maxActions) {
+            return { type: "tool_result", tool_use_id: c.id, is_error: true, content: `At most ${maxActions} actions per answer.` };
           }
           actions.push(res.action);
-          return {
-            type: "tool_result", tool_use_id: c.id,
-            content: `Queued as action ${actions.length}. It runs in the user's document as a tracked change when your answer ends.`,
-          };
+          return { type: "tool_result", tool_use_id: c.id, content: queued(actions.length) };
         }),
       });
     }

@@ -1161,6 +1161,7 @@ div.fm-preset { cursor: default; }
 .st-tile-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .st-tile-ic { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; color: #fff; }
 .st-tile-ic.word { background: linear-gradient(135deg, #2b7cd3, #185abd); }
+.st-tile-ic.excel { background: linear-gradient(135deg, #21a366, #107c41); }
 .st-tile-ic.server { background: var(--brand-ink); color: var(--brand); }
 .st-tile-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-grow: 1; min-width: 0; }
 .st-tile-name { max-width: 100%; overflow: hidden; font-size: 13.5px; font-weight: 650; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }

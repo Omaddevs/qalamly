@@ -67,6 +67,17 @@ Restart Word, then **Insert → Add-ins → My Add-ins → Developer Add-ins →
 
 `npx office-addin-debugging start manifest.xml desktop --app word --dev-server "npm run dev" --dev-server-port 3000`
 
+### Excel
+
+The same task pane runs in Excel: it sees the host and shows the Excel assistant (chat that
+changes the workbook, and cell review). Excel has its own manifest, `manifest.excel.xml`.
+
+- Mac: `npm run start:excel:mac`, or `npm run dev` and
+  `cp manifest.excel.xml ~/Library/Containers/com.microsoft.Excel/Data/Documents/wef/`, restart Excel,
+  then **Insert → Add-ins → My Add-ins → Developer Add-ins → qalamly**.
+- Web: `npm run start:excel:web`, or upload `manifest.excel.xml` via **Insert → Add-ins → Upload My Add-in**.
+- Needs ExcelApi 1.7 (Excel 2019 or Microsoft 365). Actions that need newer API sets say so in the chat.
+
 ## Scripts
 
 | Command | What it does |
@@ -78,6 +89,8 @@ Restart Word, then **Insert → Add-ins → My Add-ins → Developer Add-ins →
 | `npm run validate` | Validate `manifest.xml` (uses Microsoft's online validation service) |
 | `npm run certs:install` / `certs:verify` | Install / check dev HTTPS certificates |
 | `npm run start:mac` / `start:web` | Dev server + sideload into Word |
+| `npm run start:excel:mac` / `start:excel:web` | Dev server + sideload into Excel |
+| `npm run validate:excel` | Validate `manifest.excel.xml` |
 | `npm run stop` | Stop debugging and remove the sideloaded add-in |
 
 Debugging aid: `OFFICEAI_LOG_REQUESTS=1 npm run dev` logs every request, to

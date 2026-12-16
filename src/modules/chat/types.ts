@@ -1,5 +1,6 @@
 import type { Attachment } from "./attachments";
 import type { ActionResult, WordAction } from "../../services/office/wordActions";
+import type { ExcelAction, ExcelActionResult, UndoStep } from "../../services/office/excelActions";
 
 export interface ChatMessage {
   id: string;
@@ -23,6 +24,16 @@ export interface ChatMessage {
   review?: "open" | "accepted" | "rejected";
   /** Tracked, and the document had no other tracked changes, so accept/reject all touches only these. */
   reviewOnlyOurs?: boolean;
+  /** Workbook actions the answer makes (chat in Excel). */
+  excelActions?: ExcelAction[];
+  /** The sheet that was active when the user asked: ranges without a sheet name are on it. */
+  activeSheet?: string;
+  /** Results once the workbook actions ran, one per action. */
+  excelResults?: ExcelActionResult[];
+  /** How to undo them, when every action that ran can be undone. */
+  undo?: UndoStep[] | null;
+  /** The user undid them. */
+  undone?: boolean;
 }
 
 /** What document content is attached to a chat request. */

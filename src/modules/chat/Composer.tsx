@@ -11,13 +11,22 @@ export function AttachmentIcon({ a, size = 14 }: { a: Attachment; size?: number 
   return /\.(docx?|txt|md|rtf)$/i.test(a.name) ? <FileText size={size} weight="duotone" /> : <File size={size} weight="duotone" />;
 }
 
-const CONTEXT_LABELS: Record<ChatContextMode, MessageKey> = {
+const WORD_CONTEXT_LABELS: Record<ChatContextMode, MessageKey> = {
   selection: "chat.ctx.selection",
   document: "chat.ctx.document",
   none: "chat.ctx.none",
 };
 
+/** In Excel the context is the workbook: the same modes, named for cells. */
+const EXCEL_CONTEXT_LABELS: Record<ChatContextMode, MessageKey> = {
+  selection: "chat.x.ctx.selection",
+  document: "chat.x.ctx.document",
+  none: "chat.ctx.none",
+};
+
 interface Props {
+  /** The add-in runs in Excel. */
+  excel?: boolean;
   value: string;
   onChange: (value: string) => void;
   context: ChatContextMode;
@@ -38,6 +47,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer
   const [menuOpen, setMenuOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const CONTEXT_LABELS = props.excel ? EXCEL_CONTEXT_LABELS : WORD_CONTEXT_LABELS;
 
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];

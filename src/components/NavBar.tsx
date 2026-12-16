@@ -14,11 +14,11 @@ const ICONS: Record<FeatureView, Icon> = {
   format: Paragraph,
 };
 
-export function NavBar({ active, onSelect }: { active: View; onSelect: (view: FeatureView) => void }) {
+export function NavBar({ active, onSelect, views = FEATURE_VIEWS }: { active: View; onSelect: (view: FeatureView) => void; views?: readonly FeatureView[] }) {
   const { t } = useI18n();
   return (
     <nav className="qa-nav" aria-label={t("nav.label")}>
-      {FEATURE_VIEWS.map((view) => {
+      {views.map((view) => {
         const Glyph = ICONS[view];
         const on = active === view;
         return (

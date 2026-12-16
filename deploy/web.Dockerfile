@@ -1,4 +1,4 @@
-# qalamly: landing (qalamly.uz) + Word add-in (addin.qalamly.uz) in one nginx
+# qalamly: landing (qalamly.uz) + Word and Excel add-in (addin.qalamly.uz) in one nginx
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -7,7 +7,8 @@ COPY . .
 ARG API_URL=https://api.qalamly.uz
 ARG ADDIN_URL=https://addin.qalamly.uz
 RUN VITE_API_BASE_URL=$API_URL npm run build \
- && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --out landing/manifest.xml
+ && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --out landing/manifest.xml \
+ && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --in manifest.excel.xml --out landing/manifest-excel.xml
 
 FROM nginx:1.27-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf

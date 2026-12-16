@@ -27,7 +27,7 @@ describe("streamChat", () => {
       'event: done\ndata: {"message":{"role":"assistant","text":"Salom!"},"truncated":false}\n\n',
     ]));
     const out = await streamChat({ messages: msgs, lang: "uz", onDelta: (t) => seen.push(t) }, fetchImpl as typeof fetch);
-    expect(out).toEqual({ text: "Salom!", truncated: false, actions: [] });
+    expect(out).toEqual({ text: "Salom!", truncated: false, actions: [], excelActions: [] });
     expect(seen).toEqual(["Salom", "Salom!"]);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.test/ai/chat/stream");
@@ -43,6 +43,19 @@ describe("streamChat", () => {
     expect(out.actions).toEqual([{ tool: "track_changes", on: true }]);
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ messages: msgs, document: "[0] H1: A", selection: "A", word: true });
+  });
+
+  it("in Excel, sends the workbook and returns workbook actions", async () => {
+    const fetchImpl = vi.fn(async () => sse([
+      'event: done\ndata: {"message":{"role":"assistant","text":"OK"},"truncated":false,' +
+        '"actions":[{"tool":"write_cells","range":"A1","values":[["x"]]},{"tool":"track_changes","on":true}]}\n\n',
+    ]));
+    const workbook = { activeSheet: "S", sheets: [{ name: "S", visible: true, top: 0, left: 0, rows: 0, columns: 0, cells: [] }] };
+    const out = await streamChat({ messages: msgs, workbook, lang: "uz" }, fetchImpl as typeof fetch);
+    expect(out.excelActions).toEqual([{ tool: "write_cells", range: "A1", values: [["x"]] }]);
+    expect(out.actions).toEqual([]);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ messages: msgs, workbook });
   });
 
   it("turns an error event into the server's message", async () => {

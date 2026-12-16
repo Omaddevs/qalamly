@@ -597,7 +597,9 @@ document.getElementById("how-next")?.addEventListener("click", () => setStep(ste
 dots.forEach((d, k) => d.addEventListener("click", () => setStep(k, true)));
 cards.forEach((c, k) => c.addEventListener("click", () => setStep(k, false)));
 addEventListener("resize", () => setStep(step, false));
-setStep(0, false);
+// Measured after the first paint: reading positions now would make the browser lay out the
+// whole page before showing anything, and again once the texts change language.
+requestAnimationFrame(() => setStep(0, false));
 
 /* ───────── reveal on scroll ───────── */
 

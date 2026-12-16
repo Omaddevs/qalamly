@@ -33,7 +33,11 @@
     });
   }
   const wordOf = (app) => words.find((w) => w.dataset.app === app);
-  const fitWidth = () => { rot.style.setProperty("--w", `${wordOf(cur).offsetWidth}px`); };
+  // Word widths are measured once (and again when fonts load or the window resizes), so a
+  // switch never has to stop and measure the page.
+  const widths = {};
+  const measure = () => { for (const w of words) widths[w.dataset.app] = w.offsetWidth; fitWidth(); };
+  const fitWidth = () => { if (widths[cur]) rot.style.setProperty("--w", `${widths[cur]}px`); };
 
   /* ───────── scene parts driven from here ───────── */
   const cyr = $("#hx-cyr");
@@ -86,15 +90,15 @@
 
   /* ───────── switching apps ───────── */
   const dockBtns = $$(".hx-dock [role=tab]");
+  const bars = dockBtns.map((b) => b.querySelector(".bar"));
   const outTimers = [];
   let cur = "word";
   let elapsed = 0;
 
-  function restart(els) {
-    els.forEach((el) => el.classList.remove("run", "out"));
-    void hero.offsetWidth; // let the browser see the removal, so animations start over
-    els.forEach((el) => el.classList.add("run"));
-  }
+  // Restarting CSS animations: take the classes off now, put them back two frames later.
+  // (No forced layout: the browser simply sees "off" in one frame and "on" in the next.)
+  let restartId = 0;
+  const later = (fn) => { const id = ++restartId; requestAnimationFrame(() => requestAnimationFrame(() => { if (id === restartId) fn(); })); };
 
   function show(app) {
     const prev = cur;
@@ -115,28 +119,28 @@
       old.classList.add("leave");
       outTimers.push(setTimeout(() => old.classList.remove("leave"), 700));
     }
-    restart($$(`.hx-scene[data-app="${app}"], .hx-chat[data-app="${app}"], .hx-chip[data-app="${app}"]`));
-
-    const w = wordOf(app);
-    w.classList.remove("leave");
-    w.classList.add("on");
-    fitWidth();
-    scrib.classList.remove("draw");
-    void scrib.getBoundingClientRect();
-    scrib.classList.add("draw");
-
+    const incoming = $$(`.hx-scene[data-app="${app}"], .hx-chat[data-app="${app}"], .hx-chip[data-app="${app}"]`);
+    incoming.forEach((el) => el.classList.remove("run", "out"));
     const sheen = $(".hx-sheen");
     sheen.classList.remove("go");
-    void sheen.offsetWidth;
-    if (prev !== app) sheen.classList.add("go");
+    scrib.classList.remove("draw");
+    const w = wordOf(app);
+    w.classList.remove("leave");
+    fitWidth();
+    later(() => {
+      incoming.forEach((el) => el.classList.add("run"));
+      w.classList.add("on");
+      scrib.classList.add("draw");
+      if (prev !== app) sheen.classList.add("go");
+    });
 
     for (const k in last) delete last[k];
     dockBtns.forEach((b) => {
       const on = b.dataset.app === app;
       b.setAttribute("aria-selected", String(on));
       b.tabIndex = on ? 0 : -1;
-      b.style.setProperty("--p", 0);
     });
+    bars.forEach((bar) => { bar.style.transform = "scaleX(0)"; });
     render(still ? DUR : 0);
   }
 
@@ -163,8 +167,16 @@
   }
 
   /* ───────── tilt: leans back until scrolled into view, follows the pointer ───────── */
+  // Only the window's transform is written, and only while it is still moving: no style
+  // recalculation of the hero on every frame.
   const tilt = $("#hx-tilt");
-  let mx = 0, my = 0, rx = 16, ry = 0;
+  let mx = 0, my = 0, rx = 18, ry = 0, scrollP = 0;
+  const readScroll = () => {
+    const top = showEl.getBoundingClientRect().top;
+    scrollP = clamp((innerHeight - top) / (innerHeight * 0.7));
+  };
+  addEventListener("scroll", readScroll, { passive: true });
+  addEventListener("resize", readScroll);
   if (matchMedia("(pointer: fine)").matches) {
     addEventListener("pointermove", (e) => {
       mx = e.clientX / innerWidth - 0.5;
@@ -173,33 +185,44 @@
   }
 
   let prevT = performance.now();
+  let lastBar = -1;
   function frame(now) {
     const dt = Math.min(100, now - prevT);
     prevT = now;
-    if (!still) {
-      if (!hovered && onScreen && !document.hidden) {
+    if (!still && onScreen && !document.hidden) {
+      if (!hovered) {
         elapsed += dt;
         if (elapsed >= DUR) show(APPS[(APPS.indexOf(cur) + 1) % APPS.length]);
-        const btn = dockBtns.find((b) => b.dataset.app === cur);
-        btn?.style.setProperty("--p", (elapsed / DUR).toFixed(4));
+        const p = Math.round((elapsed / DUR) * 400) / 400;
+        if (p !== lastBar) {
+          lastBar = p;
+          const bar = bars[dockBtns.findIndex((b) => b.dataset.app === cur)];
+          if (bar) bar.style.transform = `scaleX(${p})`;
+        }
         render(elapsed);
       }
-      const r = showEl.getBoundingClientRect();
-      const p = clamp((innerHeight - r.top) / (innerHeight * 0.7));
-      const trx = 18 * (1 - ease(p)) - my * 5;
-      const try_ = mx * 7;
-      rx += (trx - rx) * 0.08;
-      ry += (try_ - ry) * 0.08;
-      tilt.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-      tilt.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+      const trx = 18 * (1 - ease(scrollP)) - my * 5;
+      const tryy = mx * 7;
+      if (Math.abs(trx - rx) > 0.01 || Math.abs(tryy - ry) > 0.01) {
+        rx += (trx - rx) * 0.09;
+        ry += (tryy - ry) * 0.09;
+        tilt.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      }
     }
     requestAnimationFrame(frame);
   }
 
-  show("word");
-  requestAnimationFrame(frame);
-  document.fonts?.ready.then(fitWidth);
-  addEventListener("resize", fitWidth);
+  // Start after the first paint, so the page shows up before any of this runs.
+  requestAnimationFrame(() => {
+    readScroll();
+    measure();
+    show("word");
+    prevT = performance.now();
+    requestAnimationFrame(frame);
+  });
+  document.fonts?.ready.then(measure);
+  let resizeId;
+  addEventListener("resize", () => { clearTimeout(resizeId); resizeId = setTimeout(measure, 150); });
 
   // site.js calls this after a language change: the texts changed, so play the scene again.
   window.qalamHero = { refresh: () => show(cur) };

@@ -5,7 +5,8 @@
 //   POST /ai/chat          { messages: [{ role, text }], document?, selection?, word? }
 //                          → { message: { role, text }, truncated, actions }
 //   POST /ai/chat/stream   same body → text/event-stream: delta* then done | error
-//                          (word: true lets Claude propose Word actions, see wordTools.ts)
+//                          (word: true lets Claude propose Word actions, see wordTools.ts;
+//                          workbook: {…} is an Excel snapshot and lets Claude change it, see excelTools.ts)
 //   POST /ai/write         { operation, text?, instructions? }        → { text, truncated }
 //   POST /translate        { texts: string[], source, target }        → { translations }
 //   POST /ai/scan/stream   { files: (image | pdf)[] }                 → text/event-stream: delta* then done { text, truncated }
@@ -27,6 +28,7 @@ import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
 import { DOC_LANGS, isLong, SECTION_KINDS, TEMPLATE_IDS } from "./templates.js";
+import { Workbook, workbookChars } from "./workbook.js";
 
 export const LIMITS = {
   chatMessages: 40,
@@ -84,7 +86,13 @@ const chatBody = z.object({
   document: z.string().max(LIMITS.documentChars).optional(),
   selection: z.string().max(LIMITS.selectionChars).optional(),
   word: z.boolean().optional(),
-});
+  /** In Excel: the workbook snapshot (workbook.ts); Claude may change the workbook (excelTools.ts). */
+  workbook: Workbook.optional(),
+}).refine((b) => !(b.word && b.workbook), "word and workbook cannot both be given");
+
+/** A chat request's price: the workbook counts like a document of its size. */
+const chatPrice = (body: z.infer<typeof chatBody>) =>
+  chatCost({ ...body, workbookChars: body.workbook ? workbookChars(body.workbook) : 0 });
 
 const writeBody = z.object({
   operation: z.enum(WRITER_OPERATIONS),
@@ -183,7 +191,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/chat", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
     const body = parseBody(chatBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, chatCost(body), (ai) => ai.chat(body, { signal }));
+    const out = await metered(req, chatPrice(body), (ai) => ai.chat(body, { signal }));
     return { message: { role: "assistant", text: out.text }, truncated: out.truncated, actions: out.actions };
   });
 
@@ -229,7 +237,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
 
   app.post("/ai/chat/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
     const body = parseBody(chatBody, req.body);
-    return streamed(req, reply, chatCost(body), (ai, signal, onText) => ai.chat(body, { signal, onText }),
+    return streamed(req, reply, chatPrice(body), (ai, signal, onText) => ai.chat(body, { signal, onText }),
       (res) => ({ message: { role: "assistant", text: res.text }, truncated: res.truncated, actions: res.actions }));
   });
 

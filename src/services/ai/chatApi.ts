@@ -6,6 +6,8 @@ import { getApiConfig } from "../api/config";
 import { authService, getAccessToken } from "../auth/authService";
 import type { Attachment } from "../../modules/chat/attachments";
 import { readActions, type WordAction } from "../office/wordActions";
+import { readExcelActions, type ExcelAction } from "../office/excelActions";
+import type { WorkbookSnapshot } from "../office/excelWorkbook";
 
 export class AiRequestError extends Error {
   constructor(
@@ -32,6 +34,8 @@ export interface ChatRequest {
   selection?: string;
   /** In Word: the AI may propose document actions. */
   word?: boolean;
+  /** In Excel: the workbook snapshot; the AI may change the workbook. */
+  workbook?: WorkbookSnapshot;
   lang: string;
   signal?: AbortSignal;
   onDelta?: (text: string) => void;
@@ -41,6 +45,8 @@ export interface ChatReply {
   text: string;
   truncated: boolean;
   actions: WordAction[];
+  /** Workbook actions (chat in Excel). */
+  excelActions: ExcelAction[];
 }
 
 async function errorOf(res: Response): Promise<AiRequestError> {
@@ -147,6 +153,7 @@ export async function streamChat(req: ChatRequest, fetchImpl: typeof fetch = (..
       ...(req.document ? { document: req.document } : {}),
       ...(req.selection ? { selection: req.selection } : {}),
       ...(req.word ? { word: true } : {}),
+      ...(req.workbook ? { workbook: req.workbook } : {}),
     },
     { lang: req.lang, signal: req.signal, accept: "text/event-stream" },
     fetchImpl,
@@ -156,6 +163,7 @@ export async function streamChat(req: ChatRequest, fetchImpl: typeof fetch = (..
   return {
     text: typeof d.message?.text === "string" ? d.message.text : text,
     truncated: d.truncated === true,
-    actions: readActions(d.actions),
+    actions: req.workbook ? [] : readActions(d.actions),
+    excelActions: req.workbook ? readExcelActions(d.actions) : [],
   };
 }

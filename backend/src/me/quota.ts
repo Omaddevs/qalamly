@@ -45,11 +45,13 @@ interface ChatSize {
   messages: { text: string; attachments?: ({ kind: "image" | "pdf"; data: string } | { kind: "text"; text: string })[] }[];
   document?: string;
   selection?: string;
+  /** Characters of an Excel workbook snapshot: counted like a document. */
+  workbookChars?: number;
 }
 
 /** Units for a chat request. The whole conversation is sent each turn, so long ones cost more. */
 export function chatCost(body: ChatSize): number {
-  let chars = Math.min(body.document?.length ?? 0, SIZE.documentChars) + (body.selection?.length ?? 0);
+  let chars = Math.min((body.document?.length ?? 0) + (body.workbookChars ?? 0), SIZE.documentChars) + (body.selection?.length ?? 0);
   let files = 0;
   for (const m of body.messages) {
     chars += m.text.length;
