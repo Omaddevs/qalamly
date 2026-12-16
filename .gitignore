@@ -12,3 +12,6 @@ __pycache__/
 qalam-ai/
 manifest.prod.xml
 landing/manifest.xml
+
+# production secrets
+deploy/server.env

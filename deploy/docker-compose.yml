@@ -1,0 +1,18 @@
+name: qalamly
+services:
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    networks: { edge: { aliases: [qalamly-web] } }
+  api:
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    env_file: server.env
+    volumes: [data:/data]
+    networks: { edge: { aliases: [qalamly-api] } }
+volumes:
+  data:
+networks:
+  edge:
+    external: true
+    name: qalamai_default
