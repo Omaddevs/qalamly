@@ -401,28 +401,6 @@ kbd { padding: 1px 7px; border-radius: 6px; background: #f2f4f6; box-shadow: ins
 .timeline button.done { box-shadow: 0 0 0 1.5px var(--ink); }
 .timeline button.on { background: var(--ink); color: #fff; box-shadow: 0 10px 20px -8px rgba(11,11,13,.6); }
 
-/* ───────── templates wall ───────── */
-.wall { position: relative; margin-top: 60px; padding: 30px 0 60px; perspective: 1400px; overflow: clip; }
-.wall::before { content: ""; position: absolute; left: 20%; right: 20%; top: 10%; height: 70%; background: radial-gradient(50% 50% at 30% 50%, rgba(198,244,50,.28), transparent 70%), radial-gradient(50% 50% at 70% 50%, rgba(139,124,246,.2), transparent 70%); filter: blur(30px); }
-.wall-row { position: relative; display: flex; justify-content: center; gap: 22px; transform: rotateX(8deg) rotateZ(-3deg); }
-.wall-row + .wall-row { margin-top: 26px; transform: rotateX(8deg) rotateZ(-3deg) translateX(-60px); }
-.doc-tile { flex: none; width: 200px; height: 266px; padding: 20px 18px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(16,24,40,.06), 0 24px 40px -22px rgba(16,24,40,.4); text-align: left; transition: transform .4s var(--ease); }
-.doc-tile:hover { transform: translateY(-8px); }
-.doc-tile .k { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--c, var(--muted)); }
-.doc-tile h4 { margin-top: 26px; font: 700 15px/1.25 "Times New Roman", Times, serif; color: #111; text-align: center; }
-.doc-tile .rule { width: 40px; height: 2px; margin: 10px auto 14px; background: var(--c, #ccc); }
-.doc-tile .tx { height: 92px; background: repeating-linear-gradient(180deg, #eceef1 0 5px, transparent 5px 11px); }
-.doc-tile.dark { background: linear-gradient(160deg, #1d1e24, #0d0e12); }
-.doc-tile.dark h4 { color: #f4f0e6; font-style: italic; font-weight: 400; font-size: 19px; }
-.doc-tile.dark .tx { background: repeating-linear-gradient(180deg, rgba(255,255,255,.1) 0 5px, transparent 5px 11px); }
-.doc-tile.blue { background: linear-gradient(160deg, #1f4bb3, #12307c); }
-.doc-tile.blue h4 { color: #fff; font-family: var(--font); letter-spacing: .04em; text-transform: uppercase; font-size: 14px; }
-.doc-tile.blue .tx { background: repeating-linear-gradient(180deg, rgba(255,255,255,.16) 0 5px, transparent 5px 11px); }
-.doc-tile.peach { background: linear-gradient(160deg, #fff6f1, #ffe9df); }
-.tpl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 860px; margin: 34px auto 0; }
-.tpl-chips span { padding: 7px 13px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 13.5px; font-weight: 600; color: var(--text); }
-.tpl-chips span sup { margin-left: 3px; font-size: 10px; color: var(--muted); }
-
 /* ───────── apps (Word / Excel) ───────── */
 .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 50px; }
 .app { position: relative; display: flex; flex-direction: column; padding: 26px; border-radius: 24px; background: #fff; box-shadow: var(--card); transition: transform .35s var(--ease), box-shadow .35s; }
@@ -769,11 +747,6 @@ kbd { padding: 1px 7px; border-radius: 6px; background: #f2f4f6; box-shadow: ins
   .how-head { flex-direction: column; align-items: flex-start; }
   .hcard { width: 290px; }
   .timeline button { min-width: 42px; padding: 0 10px; }
-  .wall-row { gap: 12px; }
-  .doc-tile { width: 140px; height: 190px; padding: 14px 12px; }
-  .doc-tile h4 { margin-top: 14px; font-size: 12px; }
-  .doc-tile.dark h4 { font-size: 14px; }
-  .doc-tile .tx { height: 60px; }
   .panel, .app, .doc article { padding: 22px; }
   .ws { padding: 8px; margin: 0 -8px; }
   .ws-win { height: 340px; }
