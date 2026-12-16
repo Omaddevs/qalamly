@@ -15,6 +15,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/hero.css">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Asosiy qismga ötiş</a>
@@ -97,24 +98,21 @@
 
 <main id="main">
 <div class="canvas">
-  <section class="hero">
-    <!-- Floating decorations around the headline. -->
-    <div class="objs" aria-hidden="true">
-      <span class="obj cube"></span>
-      <span class="obj tile">Ö</span>
-      <img class="obj wicon" src="assets/apps/word.png" alt="">
-      <span class="obj bub"><svg><use href="#i-chat"/></svg></span>
-      <svg class="spark s1"><use href="#i-spark"/></svg>
-      <svg class="spark s2"><use href="#i-spark"/></svg>
-      <svg class="spark s3"><use href="#i-spark"/></svg>
-      <svg class="spark s4"><use href="#i-spark"/></svg>
-    </div>
+  <section class="hero hx" id="hx" data-app="word">
+    <!-- Background: a soft grid and colour blobs that take the colour of the app on show. -->
+    <div class="hx-bg" aria-hidden="true"><div class="hx-grid"></div><span class="hx-blob b1"></span><span class="hx-blob b2"></span><span class="hx-blob b3"></span></div>
 
-    <h1 class="h1 reveal">
-      <span class="line" data-i18n="hero.l1">Hujjatlaringiz uçun</span>
-      <span class="line"><span data-i18n="hero.l2">aqlli</span> <span class="scrib"><span data-i18n="hero.l2w">yordamçi</span><svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="M6 22C70 10 150 7 294 15"/><path d="M40 29C110 19 190 17 262 24"/></svg><span class="sticker" data-i18n="hero.sticker">Bepul · Word içida</span></span></span>
+    <a class="hx-eyebrow reveal" href="#ilovalar">
+      <span class="hx-stack" aria-hidden="true"><img src="assets/apps/word.png" alt=""><img src="assets/apps/excel.png" alt=""><img src="assets/apps/powerpoint.png" alt=""></span>
+      <span data-i18n="hx.eyebrow">Word, Excel va PowerPoint uçun AI plagin</span>
+      <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+    </a>
+
+    <h1 class="h1 hx-h1 reveal">
+      <span class="line" data-i18n="hx.l1">Aqlli AI yordamçi</span>
+      <span class="line hx-l2"><span data-i18n="hx.pre"></span><span class="hx-rot" aria-hidden="true"><span class="hx-word" data-app="word"><img src="assets/apps/word.png" alt=""><b>Word</b></span><span class="hx-word" data-app="excel"><img src="assets/apps/excel.png" alt=""><b>Excel</b></span><span class="hx-word" data-app="ppt"><img src="assets/apps/powerpoint.png" alt=""><b>PowerPoint</b></span><svg class="hx-scrib" viewBox="0 0 300 34" preserveAspectRatio="none"><path d="M6 22C70 10 150 7 294 15"/></svg></span><span class="sr">Word, Excel, PowerPoint</span><span data-i18n="hx.post"> içida</span></span>
     </h1>
-    <p class="sub reveal" data-i18n="hero.sub4">Tarjima, Kirill ↔ Lotin, AI yozuvçi va 19 ta şablon — Microsoft Word içidagi bitta panelda.</p>
+    <p class="sub reveal" data-i18n="hx.sub">Tarjima, Kirill ↔ Lotin, imlo, formulalar va taqdimotlar — Office ilovalaringiz içidagi bitta panelda. Hujjatdan çiqmasdan.</p>
 
     <div class="play-wrap reveal">
       <a class="play" data-get data-os-link="" id="hero-play" href="#ornatis"><span class="spk" aria-hidden="true">✦</span><span data-i18n="hero.cta">Word'ga bepul qöşiş</span></a>
@@ -122,6 +120,104 @@
       <span class="zip" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>
     <p class="play-note reveal" data-i18n="hero.note2">Windows, macOS va brauzer · örnatiş 1 daqiqa</p>
+
+    <!-- The showcase: one window that turns into Word, Excel and PowerPoint, each with qalamly at work. -->
+    <div class="hx-show reveal" id="hx-show">
+      <div class="hx-tilt" id="hx-tilt">
+        <div class="hx-win">
+          <div class="hx-top">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="hx-title"><span data-app="word" data-i18n="hx.w.t">Maqola.docx — Word</span><span data-app="excel" data-i18n="hx.x.t">Savdo hisoboti.xlsx — Excel</span><span data-app="ppt" data-i18n="hx.p.t">Taqdimot.pptx — PowerPoint</span></span>
+            <span class="hx-qa"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span>
+          </div>
+          <div class="hx-body">
+            <div class="hx-scenes" aria-hidden="true">
+              <!-- Word: a Cyrillic page turns into Latin. -->
+              <div class="hx-scene" data-app="word">
+                <div class="hx-page">
+                  <h4 id="hx-cyr-h">КИРИШ</h4>
+                  <p><mark id="hx-cyr">Бугунги кунда рақамли технологиялар таълим тизимининг ажралмас қисмига айланди. Ўқитувчилар дарсларни янги усулларда ташкил қилмоқда.</mark></p>
+                  <span class="ln" style="--w:94%"></span><span class="ln" style="--w:88%"></span><span class="ln" style="--w:97%"></span><span class="ln" style="--w:62%"></span>
+                  <span class="hx-done"><svg><use href="#i-check"/></svg><span data-i18n="hx.w.done">Lotinga öğirildi</span></span>
+                </div>
+              </div>
+              <!-- Excel: a formula is written, the total counted, a chart grows. -->
+              <div class="hx-scene" data-app="excel">
+                <div class="hx-sheet">
+                  <div class="hx-fx"><b>E2</b><i>fx</i><span id="hx-fx"></span><em class="hx-caret"></em></div>
+                  <div class="hx-grid-t">
+                    <span class="hd"></span><span class="hd">A</span><span class="hd">B</span><span class="hd">C</span><span class="hd">D</span><span class="hd">E</span>
+                    <span class="rn">1</span><span class="c th" data-i18n="mock.x.region">Hudud</span><span class="c th" data-i18n="mock.x.month">Oy</span><span class="c th" data-i18n="mock.x.sales">Savdo, mln</span><span class="c"></span><span class="c th" data-i18n="mock.x.total">Jami (Toshkent)</span>
+                    <span class="rn">2</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m1">Yanvar</span><span class="c n">184,2</span><span class="c"></span><span class="c n res" id="hx-res">0,0</span>
+                    <span class="rn">3</span><span class="c">Samarqand</span><span class="c" data-i18n="mock.x.m1">Yanvar</span><span class="c n">96,5</span><span class="c"></span><span class="c"></span>
+                    <span class="rn">4</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m2">Fevral</span><span class="c n">201,7</span><span class="c"></span><span class="c"></span>
+                    <span class="rn">5</span><span class="c">Buxoro</span><span class="c" data-i18n="mock.x.m2">Fevral</span><span class="c n">79,4</span><span class="c"></span><span class="c"></span>
+                    <span class="rn">6</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m3">Mart</span><span class="c n">188,0</span><span class="c"></span><span class="c"></span>
+                    <span class="rn">7</span><span class="c">Samarqand</span><span class="c" data-i18n="mock.x.m3">Mart</span><span class="c n">110,8</span><span class="c"></span><span class="c"></span>
+                  </div>
+                  <div class="hx-chart"><i style="--h:62%"></i><i style="--h:34%"></i><i style="--h:70%"></i><i style="--h:28%"></i><i style="--h:64%"></i><i style="--h:40%"></i></div>
+                </div>
+              </div>
+              <!-- PowerPoint: slides appear and the first one is designed. -->
+              <div class="hx-scene" data-app="ppt">
+                <div class="hx-deck">
+                  <div class="hx-thumbs"><i></i><i></i><i></i><i></i><i></i></div>
+                  <div class="hx-slide">
+                    <span class="k" data-i18n="mock.p.k">01 / 08</span>
+                    <h4 data-i18n="mock.p.title">Sunʼiy intellekt taʼlimda</h4>
+                    <p data-i18n="mock.p.sub">Imkoniyatlar, xavflar va amaliy tavsiyalar</p>
+                    <span class="art" aria-hidden="true"><i></i><i></i><i></i></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="hx-pane" aria-hidden="true">
+              <div class="hx-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="pane-status"><i></i><span data-i18n="mock.connected">Ulangan</span></span></div>
+              <div class="hx-chat" data-app="word">
+                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span></div>
+                <div class="hx-me" data-i18n="hx.w.ask">Matnni lotinga öğir va imloni tuzat</div>
+                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="hx.w.ans">Tayyor — matn lotinga öğirildi. Formatlaş saqlandi, Ctrl+Z bilan qaytariladi.</span></div>
+              </div>
+              <div class="hx-chat" data-app="excel">
+                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.formula">Formula</span><span data-i18n="mock.n.analyze">Tahlil</span></div>
+                <div class="hx-me" data-i18n="mock.xAsk">Toshkentdagi jami savdoni hisobla</div>
+                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="mock.xAnswer">E2 katakka formula qöydim: <b>=SUMIF(A2:A9;"Toshkent";C2:C9)</b>. Natija — 573,9 mln. Bu Toshkentning uç oylik savdosi.</span></div>
+              </div>
+              <div class="hx-chat" data-app="ppt">
+                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.deck">Taqdimot</span><span data-i18n="mock.n.tr">Tarjima</span></div>
+                <div class="hx-me" data-i18n="mock.pAsk">„Sunʼiy intellekt taʼlimda" mavzusida 8 slaydli taqdimot yarat</div>
+                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="mock.pAnswer">Reja tayyor: <b>8 slayd</b> — kiriş, beş asosiy bölim, xulosa va savollar uçun slayd. Har biriga qisqa matn va spiker izohi yozdim.</span></div>
+              </div>
+              <div class="hx-input"><span data-i18n="mock.placeholder">Savolingizni yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
+            </aside>
+          </div>
+          <span class="hx-sheen" aria-hidden="true"></span>
+        </div>
+
+        <!-- What qalamly does in each app: chips that fly in around the window. -->
+        <div class="hx-chips" aria-hidden="true">
+          <span class="hx-chip s1" data-app="word"><span class="ic"><svg><use href="#i-translate"/></svg></span><span data-i18n="fl.2">7 tilga tarjima</span></span>
+          <span class="hx-chip s2" data-app="word"><span class="ic dark"><svg><use href="#i-swap"/></svg></span><span data-i18n="fl.3">Kirill ↔ Lotin</span></span>
+          <span class="hx-chip s3" data-app="word"><span class="ic"><svg><use href="#i-check"/></svg></span><span data-i18n="hx.c.spell">Imlo tekşiruvi</span></span>
+          <span class="hx-chip s4" data-app="word"><span class="ic dark"><svg><use href="#i-file"/></svg></span><span data-i18n="hx.c.tpl">19 ta hujjat şabloni</span></span>
+          <span class="hx-chip s1" data-app="excel"><span class="ic"><svg><use href="#i-pen"/></svg></span><span data-i18n="hx.c.formula">Formulani özi yozadi</span></span>
+          <span class="hx-chip s2" data-app="excel"><span class="ic dark"><svg><use href="#i-search"/></svg></span><span data-i18n="hx.c.analyze">Jadval tahlili</span></span>
+          <span class="hx-chip s3" data-app="excel"><span class="ic"><svg><use href="#i-format"/></svg></span><span data-i18n="hx.c.chart">Diagramma yasaydi</span></span>
+          <span class="hx-chip s4" data-app="excel"><span class="ic dark"><svg><use href="#i-spark"/></svg></span><span data-i18n="hx.c.clean">Maʼlumotni tozalaydi</span></span>
+          <span class="hx-chip s1" data-app="ppt"><span class="ic"><svg><use href="#i-spark"/></svg></span><span data-i18n="hx.c.deck">Slaydlarni yaratadi</span></span>
+          <span class="hx-chip s2" data-app="ppt"><span class="ic dark"><svg><use href="#i-chat"/></svg></span><span data-i18n="hx.c.notes">Spiker izohlari</span></span>
+          <span class="hx-chip s3" data-app="ppt"><span class="ic"><svg><use href="#i-eye"/></svg></span><span data-i18n="hx.c.design">Çiroyli dizayn</span></span>
+          <span class="hx-chip s4" data-app="ppt"><span class="ic dark"><svg><use href="#i-translate"/></svg></span><span data-i18n="hx.c.tr">Slaydlarni tarjima</span></span>
+        </div>
+      </div>
+
+      <div class="hx-dock" role="tablist" aria-label="Word / Excel / PowerPoint">
+        <button type="button" role="tab" data-app="word" aria-selected="true"><img src="assets/apps/word.png" alt="">Word<i class="bar"></i></button>
+        <button type="button" role="tab" data-app="excel" aria-selected="false"><img src="assets/apps/excel.png" alt="">Excel <span class="tag" data-i18n="soon">Tez orada</span><i class="bar"></i></button>
+        <button type="button" role="tab" data-app="ppt" aria-selected="false"><img src="assets/apps/powerpoint.png" alt="">PowerPoint <span class="tag" data-i18n="soon">Tez orada</span><i class="bar"></i></button>
+      </div>
+    </div>
 
     <div class="bento">
       <!-- 1. A real Kirill ↔ Lotin converter (the add-in's own rules). -->
@@ -169,124 +265,6 @@
     </div>
   </section>
 
-    <!-- The device: Word (or a preview of Excel / PowerPoint) with the add-in's pane, chips around it. -->
-    <div class="stage reveal">
-      <div class="device">
-        <span class="floating f1"><span class="ic"><svg><use href="#i-format"/></svg></span><span data-i18n="fl.1">Formatlaş saqlanadi</span></span>
-        <span class="floating f2"><span class="ic dark"><svg><use href="#i-translate"/></svg></span><span data-i18n="fl.2">7 tilga tarjima</span></span>
-        <span class="floating f3"><span class="ic violet"><svg><use href="#i-swap"/></svg></span><span data-i18n="fl.3">Kirill ↔ Lotin</span></span>
-        <span class="floating f4"><span class="ic dark"><svg><use href="#i-undo"/></svg></span><span data-i18n="fl.4">Ctrl+Z bilan qaytariladi</span></span>
-        <div class="lid">
-          <div class="cam"></div>
-          <div class="window word-ui" id="mock-word" role="tabpanel" aria-labelledby="tab-word">
-            <div class="win-top"><span class="dots"><i></i><i></i><i></i></span><span class="win-title" data-i18n="mock.docName">Kurs işi.docx — Word</span><span style="width:45px"></span></div>
-            <div class="ribbon">
-              <span data-i18n="mock.r.file">Fayl</span><span class="on" data-i18n="mock.r.home">Boş sahifa</span><span data-i18n="mock.r.insert">Qöşiş</span><span data-i18n="mock.r.layout">Maket</span><span data-i18n="mock.r.review">Taqriz</span>
-              <span class="qa"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span>
-            </div>
-            <div class="win-body">
-              <div class="doc-side">
-                <div class="page">
-                  <h4 data-i18n="mock.docTitle">KIRIŞ</h4>
-                  <p data-i18n="mock.docP1">Bugungi kunda raqamli texnologiyalar taʼlim tizimining ajralmas qismiga aylandi. Talabalar maʼlumotni tezroq topadi, öqituvçilar esa darslarni yangi usullarda taşkil qiladi.</p>
-                  <p><span class="sel" id="mock-sel" data-i18n="mock.before">Bu işda sunʼiy intellekt taʼlimda qanday foydali ekanligi körib çiqiladi.</span> <span data-i18n="mock.docP2">Tadqiqotning maqsadi — amaliy tavsiyalar işlab çiqiş.</span></p>
-                  <span class="ln" style="width:92%"></span><span class="ln" style="width:84%"></span><span class="ln" style="width:60%"></span>
-                </div>
-              </div>
-              <div class="pane">
-                <div class="pane-head"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="pane-status"><i></i><span data-i18n="mock.connected">Ulangan</span></span></div>
-                <div class="pane-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span><span data-i18n="mock.n.tpl">Şablonlar</span></div>
-                <div class="pane-body">
-                  <div class="bubble me" data-i18n="mock.ask">Belgilangan gapni akademik uslubda qayta yoz</div>
-                  <div class="bubble ai"><span id="mock-answer"></span><span class="caret" id="mock-caret"></span>
-                    <div class="bubble-actions" id="mock-actions" hidden><span class="go" data-i18n="mock.replace">Almaştiriş</span><span data-i18n="mock.insert">Qöşiş</span><span data-i18n="mock.copy">Nusxalaş</span></div>
-                  </div>
-                </div>
-                <div class="pane-input"><span data-i18n="mock.placeholder">Savolingizni yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="window excel-ui" id="mock-excel" role="tabpanel" aria-labelledby="tab-excel" hidden>
-            <div class="win-top"><span class="dots"><i></i><i></i><i></i></span><span class="win-title" data-i18n="mock.xName">Savdo hisoboti.xlsx — Excel</span><span class="soon-badge" data-i18n="mock.preview">Tez orada · namuna</span></div>
-            <div class="ribbon">
-              <span data-i18n="mock.r.file">Fayl</span><span class="on" data-i18n="mock.r.home">Boş sahifa</span><span data-i18n="mock.r.insert">Qöşiş</span><span data-i18n="mock.r.formulas">Formulalar</span><span data-i18n="mock.r.data">Maʼlumotlar</span>
-              <span class="qa"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span>
-            </div>
-            <div class="win-body">
-              <div class="sheet">
-                <div class="fx"><b>E2</b><span>=SUMIF(A2:A9;"Toshkent";C2:C9)</span></div>
-                <table>
-                  <thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead>
-                  <tbody>
-                    <tr class="h"><th>1</th><td data-i18n="mock.x.region">Hudud</td><td data-i18n="mock.x.month">Oy</td><td data-i18n="mock.x.sales">Savdo, mln</td><td></td><td data-i18n="mock.x.total">Jami (Toshkent)</td></tr>
-                    <tr><th>2</th><td>Toshkent</td><td data-i18n="mock.x.m1">Yanvar</td><td class="n">184,2</td><td></td><td class="n hl">573,9</td></tr>
-                    <tr><th>3</th><td>Samarqand</td><td data-i18n="mock.x.m1">Yanvar</td><td class="n">96,5</td><td></td><td></td></tr>
-                    <tr><th>4</th><td>Buxoro</td><td data-i18n="mock.x.m1">Yanvar</td><td class="n">71,0</td><td></td><td></td></tr>
-                    <tr><th>5</th><td>Toshkent</td><td data-i18n="mock.x.m2">Fevral</td><td class="n">201,7</td><td></td><td></td></tr>
-                    <tr><th>6</th><td>Samarqand</td><td data-i18n="mock.x.m2">Fevral</td><td class="n">102,3</td><td></td><td></td></tr>
-                    <tr><th>7</th><td>Toshkent</td><td data-i18n="mock.x.m3">Mart</td><td class="n">188,0</td><td></td><td></td></tr>
-                    <tr><th>8</th><td>Buxoro</td><td data-i18n="mock.x.m3">Mart</td><td class="n">79,4</td><td></td><td></td></tr>
-                    <tr><th>9</th><td>Samarqand</td><td data-i18n="mock.x.m3">Mart</td><td class="n">110,8</td><td></td><td></td></tr>
-                    <tr><th>10</th><td></td><td></td><td></td><td></td><td></td></tr>
-                    <tr><th>11</th><td></td><td></td><td></td><td></td><td></td></tr>
-                    <tr><th>12</th><td></td><td></td><td></td><td></td><td></td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="pane">
-                <div class="pane-head"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="pane-status"><i></i><span data-i18n="mock.connected">Ulangan</span></span></div>
-                <div class="pane-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.formula">Formula</span><span data-i18n="mock.n.analyze">Tahlil</span><span>Kirill ↔ Lotin</span></div>
-                <div class="pane-body">
-                  <div class="bubble me" data-i18n="mock.xAsk">Toshkentdagi jami savdoni hisobla</div>
-                  <div class="bubble ai"><span data-i18n="mock.xAnswer">E2 katakka formula qöydim: <b>=SUMIF(A2:A9;"Toshkent";C2:C9)</b>. Natija — 573,9 mln. Bu Toshkentning uç oylik savdosi.</span>
-                    <div class="bubble-actions"><span class="go" data-i18n="mock.apply">Qöllaş</span><span data-i18n="mock.explain">Tuşuntir</span></div>
-                  </div>
-                </div>
-                <div class="pane-input"><span data-i18n="mock.placeholder">Savolingizni yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
-              </div>
-            </div>
-          </div>
-          <div class="window ppt-ui" id="mock-ppt" role="tabpanel" aria-labelledby="tab-ppt" hidden>
-            <div class="win-top"><span class="dots"><i></i><i></i><i></i></span><span class="win-title" data-i18n="mock.pName">Taqdimot.pptx — PowerPoint</span><span class="soon-badge" data-i18n="mock.preview">Tez orada · namuna</span></div>
-            <div class="ribbon">
-              <span data-i18n="mock.r.file">Fayl</span><span class="on" data-i18n="mock.r.home">Boş sahifa</span><span data-i18n="mock.r.insert">Qöşiş</span><span data-i18n="mock.r.design">Dizayn</span><span data-i18n="mock.r.slides">Slaydlar</span>
-              <span class="qa"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span>
-            </div>
-            <div class="win-body">
-              <div class="deck">
-                <div class="thumbs"><i class="on"><b></b></i><i></i><i></i><i></i><i></i></div>
-                <div class="slide">
-                  <span class="slide-k" data-i18n="mock.p.k">01 / 08</span>
-                  <h4 data-i18n="mock.p.title">Sunʼiy intellekt taʼlimda</h4>
-                  <p data-i18n="mock.p.sub">Imkoniyatlar, xavflar va amaliy tavsiyalar</p>
-                  <div class="slide-art" aria-hidden="true"><i></i><i></i><i></i></div>
-                </div>
-              </div>
-              <div class="pane">
-                <div class="pane-head"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="pane-status"><i></i><span data-i18n="mock.connected">Ulangan</span></span></div>
-                <div class="pane-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.deck">Taqdimot</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span></div>
-                <div class="pane-body">
-                  <div class="bubble me" data-i18n="mock.pAsk">„Sunʼiy intellekt taʼlimda" mavzusida 8 slaydli taqdimot yarat</div>
-                  <div class="bubble ai"><span data-i18n="mock.pAnswer">Reja tayyor: <b>8 slayd</b> — kiriş, beş asosiy bölim, xulosa va savollar uçun slayd. Har biriga qisqa matn va spiker izohi yozdim.</span>
-                    <div class="bubble-actions"><span class="go" data-i18n="mock.p.make">Yaratiş</span><span data-i18n="mock.p.edit">Rejani özgartiriş</span></div>
-                  </div>
-                </div>
-                <div class="pane-input"><span data-i18n="mock.placeholder">Savolingizni yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="base"></div>
-      </div>
-      <div class="switch">
-        <div class="seg" role="tablist" aria-label="Word / Excel / PowerPoint">
-          <button type="button" role="tab" id="tab-word" aria-controls="mock-word" aria-selected="true"><img class="app-ic" src="assets/apps/word.png" alt="">Word</button>
-          <button type="button" role="tab" id="tab-excel" aria-controls="mock-excel" aria-selected="false"><img class="app-ic" src="assets/apps/excel.png" alt="">Excel <span class="tag" data-i18n="soon">Tez orada</span></button>
-          <button type="button" role="tab" id="tab-ppt" aria-controls="mock-ppt" aria-selected="false"><img class="app-ic" src="assets/apps/powerpoint.png" alt="">PowerPoint <span class="tag" data-i18n="soon">Tez orada</span></button>
-        </div>
-      </div>
-    </div>
 </div>
 
 <!-- In numbers -->
@@ -587,5 +565,6 @@
 </footer>
 
 <script src="assets/site.js" defer></script>
+<script src="assets/hero.js" defer></script>
 </body>
 </html>

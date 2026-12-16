@@ -25,6 +25,14 @@ const META = {
 const T = {
   ru: {
     "skip": "Перейти к содержимому",
+    "hx.eyebrow": "AI-плагин для Word, Excel и PowerPoint", "hx.l1": "Умный AI-помощник", "hx.pre": "прямо в ", "hx.post": "",
+    "hx.sub": "Перевод, кириллица ↔ латиница, орфография, формулы и презентации — в одной панели внутри ваших Office-приложений. Не выходя из документа.",
+    "hx.w.t": "Статья.docx — Word", "hx.x.t": "Отчёт о продажах.xlsx — Excel", "hx.p.t": "Презентация.pptx — PowerPoint",
+    "hx.w.done": "Переведено на латиницу", "hx.w.ask": "Переведи текст на латиницу и исправь орфографию",
+    "hx.w.ans": "Готово — текст на латинице. Форматирование сохранено, отменяется через Ctrl+Z.",
+    "hx.c.spell": "Проверка орфографии", "hx.c.tpl": "19 шаблонов документов", "hx.c.formula": "Сам пишет формулы", "hx.c.analyze": "Анализ таблиц",
+    "hx.c.chart": "Строит диаграммы", "hx.c.clean": "Чистит данные", "hx.c.deck": "Создаёт слайды", "hx.c.notes": "Заметки докладчика",
+    "hx.c.design": "Красивый дизайн", "hx.c.tr": "Перевод слайдов",
     "hero.l1": "Умный помощник", "hero.l2": "для ваших", "hero.l2w": "документов", "hero.sticker": "Бесплатно · внутри Word",
     "hero.sub4": "Перевод, кириллица ↔ латиница, AI-редактор и 19 шаблонов — в одной панели внутри Microsoft Word.",
     "hero.cta": "Добавить в Word бесплатно", "hero.note2": "Windows, macOS и браузер · установка за 1 минуту",
@@ -154,6 +162,14 @@ const T = {
   },
   en: {
     "skip": "Skip to content",
+    "hx.eyebrow": "AI add-in for Word, Excel and PowerPoint", "hx.l1": "Your smart AI assistant", "hx.pre": "right inside ", "hx.post": "",
+    "hx.sub": "Translation, Cyrillic ↔ Latin, spelling, formulas and slides — in one pane inside your Office apps. Without leaving the document.",
+    "hx.w.t": "Article.docx — Word", "hx.x.t": "Sales report.xlsx — Excel", "hx.p.t": "Presentation.pptx — PowerPoint",
+    "hx.w.done": "Converted to Latin", "hx.w.ask": "Convert the text to Latin and fix the spelling",
+    "hx.w.ans": "Done — the text is in Latin script now. Formatting kept, Ctrl+Z undoes it.",
+    "hx.c.spell": "Spell check", "hx.c.tpl": "19 document templates", "hx.c.formula": "Writes formulas for you", "hx.c.analyze": "Table analysis",
+    "hx.c.chart": "Builds charts", "hx.c.clean": "Cleans up data", "hx.c.deck": "Creates slides", "hx.c.notes": "Speaker notes",
+    "hx.c.design": "Beautiful design", "hx.c.tr": "Translates slides",
     "hero.l1": "A smart assistant", "hero.l2": "for your", "hero.l2w": "documents", "hero.sticker": "Free · inside Word",
     "hero.sub4": "Translation, Cyrillic ↔ Latin, an AI writer and 19 templates — in one pane inside Microsoft Word.",
     "hero.cta": "Add to Word for free", "hero.note2": "Windows, macOS and the web · 1-minute install",
@@ -323,6 +339,7 @@ function applyLang(next) {
   syncFeature();
   runTry(false);
   restartMock();
+  window.qalamHero?.refresh();
 }
 
 // The globe menu: opens on click, closes on a choice, Escape or a click outside.
