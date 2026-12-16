@@ -197,6 +197,26 @@ const MESSAGES = {
     en: "This payment has already been reviewed.",
     ru: "Этот платёж уже рассмотрен.",
   },
+  DONATE_OFF: {
+    uz: "Donat vaqtincha yopiq.",
+    en: "Donations are paused for now.",
+    ru: "Пожертвования временно закрыты.",
+  },
+  DONATE_RANGE: {
+    uz: "Summa {min} dan {max} soʻmgacha boʻlishi kerak.",
+    en: "The amount must be between {min} and {max} UZS.",
+    ru: "Сумма должна быть от {min} до {max} сум.",
+  },
+  DONATE_PENDING: {
+    uz: "Sizda {max} ta tekshirilayotgan donat bor. Ular koʻrib chiqilishini kuting.",
+    en: "You already have {max} gifts being checked. Please wait for them.",
+    ru: "У вас уже {max} пожертвования на проверке. Дождитесь их рассмотрения.",
+  },
+  DONATION_REJECTED: {
+    uz: "Rad etilgan donatga tashakkurnoma yozib boʻlmaydi.",
+    en: "A rejected gift cannot get a thank-you note.",
+    ru: "Нельзя отправить благодарность за отклонённое пожертвование.",
+  },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type ErrorCode = keyof typeof MESSAGES;

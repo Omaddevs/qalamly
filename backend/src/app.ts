@@ -10,6 +10,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastif
 import { adminRoutes } from "./admin/routes.js";
 import { aiRoutes } from "./ai/routes.js";
 import { billingRoutes } from "./billing/payments.js";
+import { donationRoutes } from "./billing/donations.js";
 import { googleRoutes } from "./auth/google.js";
 import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
@@ -98,6 +99,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   await historyRoutes(app, s);
   await aiRoutes(app, s);
   await billingRoutes(app, s);
+  await donationRoutes(app, s);
   await adminRoutes(app, s);
 
   return { app, telegram };

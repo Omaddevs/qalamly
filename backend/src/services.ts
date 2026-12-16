@@ -6,6 +6,7 @@ import type { Db } from "./db.js";
 import { Sessions } from "./auth/sessions.js";
 import { Users } from "./auth/users.js";
 import type { Ai } from "./ai/service.js";
+import { Donations } from "./billing/donations.js";
 import { Payments } from "./billing/payments.js";
 import { Subscriptions } from "./billing/subscriptions.js";
 import { Quota } from "./me/quota.js";
@@ -20,6 +21,7 @@ export interface Services {
   quota: Quota;
   subs: Subscriptions;
   payments: Payments;
+  donations: Donations;
   settings: AppSettings;
   /** Null when ANTHROPIC_API_KEY is not set: AI routes answer AI_NOT_CONFIGURED. */
   ai: Ai | null;
@@ -40,6 +42,7 @@ export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" |
     quota: new Quota(db, settings, subs),
     subs,
     payments: new Payments({ db, config, telegram: deps.telegram }, subs),
+    donations: new Donations({ db, config, telegram: deps.telegram, settings }),
     settings,
     ai: deps.ai,
     telegram: deps.telegram,

@@ -9,7 +9,7 @@ import { qalamTheme } from "../styles/theme";
 import type { View } from "../types/navigation";
 
 // Smoke test: every view renders without throwing, in every locale (server-side render, no Word needed).
-const VIEWS: View[] = ["chat", "translate", "translit", "templates", "writer", "format", "history", "settings", "account"];
+const VIEWS: View[] = ["chat", "translate", "translit", "templates", "writer", "format", "history", "settings", "account", "donate"];
 const LOCALES: Locale[] = ["uz", "en", "ru"];
 
 function render(view: View, locale: Locale) {
@@ -39,6 +39,12 @@ describe("App views", () => {
     expect(html).toContain("AI yordamçi");
     expect(html).toContain("Server ulanmagan.");
     expect(html).toContain("Qayta ulaniş");
+  });
+
+  it("opens the donation page from the header heart", () => {
+    const html = render("donate", "uz");
+    expect(html).toContain("Qalamning yuragi");
+    expect(html).toContain("dn-heart-btn on");
   });
 
   it("lists templates", () => {

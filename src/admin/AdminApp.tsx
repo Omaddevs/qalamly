@@ -1,12 +1,13 @@
 // qalamly admin panel: a password gate, then a shell with a sidebar. Pages are picked by the
-// hash: #users, #users/<id>, #payments, #audit, #settings (the dashboard has no hash).
+// hash: #users, #users/<id>, #payments, #donations, #audit, #settings (the dashboard has no hash).
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChartLineUp, ClockCounterClockwise, CreditCard, GearSix, List, LockKey, Moon, SignOut, Sun, Users as UsersIcon, X } from "@phosphor-icons/react";
+import { ChartLineUp, ClockCounterClockwise, CreditCard, GearSix, Heart, List, LockKey, Moon, SignOut, Sun, Users as UsersIcon, X } from "@phosphor-icons/react";
 import { QalamNib } from "../components/Logo";
 import { admin, AdminError, onSignedOut } from "./api";
 import { Audit } from "./Audit";
 import { Dashboard } from "./Dashboard";
+import { DonationsPage } from "./Donations";
 import { PaymentsPage } from "./Payments";
 import { SettingsPage } from "./Settings";
 import { ToastProvider } from "./ui";
@@ -17,6 +18,7 @@ const NAV = [
   { id: "stats", label: "Statistika", icon: ChartLineUp },
   { id: "users", label: "Foydalanuvchilar", icon: UsersIcon },
   { id: "payments", label: "Toʻlovlar", icon: CreditCard },
+  { id: "donations", label: "Donatlar", icon: Heart },
   { id: "audit", label: "Jurnal", icon: ClockCounterClockwise },
   { id: "settings", label: "Sozlamalar", icon: GearSix },
 ] as const;
@@ -168,6 +170,7 @@ function Shell({ theme, toggleTheme, onOut }: { theme: string; toggleTheme: () =
         {route.page === "stats" && <Dashboard />}
         {route.page === "users" && (route.userId ? <UserPage key={route.userId} id={route.userId} /> : <UsersPage />)}
         {route.page === "payments" && <PaymentsPage />}
+        {route.page === "donations" && <DonationsPage />}
         {route.page === "audit" && <Audit />}
         {route.page === "settings" && <SettingsPage onOut={onOut} />}
       </main>

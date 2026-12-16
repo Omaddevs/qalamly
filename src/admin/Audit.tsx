@@ -9,6 +9,7 @@ const KINDS = [
   { value: "", label: "Hammasi" },
   { value: "user.plan", label: "Obunalar" },
   { value: "payment.", label: "Toʻlovlar" },
+  { value: "donation.", label: "Donatlar" },
   { value: "user.block", label: "Bloklash" },
   { value: "user.", label: "Hisoblar" },
   { value: "settings.", label: "Sozlamalar" },

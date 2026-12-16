@@ -15,7 +15,7 @@ export const EXCEL_VIEWS: readonly FeatureView[] = ["chat", "formulas", "transla
 export const viewsFor = (app: string | null | undefined): readonly FeatureView[] => (app === "excel" ? EXCEL_VIEWS : FEATURE_VIEWS);
 
 /** All views, including the ones opened from the header. */
-export type View = FeatureView | "settings" | "account";
+export type View = FeatureView | "settings" | "account" | "donate";
 
 export function viewLabelKey(view: View): MessageKey {
   return `nav.${view}` as MessageKey;

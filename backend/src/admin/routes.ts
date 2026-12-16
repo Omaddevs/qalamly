@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
+import { donationAdminRoutes } from "../billing/donations.js";
 import { paymentOut, type PaymentRow } from "../billing/payments.js";
 import { PERIOD_DAYS, PRODUCTS, TIERS } from "../billing/products.js";
 import { PAY_METHODS, digits } from "../settings.js";
@@ -456,6 +457,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         audit(req, "payment.reject", p.user_id, { payment: p.id, product: p.product, reason });
         return { payment: paymentOut(p) };
       });
+
+      /* ───────── donations ───────── */
+
+      await donationAdminRoutes(a, s, audit);
 
       /* ───────── log ───────── */
 

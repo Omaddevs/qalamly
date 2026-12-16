@@ -18,6 +18,7 @@ import { ReviewView } from "../modules/compare/ReviewView";
 import { FormattingView } from "../modules/formatting/FormattingView";
 import { SettingsView } from "../modules/settings/SettingsView";
 import { AccountView } from "../modules/account/AccountView";
+import { DonateView } from "../modules/donate/DonateView";
 import type { HostInfo } from "../services/office/officeHost";
 import { AutoConvertProvider } from "../hooks/useAutoConvert";
 import { useAuth } from "../hooks/useAuth";
@@ -41,6 +42,7 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
     case "format": return inExcel ? <ExcelFormatView /> : <FormattingView inWord={inWord} />;
     case "settings": return <SettingsView host={host} />;
     case "account": return <AccountView />;
+    case "donate": return <DonateView onOpenAccount={openAccount} />;
   }
 }
 

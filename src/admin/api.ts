@@ -295,6 +295,44 @@ export interface Settings {
   adminPasswordChangedAt: string | null;
 }
 
+export type DonationStatus = "pending" | "approved" | "rejected";
+export interface ListedDonation {
+  id: string;
+  amount: number;
+  method: PayMethod;
+  name: string | null;
+  message: string | null;
+  public: boolean;
+  status: DonationStatus;
+  reason: string | null;
+  reply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  card: { number: string; holder: string };
+  receiptMime: string;
+  receiptSize: number;
+  user: { id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null; telegram: boolean } | null;
+}
+export interface PeriodSum {
+  n: number;
+  som: number;
+}
+export interface DonationSettings {
+  enabled: boolean;
+  goal: number;
+}
+export interface DonationList {
+  total: number;
+  page: number;
+  limit: number;
+  counts: Record<DonationStatus, number>;
+  amounts: Record<DonationStatus, number>;
+  periods: Record<"day" | "prevDay" | "week" | "prevWeek" | "month" | "prevMonth", PeriodSum> & { days: { day: string; som: number; n: number }[] };
+  settings: DonationSettings;
+  items: ListedDonation[];
+}
+
 /* ───────── calls ───────── */
 
 type One = Promise<{ user: AdminUser }>;
@@ -338,4 +376,12 @@ export const admin = {
   receipt: async (id: string) => (await call("GET", `/payments/${enc(id)}/receipt`)).blob(),
   approvePayment: (id: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/approve`),
   rejectPayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/reject`, { reason }),
+
+  donations: (q: { status: DonationStatus | "all"; page: number }) => request<DonationList>("GET", `/donations?${qs({ ...q })}`),
+  donationReceipt: async (id: string) => (await call("GET", `/donations/${enc(id)}/receipt`)).blob(),
+  approveDonation: (id: string, amount?: number) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/approve`, amount ? { amount } : {}),
+  rejectDonation: (id: string, reason: string) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/reject`, { reason }),
+  setDonationPublic: (id: string, isPublic: boolean) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/public`, { public: isPublic }),
+  replyDonation: (id: string, text: string) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/reply`, { text }),
+  saveDonationSettings: (patch: Partial<DonationSettings>) => request<{ settings: DonationSettings }>("PUT", "/donation-settings", patch),
 };

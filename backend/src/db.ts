@@ -217,6 +217,38 @@ const MIGRATIONS: string[] = [
        FROM sessions s WHERE s.user_id = users.id ORDER BY created_at LIMIT 1);
    UPDATE users SET first_app = (SELECT product FROM product_usage p WHERE p.user_id = users.id ORDER BY day LIMIT 1);
    UPDATE users SET last_app = (SELECT product FROM product_usage p WHERE p.user_id = users.id ORDER BY day DESC LIMIT 1);`,
+  // Donations («Qoʻllab-quvvatlash», billing/donations.ts): a gift to the project by card transfer,
+  // with a receipt the admin checks. Nothing is bought. An approved one counts toward the month's
+  // goal and shows on the supporters' wall when the donor allowed it. The donation outlives the
+  // account (user_id becomes NULL), so the totals stay right.
+  `CREATE TABLE donations (
+     id           TEXT PRIMARY KEY,
+     user_id      TEXT REFERENCES users(id) ON DELETE SET NULL,
+     name         TEXT,
+     message      TEXT,
+     public       INTEGER NOT NULL DEFAULT 1,
+     amount       INTEGER NOT NULL,
+     method       TEXT NOT NULL,
+     card         TEXT NOT NULL,
+     receipt_mime TEXT NOT NULL,
+     receipt_size INTEGER NOT NULL,
+     receipt_hash TEXT NOT NULL,
+     status       TEXT NOT NULL DEFAULT 'pending',
+     reason       TEXT,
+     reply        TEXT,
+     replied_at   TEXT,
+     created_at   TEXT NOT NULL,
+     reviewed_at  TEXT
+   );
+   CREATE INDEX donations_status ON donations(status, created_at);
+   CREATE INDEX donations_user ON donations(user_id, created_at);
+   CREATE INDEX donations_hash ON donations(receipt_hash);
+   CREATE INDEX donations_reviewed ON donations(status, reviewed_at);
+
+   CREATE TABLE donation_receipts (
+     donation_id TEXT PRIMARY KEY REFERENCES donations(id) ON DELETE CASCADE,
+     data        BLOB NOT NULL
+   );`,
 ];
 
 export function migrate(db: Db): void {

@@ -79,6 +79,12 @@ export const ACTION_LABEL: Record<string, string> = {
   "settings.cards": "Toʻlov kartalarini oʻzgartirdi",
   "payment.approve": "Toʻlovni tasdiqladi",
   "payment.reject": "Toʻlovni rad etdi",
+  "donation.approve": "Donatni tasdiqladi",
+  "donation.reject": "Donatni rad etdi",
+  "donation.hide": "Donatni devordan yashirdi",
+  "donation.show": "Donatni devorda koʻrsatdi",
+  "donation.reply": "Donatga tashakkurnoma yozdi",
+  "settings.donations": "Donat sozlamalarini oʻzgartirdi",
 };
 
 export const FIELD_LABEL: Record<string, string> = {
