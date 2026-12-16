@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  ArrowRight, Briefcase, FileDoc, Info, Scan, Stamp, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
+  ArrowRight, Briefcase, FileDoc, Files, Info, Scan, Stamp, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { TemplateThumbnail } from "./TemplateThumbnail";
 import { TemplateComposer } from "./TemplateComposer";
 import { ScanView } from "../scan/ScanView";
+import { MergeView } from "../merge/MergeView";
 import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory, type TemplateInfo } from "./catalog";
 
 type Filter = TemplateCategory | "all";
@@ -44,6 +45,7 @@ export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: bool
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState<TemplateInfo | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Filter>("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +63,7 @@ export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: bool
     inputRef.current?.focus();
   };
 
+  if (merging) return <MergeView inWord={inWord} onBack={() => setMerging(false)} />;
   if (scanning) return <ScanView inWord={inWord} onOpenAccount={onOpenAccount} onBack={() => setScanning(false)} />;
   if (selected) {
     return <TemplateComposer template={selected} inWord={inWord} onOpenAccount={onOpenAccount} onBack={() => setSelected(null)} />;
@@ -82,6 +85,14 @@ export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: bool
         <span className="sc-entry-text">
           <b>{t("scan.entry")}</b>
           <span>{t("scan.entryHint")}</span>
+        </span>
+        <ArrowRight size={16} weight="bold" />
+      </button>
+      <button type="button" className="sc-entry" onClick={() => setMerging(true)}>
+        <span className="sc-entry-ic"><Files size={22} weight="duotone" /></span>
+        <span className="sc-entry-text">
+          <b>{t("mm.entry")}</b>
+          <span>{t("mm.entryHint")}</span>
         </span>
         <ArrowRight size={16} weight="bold" />
       </button>

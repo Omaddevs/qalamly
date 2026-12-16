@@ -1684,3 +1684,25 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
 .cm-item del { background: #fde6e4; color: #b3261e; text-decoration-thickness: 1.5px; }
 .cm-item ins { background: #e6f6c4; color: #2f5a00; text-decoration: none; border-radius: 3px; }
 .cm-same { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* ───────── Ommaviy hujjatlar (mail merge) ───────── */
+.tp-head + .sc-entry + .sc-entry, .sc-entry + .sc-entry { margin-top: -4px; }
+.mm-step-head { display: flex; align-items: center; gap: 8px; }
+.mm-step-head .tc-label { flex: 1; margin: 0; }
+.mm-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); font-size: 12px; font-weight: 700; }
+.mm-fields, .mm-cols { display: flex; flex-wrap: wrap; gap: 6px; }
+.mm-field {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px;
+  background: #eef1f4; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--ink-2);
+}
+.mm-field.ok { background: #eef9d6; color: #3f5600; }
+.mm-field.miss { background: #fdf0c8; color: #8a6100; }
+.mm-count { flex: none; font-style: normal; font-size: 12px; color: var(--muted); }
+.mm-preview { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.mm-preview table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.mm-preview th, .mm-preview td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.mm-preview th { background: #f6f7f9; font-weight: 650; }
+.mm-preview tr:last-child td { border-bottom: 0; }
+.mm-sources { display: flex; flex-direction: column; gap: 6px; }
+.mm-paste { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.tl-notice.warn { background: #fdf6e3; color: #8a6100; }
