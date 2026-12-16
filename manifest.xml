@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  qalam ai Word add-in manifest (XML add-in-only manifest).
+  qalamly Word add-in manifest (XML add-in-only manifest).
   Works in Word on Windows, Mac and the web.
   DEVELOPMENT manifest: every URL points to https://localhost:3000.
   For production, replace https://localhost:3000 with the HTTPS host that serves dist/.
@@ -12,21 +12,22 @@
            xsi:type="TaskPaneApp">
   <Id>0a94bbd7-03f7-418d-a6d5-9b798b3ff639</Id>
   <Version>1.0.1.0</Version>
-  <ProviderName>qalam ai</ProviderName>
+  <ProviderName>qalamly</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="qalam ai">
-    <Override Locale="uz-Latn-UZ" Value="qalam ai"/>
-    <Override Locale="ru-RU" Value="qalam ai"/>
+  <DisplayName DefaultValue="qalamly">
+    <Override Locale="uz-Latn-UZ" Value="qalamly"/>
+    <Override Locale="ru-RU" Value="qalamly"/>
   </DisplayName>
-  <Description DefaultValue="qalam ai: your intelligent Office assistant. Translate, transliterate, write and format documents in Word.">
-    <Override Locale="uz-Latn-UZ" Value="qalam ai: aqlli ofis yordamçingiz. Hujjatlarni tarjima qiling, transliteratsiya qiling, yozing va formatlang."/>
-    <Override Locale="ru-RU" Value="qalam ai: ваш умный офисный помощник. Перевод, транслитерация, написание и форматирование документов в Word."/>
+  <Description DefaultValue="qalamly: your intelligent Office assistant. Translate, transliterate, write and format documents in Word.">
+    <Override Locale="uz-Latn-UZ" Value="qalamly: aqlli ofis yordamçingiz. Hujjatlarni tarjima qiling, transliteratsiya qiling, yozing va formatlang."/>
+    <Override Locale="ru-RU" Value="qalamly: ваш умный офисный помощник. Перевод, транслитерация, написание и форматирование документов в Word."/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://localhost:3000/taskpane.html"/>
   <AppDomains>
     <AppDomain>https://localhost:3000</AppDomain>
+    <AppDomain>https://localhost:8787</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Document"/>
@@ -93,21 +94,21 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="qalam ai is ready">
-          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai tayyor"/>
-          <bt:Override Locale="ru-RU" Value="qalam ai готов"/>
+        <bt:String id="GetStarted.Title" DefaultValue="qalamly is ready">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly tayyor"/>
+          <bt:Override Locale="ru-RU" Value="qalamly готов"/>
         </bt:String>
-        <bt:String id="Group.Label" DefaultValue="qalam ai"/>
-        <bt:String id="TaskpaneButton.Label" DefaultValue="qalam ai"/>
+        <bt:String id="Group.Label" DefaultValue="qalamly"/>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="qalamly"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Open qalam ai from the Home tab.">
-          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai’ni Boş sahifa (Home) yorliğidan oçing."/>
-          <bt:Override Locale="ru-RU" Value="Откройте qalam ai на вкладке «Главная»."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Open qalamly from the Home tab.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly’ni Boş sahifa (Home) yorliğidan oçing."/>
+          <bt:Override Locale="ru-RU" Value="Откройте qalamly на вкладке «Главная»."/>
         </bt:String>
-        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open the qalam ai assistant.">
-          <bt:Override Locale="uz-Latn-UZ" Value="qalam ai yordamçisini oçiş."/>
-          <bt:Override Locale="ru-RU" Value="Открыть помощник qalam ai."/>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open the qalamly assistant.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly yordamçisini oçiş."/>
+          <bt:Override Locale="ru-RU" Value="Открыть помощник qalamly."/>
         </bt:String>
       </bt:LongStrings>
     </Resources>

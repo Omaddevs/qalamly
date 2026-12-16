@@ -42,6 +42,6 @@ describe("App views", () => {
   });
 
   it("lists templates", () => {
-    expect(render("templates", "uz")).toContain("Kurs işi");
+    expect(render("templates", "uz")).toContain("Işonçnoma");
   });
 });

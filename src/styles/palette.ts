@@ -1,4 +1,4 @@
-// qalam ai design tokens — the same values as the qalam ai web app (src/styles.css there).
+// qalamly design tokens — the same values as the qalamly web app (src/styles.css there).
 // Brand: black, white and lime.
 export const palette = {
   bg: "#f7f8fa",

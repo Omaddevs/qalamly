@@ -1,0 +1,150 @@
+// Every error leaves the server as { error: { code, message } }. The code is stable and
+// machine-readable (the add-in reacts to some of them); the message is in the language the
+// client asked for with the X-Lang header (uz, en, ru). Uzbek follows the add-in's spelling.
+
+export type Lang = "uz" | "en" | "ru";
+
+const MESSAGES = {
+  BAD_REQUEST: {
+    uz: "Soʻrov notoʻgʻri tuzilgan.", en: "The request is malformed.", ru: "Неверный запрос.",
+  },
+  VALIDATION: {
+    uz: "Maʼlumotlar notoʻgʻri: {details}", en: "Invalid data: {details}", ru: "Неверные данные: {details}",
+  },
+  NOT_FOUND: { uz: "Topilmadi.", en: "Not found.", ru: "Не найдено." },
+  RATE_LIMITED: {
+    uz: "Juda koʻp soʻrov. Birozdan keyin qayta urinib koʻring.",
+    en: "Too many requests. Please try again shortly.",
+    ru: "Слишком много запросов. Попробуйте чуть позже.",
+  },
+  INTERNAL: {
+    uz: "Serverda xato yuz berdi. Qayta urinib koʻring.",
+    en: "Something went wrong on the server. Please try again.",
+    ru: "Ошибка на сервере. Попробуйте ещё раз.",
+  },
+  UNAUTHORIZED: {
+    uz: "Avval hisobingizga kiring.", en: "Please sign in first.", ru: "Сначала войдите в аккаунт.",
+  },
+  NO_SESSION: {
+    uz: "Sessiya topilmadi. Qayta kiring.", en: "No session. Please sign in again.", ru: "Сессия не найдена. Войдите снова.",
+  },
+  BAD_LOGIN: {
+    uz: "Email yoki +998 bilan telefon raqamini kiriting.",
+    en: "Enter an e-mail or a +998 phone number.",
+    ru: "Введите e-mail или номер телефона +998.",
+  },
+  WEAK_PASSWORD: {
+    uz: "Parol kamida 8 ta belgidan iborat boʻlsin.",
+    en: "The password must be at least 8 characters.",
+    ru: "Пароль должен быть не короче 8 символов.",
+  },
+  ACCOUNT_EXISTS: {
+    uz: "Bu hisob allaqachon mavjud. Kirish orqali davom eting.",
+    en: "This account already exists. Please sign in.",
+    ru: "Такой аккаунт уже есть. Войдите в него.",
+  },
+  ACCOUNT_NOT_FOUND: {
+    uz: "Bunday hisob topilmadi. Yangi hisob yarating.",
+    en: "No account found. Create one first.",
+    ru: "Аккаунт не найден. Создайте новый.",
+  },
+  BAD_CREDENTIALS: {
+    uz: "Login yoki parol notoʻgʻri.", en: "Wrong login or password.", ru: "Неверный логин или пароль.",
+  },
+  NO_PASSWORD: {
+    uz: "Bu hisobda parol yoʻq. Google yoki Telegram orqali kiring.",
+    en: "This account has no password. Sign in with Google or Telegram.",
+    ru: "У этого аккаунта нет пароля. Войдите через Google или Telegram.",
+  },
+  BAD_PHONE: {
+    uz: "Telefon raqami +998 XX XXX XX XX koʻrinishida boʻlsin.",
+    en: "The phone number must look like +998 XX XXX XX XX.",
+    ru: "Номер должен быть в формате +998 XX XXX XX XX.",
+  },
+  TG_NOT_CONFIGURED: {
+    uz: "Telegram orqali kirish hozircha yoqilmagan.",
+    en: "Telegram sign-in is not enabled yet.",
+    ru: "Вход через Telegram пока не включён.",
+  },
+  TG_EXPIRED: {
+    uz: "Soʻrov muddati tugadi. Qaytadan boshlang.",
+    en: "This request has expired. Please start again.",
+    ru: "Срок запроса истёк. Начните заново.",
+  },
+  TG_TOO_MANY: {
+    uz: "Juda koʻp urinish. Birozdan keyin qayta boshlang.",
+    en: "Too many attempts. Please start again later.",
+    ru: "Слишком много попыток. Начните позже.",
+  },
+  TG_BAD_CODE: {
+    uz: "Kod notoʻgʻri. Telegram'dagi kodni tekshiring.",
+    en: "Wrong code. Check the code in Telegram.",
+    ru: "Неверный код. Проверьте код в Telegram.",
+  },
+  TG_NOT_VERIFIED: {
+    uz: "Avval Telegram botida raqamingizni tasdiqlang.",
+    en: "Confirm your number in the Telegram bot first.",
+    ru: "Сначала подтвердите номер в Telegram-боте.",
+  },
+  GOOGLE_NOT_CONFIGURED: {
+    uz: "Google orqali kirish hozircha yoqilmagan.",
+    en: "Google sign-in is not enabled yet.",
+    ru: "Вход через Google пока не включён.",
+  },
+  GOOGLE_FAILED: {
+    uz: "Google orqali kirib boʻlmadi. Qayta urinib koʻring.",
+    en: "Google sign-in failed. Please try again.",
+    ru: "Не удалось войти через Google. Попробуйте ещё раз.",
+  },
+  AI_NOT_CONFIGURED: {
+    uz: "AI xizmati sozlanmagan.", en: "The AI service is not configured.", ru: "AI-сервис не настроен.",
+  },
+  AI_BUSY: {
+    uz: "AI hozir band. Bir daqiqadan keyin qayta urinib koʻring.",
+    en: "The AI is busy right now. Please try again in a minute.",
+    ru: "AI сейчас занят. Попробуйте через минуту.",
+  },
+  AI_UNAVAILABLE: {
+    uz: "AI xizmatiga ulanib boʻlmadi. Qayta urinib koʻring.",
+    en: "Could not reach the AI service. Please try again.",
+    ru: "Не удалось связаться с AI-сервисом. Попробуйте ещё раз.",
+  },
+  AI_REFUSED: {
+    uz: "AI bu soʻrovni bajarmadi. Soʻrovni boshqacha yozib koʻring.",
+    en: "The AI declined this request. Try wording it differently.",
+    ru: "AI отказался выполнять запрос. Попробуйте сформулировать иначе.",
+  },
+  AI_BAD_OUTPUT: {
+    uz: "AI javobi notoʻgʻri chiqdi. Qayta urinib koʻring.",
+    en: "The AI returned an unusable answer. Please try again.",
+    ru: "AI вернул некорректный ответ. Попробуйте ещё раз.",
+  },
+  QUOTA_EXCEEDED: {
+    uz: "Bugungi AI limiti ({limit} birlik) tugadi. Ertaga yangilanadi.",
+    en: "Today's AI limit ({limit} units) is used up. It resets tomorrow.",
+    ru: "Дневной лимит AI ({limit} единиц) исчерпан. Он обновится завтра.",
+  },
+} as const satisfies Record<string, Record<Lang, string>>;
+
+export type ErrorCode = keyof typeof MESSAGES;
+
+export class AppError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    public readonly status: number,
+    public readonly params: Record<string, string | number> = {},
+  ) {
+    super(code);
+    this.name = "AppError";
+  }
+}
+
+export function errorMessage(code: ErrorCode, lang: Lang, params: Record<string, string | number> = {}): string {
+  return MESSAGES[code][lang].replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+}
+
+/** The client's language from X-Lang (or Accept-Language), defaulting to Uzbek. */
+export function langOf(headers: Record<string, string | string[] | undefined>): Lang {
+  const raw = String(headers["x-lang"] ?? headers["accept-language"] ?? "").toLowerCase().slice(0, 2);
+  return raw === "en" || raw === "ru" ? raw : "uz";
+}

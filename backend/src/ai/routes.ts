@@ -1,0 +1,247 @@
+// AI endpoints. Each needs a signed-in user and takes one request from their daily allowance
+// (given back if the AI fails through no fault of the user). Sizes are capped here, so no
+// request can ship a huge document to the model.
+//
+//   POST /ai/chat          { messages: [{ role, text }], document?, selection?, word? }
+//                          → { message: { role, text }, truncated, actions }
+//   POST /ai/chat/stream   same body → text/event-stream: delta* then done | error
+//                          (word: true lets Claude propose Word actions, see wordTools.ts)
+//   POST /ai/write         { operation, text?, instructions? }        → { text, truncated }
+//   POST /translate        { texts: string[], source, target }        → { translations }
+//   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
+//   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
+//                                   → text/event-stream: delta* then done { text, truncated } | error
+
+import { PassThrough } from "node:stream";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { requireUser } from "../auth/guard.js";
+import type { UserRow } from "../auth/users.js";
+import { AppError, errorMessage, langOf } from "../errors.js";
+import { parseBody } from "../lib/validate.js";
+import { chatCost, COST, translateCost } from "../me/quota.js";
+import type { Services } from "../services.js";
+import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
+import type { Ai, AiText, Usage } from "./service.js";
+import { DOC_LANGS, isLong, SECTION_KINDS, TEMPLATE_IDS } from "./templates.js";
+
+export const LIMITS = {
+  chatMessages: 40,
+  messageChars: 8_000,
+  documentChars: 60_000,
+  selectionChars: 20_000,
+  writeChars: 30_000,
+  instructionChars: 2_000,
+  translateItems: 100,
+  translateChars: 5_000,
+  topicChars: 500,
+  /** Files attached to chat messages. */
+  attachments: 10,
+  attachmentTextChars: 120_000,
+  /** Base64 characters of all images and PDFs in one request (about 22 MB of files). */
+  attachmentDataChars: 30_000_000,
+  detailsChars: 3_000,
+};
+
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const attachment = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("image"),
+    name: z.string().trim().min(1).max(200),
+    mediaType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
+    data: z.string().min(1).regex(BASE64, "base64"),
+  }),
+  z.object({
+    kind: z.literal("pdf"),
+    name: z.string().trim().min(1).max(200),
+    data: z.string().min(1).regex(BASE64, "base64"),
+  }),
+  z.object({
+    kind: z.literal("text"),
+    name: z.string().trim().min(1).max(200),
+    text: z.string().min(1).max(LIMITS.attachmentTextChars),
+  }),
+]);
+
+const chatBody = z.object({
+  messages: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    // A message may be only files: then the text can be empty.
+    text: z.string().trim().max(LIMITS.messageChars),
+    attachments: z.array(attachment).max(LIMITS.attachments).optional(),
+  }).refine((m) => m.text.length > 0 || (m.role === "user" && !!m.attachments?.length), "text is required"))
+    .min(1).max(LIMITS.chatMessages)
+    .refine((m) => m.reduce((n, x) => n + (x.attachments?.length ?? 0), 0) <= LIMITS.attachments, `at most ${LIMITS.attachments} files in a conversation`)
+    .refine((m) => m.reduce((n, x) => n + (x.attachments ?? []).reduce((k, a) => k + ("data" in a ? a.data.length : 0), 0), 0) <= LIMITS.attachmentDataChars, "files are too large")
+    .refine((m) => m[0]?.role === "user" && m[m.length - 1]?.role === "user", "must start and end with a user message"),
+  document: z.string().max(LIMITS.documentChars).optional(),
+  selection: z.string().max(LIMITS.selectionChars).optional(),
+  word: z.boolean().optional(),
+});
+
+const writeBody = z.object({
+  operation: z.enum(WRITER_OPERATIONS),
+  text: z.string().max(LIMITS.writeChars).optional(),
+  instructions: z.string().trim().max(LIMITS.instructionChars).optional(),
+}).refine((b) => (b.operation === "generate" ? !!b.instructions : !!b.text?.trim()), {
+  message: "generate needs instructions; other operations need text",
+});
+
+const translateBody = z.object({
+  texts: z.array(z.string()).min(1).max(LIMITS.translateItems)
+    .refine((t) => t.reduce((n, s) => n + s.length, 0) <= LIMITS.translateChars, `at most ${LIMITS.translateChars} characters in total`),
+  source: z.enum([...LANGUAGES, "auto"]),
+  target: z.enum(LANGUAGES),
+});
+
+/** Chat requests may carry files (base64): room for them and the conversation. */
+const CHAT_BODY_LIMIT = 34 * 1024 * 1024;
+
+const templateBase = {
+  template: z.enum(TEMPLATE_IDS),
+  topic: z.string().trim().min(2).max(LIMITS.topicChars),
+  details: z.string().trim().max(LIMITS.detailsChars).optional(),
+  lang: z.enum(DOC_LANGS),
+};
+
+const planShape = z.object({
+  title: z.string().trim().min(1).max(500),
+  sections: z.array(z.object({
+    heading: z.string().trim().min(1).max(300),
+    kind: z.enum(SECTION_KINDS),
+    subsections: z.array(z.string().trim().min(1).max(300)).max(12),
+    brief: z.string().max(1_000),
+  })).min(1).max(16),
+});
+
+const templatePlanBody = z.object(templateBase)
+  .refine((b) => isLong(b.template), { message: "this template is written in one request: use /ai/template/write/stream" });
+
+const templateWriteBody = z.object({
+  ...templateBase,
+  plan: planShape.optional(),
+  section: z.number().int().min(0).max(15).optional(),
+}).refine(
+  (b) => (isLong(b.template) ? !!b.plan && b.section !== undefined && b.section < b.plan.sections.length : b.plan === undefined),
+  { message: "long templates need a plan and a section index inside it; short ones take neither" },
+);
+
+/** Abort the AI call when the client goes away (closed pane, cancelled request) before the answer is sent. */
+function abortOnClose(reply: FastifyReply): AbortSignal {
+  const ctrl = new AbortController();
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) ctrl.abort();
+  });
+  return ctrl.signal;
+}
+
+export async function aiRoutes(app: FastifyInstance, s: Services) {
+  const AI_RATE_LIMIT = { rateLimit: { max: 30, timeWindow: "1 minute" } };
+
+  /** Authenticate, check the AI is there, take the request's units, run, record tokens. */
+  async function metered<T extends { usage: Usage }>(
+    req: FastifyRequest, cost: number, work: (ai: Ai, user: UserRow) => Promise<T>,
+  ): Promise<T> {
+    const user = await requireUser(s, req);
+    if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
+    s.quota.take(user, cost);
+    try {
+      const out = await work(s.ai, user);
+      s.quota.addTokens(user, out.usage.input, out.usage.output);
+      return out;
+    } catch (err) {
+      if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(user, cost);
+      if (err instanceof AppError && err.cause) req.log.error({ err: err.cause }, "AI provider error");
+      throw err;
+    }
+  }
+
+  app.post("/ai/chat", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const body = parseBody(chatBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, chatCost(body), (ai) => ai.chat(body, { signal }));
+    return { message: { role: "assistant", text: out.text }, truncated: out.truncated, actions: out.actions };
+  });
+
+  /** Answer as server-sent events: delta* while the text is written, then done (or error). */
+  async function streamed<R extends AiText>(
+    req: FastifyRequest,
+    reply: FastifyReply,
+    cost: number,
+    work: (ai: Ai, signal: AbortSignal, onText: (text: string) => void) => Promise<R>,
+    done: (res: R) => unknown,
+  ) {
+    const user = await requireUser(s, req);
+    if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
+    s.quota.take(user, cost);
+
+    const lang = langOf(req.headers);
+    const signal = abortOnClose(reply);
+    const out = new PassThrough();
+    const send = (event: string, data: unknown) => {
+      if (!out.writableEnded) out.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    work(s.ai, signal, (text) => send("delta", { text }))
+      .then((res) => {
+        s.quota.addTokens(user, res.usage.input, res.usage.output);
+        send("done", done(res));
+      })
+      .catch((err: unknown) => {
+        if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(user, cost);
+        if (signal.aborted) return;
+        const code = err instanceof AppError ? err.code : "INTERNAL";
+        if (!(err instanceof AppError)) req.log.error({ err }, "AI stream failed");
+        else if (err.cause) req.log.error({ err: err.cause }, "AI provider error");
+        send("error", { error: { code, message: errorMessage(code, lang) } });
+      })
+      .finally(() => out.end());
+
+    return reply
+      .header("content-type", "text/event-stream; charset=utf-8")
+      .header("cache-control", "no-cache, no-transform")
+      .header("x-accel-buffering", "no")
+      .send(out);
+  }
+
+  app.post("/ai/chat/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const body = parseBody(chatBody, req.body);
+    return streamed(req, reply, chatCost(body), (ai, signal, onText) => ai.chat(body, { signal, onText }),
+      (res) => ({ message: { role: "assistant", text: res.text }, truncated: res.truncated, actions: res.actions }));
+  });
+
+  app.post("/ai/template/plan", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(templatePlanBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, COST.templatePlan, (ai) => ai.templatePlan(body, { signal }));
+    return { plan: out.plan };
+  });
+
+  app.post("/ai/template/write/stream", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(templateWriteBody, req.body);
+    return streamed(req, reply, COST.templateWrite, (ai, signal, onText) => ai.templateWrite(body, { signal, onText }),
+      (res) => ({ text: res.text, truncated: res.truncated }));
+  });
+
+  app.post("/ai/write", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(writeBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, COST.write, (ai) => ai.write(body, { signal }));
+    return { text: out.text, truncated: out.truncated };
+  });
+
+  app.post("/translate", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(translateBody, req.body);
+    // Nothing to translate in empty items: keep them, send only the rest.
+    const idx = body.texts.flatMap((t, i) => (t.trim() ? [i] : []));
+    if (!idx.length) {
+      await requireUser(s, req);
+      return { translations: body.texts };
+    }
+    const signal = abortOnClose(reply);
+    const texts = idx.map((i) => body.texts[i] as string);
+    const out = await metered(req, translateCost(texts), (ai) => ai.translate({ ...body, texts }, { signal }));
+    const translations = [...body.texts];
+    idx.forEach((i, k) => (translations[i] = out.translations[k] as string));
+    return { translations };
+  });
+}

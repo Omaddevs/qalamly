@@ -1,4 +1,4 @@
-// Rebuild ribbon icons from the official qalam ai favicon (same file as the web app):
+// Rebuild ribbon icons from the official qalamly favicon (same file as the web app):
 //   node scripts/render-icons.mjs assets-src/brand/qalam-favicon.svg public/assets 16 32 64 80 128
 // Needs Google Chrome installed (renders the SVG headlessly).
 // Render an SVG to transparent PNGs at exact sizes with headless Chrome (CDP).

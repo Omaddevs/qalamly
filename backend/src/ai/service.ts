@@ -1,0 +1,309 @@
+// Calls to Claude. The routes depend on the Ai interface only, so tests use a fake.
+//
+// Every request streams (no HTTP timeouts on long answers) and collects the final message.
+// Server-side fallbacks are on: if Claude Opus 5.5 declines a request on safety grounds,
+// the API retries it on a fallback model inside the same call.
+
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { AppError } from "../errors.js";
+import {
+  asDocument, asSelection, CHAT_SYSTEM, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
+  type Language, type WriterOperation,
+} from "./prompts.js";
+import {
+  isLong, PLAN_SCHEMA, planSystem, planUser, sectionSystem, sectionUser, SECTION_KINDS, singleSystem, singleUser,
+  type DocLang, type TemplateId, type TemplatePlan,
+} from "./templates.js";
+import { MAX_ACTIONS, parseToolCall, WORD_TOOLS, type WordAction } from "./wordTools.js";
+
+export interface Usage {
+  input: number;
+  output: number;
+}
+
+export interface AiText {
+  text: string;
+  /** The answer hit the length limit and was cut off. */
+  truncated: boolean;
+  usage: Usage;
+}
+
+export type ChatAttachment =
+  | { kind: "image"; name: string; mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }
+  | { kind: "pdf"; name: string; data: string }
+  | { kind: "text"; name: string; text: string };
+
+export interface ChatInput {
+  messages: { role: "user" | "assistant"; text: string; attachments?: ChatAttachment[] }[];
+  /** The document (in Word: its numbered outline), attached to the latest message. */
+  document?: string;
+  /** The selected text, attached to the latest message. */
+  selection?: string;
+  /** Chat inside Word: Claude may propose document actions (wordTools.ts). */
+  word?: boolean;
+}
+
+export interface ChatText extends AiText {
+  /** Document actions to run in Word once the user confirms (only with `word`). */
+  actions: WordAction[];
+}
+
+export interface WriteInput {
+  operation: WriterOperation;
+  /** The text to work on (selection or document). */
+  text?: string;
+  /** What the user asked for (the topic for "generate", extra wishes otherwise). */
+  instructions?: string;
+}
+
+export interface TranslateInput {
+  texts: string[];
+  source: Language | "auto";
+  target: Language;
+}
+
+export interface TemplateInput {
+  template: TemplateId;
+  topic: string;
+  details?: string;
+  lang: DocLang;
+}
+
+export interface TemplateWriteInput extends TemplateInput {
+  /** For long templates: the plan and the index of the section to write. */
+  plan?: TemplatePlan;
+  section?: number;
+}
+
+const Plan = z.object({
+  title: z.string().trim().min(1),
+  sections: z.array(z.object({
+    heading: z.string().trim().min(1),
+    kind: z.enum(SECTION_KINDS),
+    subsections: z.array(z.string().trim().min(1)),
+    brief: z.string(),
+  })).min(3).max(16),
+});
+
+export interface Ai {
+  chat(input: ChatInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<ChatText>;
+  write(input: WriteInput, opts?: { signal?: AbortSignal }): Promise<AiText>;
+  translate(input: TranslateInput, opts?: { signal?: AbortSignal }): Promise<{ translations: string[]; usage: Usage }>;
+  templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }): Promise<{ plan: TemplatePlan; usage: Usage }>;
+  templateWrite(input: TemplateWriteInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
+}
+
+type Effort = "low" | "medium" | "high";
+
+const MAX_TOKENS = 16_000;
+/** Template documents and sections are long (Uzbek text takes many tokens): streaming allows more room. */
+const TEMPLATE_MAX_TOKENS = 64_000;
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+/** Rounds of tool calls in one chat answer before it must finish. */
+const MAX_TOOL_ROUNDS = 4;
+const Translations = z.object({ translations: z.array(z.string()) });
+
+/** Turn SDK errors into the API's own errors; anything unexpected is logged by the caller. */
+export function mapAiError(err: unknown): never {
+  if (err instanceof AppError) throw err;
+  if (err instanceof Anthropic.APIUserAbortError) throw err;
+  if (err instanceof Anthropic.RateLimitError) throw new AppError("AI_BUSY", 503);
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+    throw Object.assign(new AppError("AI_NOT_CONFIGURED", 503), { cause: err });
+  }
+  if (err instanceof Anthropic.InternalServerError) throw new AppError("AI_BUSY", 503); // 5xx incl. overloaded
+  if (err instanceof Anthropic.APIConnectionError) throw new AppError("AI_UNAVAILABLE", 502);
+  if (err instanceof Anthropic.APIError) throw Object.assign(new AppError("AI_UNAVAILABLE", 502), { cause: err });
+  throw err;
+}
+
+function attachmentBlock(a: ChatAttachment): Anthropic.Beta.BetaContentBlockParam {
+  if (a.kind === "image") return { type: "image", source: { type: "base64", media_type: a.mediaType, data: a.data } };
+  if (a.kind === "pdf") return { type: "document", title: a.name, source: { type: "base64", media_type: "application/pdf", data: a.data } };
+  return { type: "document", title: a.name, source: { type: "text", media_type: "text/plain", data: a.text } };
+}
+
+const textOf = (msg: Anthropic.Beta.BetaMessage) => msg.content
+  .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+  .map((b) => b.text)
+  .join("")
+  .trim();
+
+interface CallParams {
+  system: string;
+  messages: Anthropic.Beta.BetaMessageParam[];
+  effort: Effort;
+  json?: Record<string, unknown>;
+  maxTokens?: number;
+  tools?: Anthropic.Beta.BetaTool[];
+  /** Cache the prompt prefix: worth it where the same prefix is sent again soon (tool rounds, chat turns). */
+  cache?: boolean;
+}
+type CallOpts = { signal?: AbortSignal; onText?: (delta: string) => void };
+
+export class ClaudeAi implements Ai {
+  private readonly client: Anthropic;
+
+  constructor(apiKey: string, private readonly model: string, client?: Anthropic) {
+    this.client = client ?? new Anthropic({ apiKey, maxRetries: 2, timeout: 5 * 60_000 });
+  }
+
+  /** One streamed request; returns the final message. */
+  private async call(params: CallParams, opts: CallOpts = {}): Promise<Anthropic.Beta.BetaMessage> {
+    try {
+      const stream = this.client.beta.messages.stream(
+        {
+          model: this.model,
+          max_tokens: params.maxTokens ?? MAX_TOKENS,
+          betas: [FALLBACK_BETA],
+          fallbacks: "default",
+          system: params.system,
+          messages: params.messages,
+          ...(params.tools ? { tools: params.tools } : {}),
+          ...(params.cache ? { cache_control: { type: "ephemeral" as const } } : {}),
+          output_config: params.json
+            ? { effort: params.effort, format: { type: "json_schema", schema: params.json } }
+            : { effort: params.effort },
+        },
+        { signal: opts.signal },
+      );
+      if (opts.onText) stream.on("text", opts.onText);
+      const msg = await stream.finalMessage();
+      if (msg.stop_reason === "refusal") throw new AppError("AI_REFUSED", 422);
+      return msg;
+    } catch (err) {
+      return mapAiError(err);
+    }
+  }
+
+  private async run(params: CallParams, opts?: CallOpts): Promise<AiText> {
+    const msg = await this.call(params, opts);
+    return {
+      text: textOf(msg),
+      truncated: msg.stop_reason === "max_tokens",
+      usage: { input: msg.usage.input_tokens, output: msg.usage.output_tokens },
+    };
+  }
+
+  async chat(input: ChatInput, opts: CallOpts = {}): Promise<ChatText> {
+    const messages: Anthropic.Beta.BetaMessageParam[] = input.messages.map((m, i) => {
+      const last = i === input.messages.length - 1;
+      const context = last ? [input.document && asDocument(input.document), input.selection && asSelection(input.selection)] : [];
+      const text = [...context, m.text].filter(Boolean).join("\n\n");
+      if (m.role === "assistant" || !m.attachments?.length) return { role: m.role, content: text };
+      // Files go first, then the question about them.
+      const content: Anthropic.Beta.BetaContentBlockParam[] = m.attachments.map(attachmentBlock);
+      content.push({ type: "text", text: text || "(no text: see the attached files)" });
+      return { role: "user", content };
+    });
+    if (!input.word) {
+      const out = await this.run({ system: CHAT_SYSTEM, messages, effort: "medium" }, opts);
+      return { ...out, actions: [] };
+    }
+
+    // In Word Claude may call the document tools. Each call is checked and queued, Claude is told
+    // so, and it goes on until it answers in text. The add-in runs the queue when the user confirms.
+    const actions: WordAction[] = [];
+    const usage: Usage = { input: 0, output: 0 };
+    let text = "";
+    let wrote = false;
+    const onText = (delta: string) => {
+      wrote = true;
+      opts.onText?.(delta);
+    };
+    for (let round = 0; ; round++) {
+      // Text from an earlier round and from this one are separate paragraphs.
+      if (wrote) opts.onText?.("\n\n");
+      wrote = false;
+      const msg = await this.call(
+        { system: WORD_CHAT_SYSTEM, messages, effort: "medium", tools: WORD_TOOLS, cache: true },
+        { signal: opts.signal, onText },
+      );
+      usage.input += msg.usage.input_tokens;
+      usage.output += msg.usage.output_tokens;
+      const piece = textOf(msg);
+      if (piece) text = text ? `${text}\n\n${piece}` : piece;
+      const calls = msg.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+      if (msg.stop_reason !== "tool_use" || !calls.length || round === MAX_TOOL_ROUNDS) {
+        return { text, truncated: msg.stop_reason === "max_tokens", usage, actions };
+      }
+      // The whole assistant turn goes back unchanged (thinking blocks included).
+      messages.push({ role: "assistant", content: msg.content });
+      messages.push({
+        role: "user",
+        content: calls.map((c): Anthropic.Beta.BetaToolResultBlockParam => {
+          const res = parseToolCall(c.name, c.input);
+          if (!res.ok) return { type: "tool_result", tool_use_id: c.id, is_error: true, content: res.error };
+          if (actions.length >= MAX_ACTIONS) {
+            return { type: "tool_result", tool_use_id: c.id, is_error: true, content: `At most ${MAX_ACTIONS} actions per answer.` };
+          }
+          actions.push(res.action);
+          return {
+            type: "tool_result", tool_use_id: c.id,
+            content: `Queued as action ${actions.length}. It runs in the user's document when they press Apply.`,
+          };
+        }),
+      });
+    }
+  }
+
+  write(input: WriteInput, opts?: { signal?: AbortSignal }) {
+    const parts: string[] = [];
+    if (input.text) parts.push(asDocument(input.text));
+    if (input.instructions) parts.push(`${input.operation === "generate" ? "Topic and requirements" : "Additional wishes"}: ${input.instructions}`);
+    const effort: Effort = input.operation === "spelling" || input.operation === "grammar" || input.operation === "titles" ? "low" : "medium";
+    return this.run({ system: writerSystem(input.operation), messages: [{ role: "user", content: parts.join("\n\n") }], effort }, opts);
+  }
+
+  async translate(input: TranslateInput, opts?: { signal?: AbortSignal }) {
+    const schema = {
+      type: "object",
+      properties: { translations: { type: "array", items: { type: "string" } } },
+      required: ["translations"],
+      additionalProperties: false,
+    };
+    const items = JSON.stringify({ items: input.texts });
+    const out = await this.run(
+      { system: translateSystem(input.source, input.target), messages: [{ role: "user", content: items }], effort: "low", json: schema },
+      opts,
+    );
+    let parsed: z.infer<typeof Translations>;
+    try {
+      parsed = Translations.parse(JSON.parse(out.text));
+    } catch {
+      throw new AppError("AI_BAD_OUTPUT", 502);
+    }
+    if (out.truncated || parsed.translations.length !== input.texts.length) throw new AppError("AI_BAD_OUTPUT", 502);
+    return { translations: parsed.translations, usage: out.usage };
+  }
+
+  async templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }) {
+    const out = await this.run(
+      {
+        system: planSystem(),
+        messages: [{ role: "user", content: planUser(input.template, input.topic, input.details, input.lang) }],
+        effort: "high",
+        json: PLAN_SCHEMA as unknown as Record<string, unknown>,
+      },
+      opts,
+    );
+    let plan: TemplatePlan;
+    try {
+      plan = Plan.parse(JSON.parse(out.text));
+    } catch {
+      throw new AppError("AI_BAD_OUTPUT", 502);
+    }
+    if (out.truncated) throw new AppError("AI_BAD_OUTPUT", 502);
+    return { plan, usage: out.usage };
+  }
+
+  templateWrite(input: TemplateWriteInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }) {
+    const long = isLong(input.template) && input.plan && input.section !== undefined;
+    const system = long ? sectionSystem() : singleSystem();
+    const content = long
+      ? sectionUser(input.template, input.topic, input.details, input.lang, input.plan as TemplatePlan, input.section as number)
+      : singleUser(input.template, input.topic, input.details, input.lang);
+    return this.run({ system, messages: [{ role: "user", content }], effort: "medium", maxTokens: TEMPLATE_MAX_TOKENS }, opts);
+  }
+}

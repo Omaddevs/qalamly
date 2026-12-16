@@ -1,10 +1,10 @@
-# qalam ai for Microsoft Word
+# qalamly for Microsoft Word
 
-**qalam ai: Your Intelligent Office Assistant.** A Microsoft Word add-in for
+**qalamly: Your Intelligent Office Assistant.** A Microsoft Word add-in for
 translation, Uzbek Cyrillic ↔ Latin transliteration, AI writing, templates and
 document formatting. Interface language: Uzbek (English and Russian prepared).
 
-> **Status: Stage 2 (interface).** The task pane has the full qalam ai interface:
+> **Status: Stage 2 (interface).** The task pane has the full qalamly interface:
 > header with account and settings, navigation, and screens for AI Chat, Translation,
 > Cyrillic ↔ Latin, Templates (19 templates, searchable), AI Writer and Formatting
 > (configurable academic preset), plus Settings (interface language uz/en/ru,
@@ -46,8 +46,8 @@ npm run start:mac       # starts the HTTPS dev server and sideloads into Word
 Terminal** so you can approve the dialog. Without that trust, Word's task pane
 cannot load `https://localhost:3000`.
 
-Word opens a document with qalam ai already loaded. Later, open it via
-**Home → qalam ai**. Stop with `npm run stop`.
+Word opens a document with qalamly already loaded. Later, open it via
+**Home → qalamly**. Stop with `npm run stop`.
 
 ### Manual sideload (alternative)
 
@@ -56,7 +56,7 @@ npm run dev    # https://localhost:3000
 cp manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
 ```
 
-Restart Word, then **Insert → Add-ins → My Add-ins → Developer Add-ins → qalam ai**.
+Restart Word, then **Insert → Add-ins → My Add-ins → Developer Add-ins → qalamly**.
 
 ### Word on the web
 
@@ -89,7 +89,7 @@ Copy `.env.example` to `.env`:
 
 | Variable | Meaning |
 |---|---|
-| `VITE_API_BASE_URL` | HTTPS URL of the qalam ai backend (empty = not connected) |
+| `VITE_API_BASE_URL` | HTTPS URL of the qalamly backend (empty = not connected) |
 
 **Never put API keys in `.env` for the frontend.** Every `VITE_*` value is
 compiled into the JavaScript that runs in Word. Provider keys belong only in the backend.
@@ -109,7 +109,7 @@ src/
   services/ai, services/translation
   hooks/  i18n/  styles/  types/  utils/
 public/assets/      Ribbon icons (rebuild: node scripts/render-icons.mjs assets-src/brand/qalam-favicon.svg public/assets 16 32 64 80 128)
-backend/            Future FastAPI service
+backend/            Node.js API server (accounts, AI, translation): see backend/README.md
 docs/ARCHITECTURE.md
 ```
 

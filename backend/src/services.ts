@@ -1,0 +1,37 @@
+// Everything the routes need, built once. Tests build it with an in-memory database and a
+// fake AI, so no route reaches the network.
+
+import type { Config } from "./config.js";
+import type { Db } from "./db.js";
+import { Sessions } from "./auth/sessions.js";
+import { Users } from "./auth/users.js";
+import type { Ai } from "./ai/service.js";
+import { Quota } from "./me/quota.js";
+import type { TelegramApi } from "./auth/telegram.js";
+
+export interface Services {
+  config: Config;
+  db: Db;
+  users: Users;
+  sessions: Sessions;
+  quota: Quota;
+  /** Null when ANTHROPIC_API_KEY is not set: AI routes answer AI_NOT_CONFIGURED. */
+  ai: Ai | null;
+  /** Null when the Telegram bot is not configured. */
+  telegram: TelegramApi | null;
+  /** Network access for Google sign-in (replaceable in tests). */
+  fetch: typeof fetch;
+}
+
+export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" | "telegram"> & Partial<Pick<Services, "fetch">>): Services {
+  return {
+    config,
+    db,
+    users: new Users(db),
+    sessions: new Sessions(db, config),
+    quota: new Quota(db, config),
+    ai: deps.ai,
+    telegram: deps.telegram,
+    fetch: deps.fetch ?? fetch,
+  };
+}

@@ -1,4 +1,4 @@
-// Sign-in against the qalam ai server. Same contract as the qalam-ai web app
+// Sign-in against the qalamly server. Same contract as the qalam-ai web app
 // (POST /auth/login, /auth/register, /auth/refresh, /auth/logout, /auth/telegram/*),
 // so one account works in both.
 //
@@ -67,15 +67,24 @@ export class AuthService {
     return this.session("auth/register", { login, password, ...(name ? { name } : {}) }, lang);
   }
 
-  /** The signed-in account from the refresh cookie, or null. Guests count as signed out. */
-  async restore(lang: string): Promise<AuthUser | null> {
-    if (!this.configured) return null;
-    try {
-      const user = await this.session("auth/refresh", undefined, lang);
-      return user.isGuest ? null : user;
-    } catch {
-      return null;
-    }
+  private restoring: Promise<AuthUser | null> | null = null;
+
+  /**
+   * The signed-in account from the refresh cookie, or null. Guests count as signed out.
+   * Calls made while one is running share it: the server rotates the refresh token on every
+   * use and treats a second use of the old one as theft, ending the session. Two parallel
+   * refreshes (start-up under StrictMode, two AI requests whose token expired) would sign
+   * the user out.
+   */
+  restore(lang: string): Promise<AuthUser | null> {
+    if (!this.configured) return Promise.resolve(null);
+    this.restoring ??= this.session("auth/refresh", undefined, lang)
+      .then((user) => (user.isGuest ? null : user))
+      .catch(() => null)
+      .finally(() => {
+        this.restoring = null;
+      });
+    return this.restoring;
   }
 
   async logout(lang: string): Promise<void> {
@@ -125,7 +134,8 @@ export class AuthService {
 
   /** Where the Google sign-in dialog starts. The server finishes it and reports back to the add-in. */
   googleUrl(mode: AuthMode, lang: string, baseUrl: string): string {
-    return `${baseUrl}/auth/google?mode=${mode}&lang=${encodeURIComponent(lang)}&client=office`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    return `${baseUrl}/auth/google?mode=${mode}&lang=${encodeURIComponent(lang)}&client=office&origin=${encodeURIComponent(origin)}`;
   }
 }
 

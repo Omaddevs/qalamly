@@ -1,0 +1,128 @@
+// SQLite storage (Node's built-in node:sqlite): one file, no separate database server.
+// WAL mode lets reads run while a write is in progress. Migrations run in order on open,
+// tracked by PRAGMA user_version.
+
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+export type Db = DatabaseSync;
+
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE users (
+    id              TEXT PRIMARY KEY,
+    email           TEXT UNIQUE COLLATE NOCASE,
+    phone           TEXT UNIQUE,
+    name            TEXT,
+    password_hash   TEXT,
+    google_sub      TEXT UNIQUE,
+    telegram_id     TEXT UNIQUE,
+    avatar_url      TEXT,
+    plan            TEXT NOT NULL DEFAULT 'free',
+    plan_expires_at TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+  );
+
+  -- Refresh tokens. Only a hash is stored. Each use replaces the token (rotation); reusing
+  -- an old one revokes the whole family, since only a thief would hold an old token.
+  CREATE TABLE sessions (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    family      TEXT NOT NULL,
+    token_hash  TEXT NOT NULL UNIQUE,
+    created_at  TEXT NOT NULL,
+    expires_at  TEXT NOT NULL,
+    revoked_at  TEXT,
+    user_agent  TEXT,
+    ip          TEXT
+  );
+  CREATE INDEX sessions_user ON sessions(user_id);
+  CREATE INDEX sessions_family ON sessions(family);
+
+  CREATE TABLE telegram_requests (
+    id               TEXT PRIMARY KEY,
+    phone            TEXT NOT NULL,
+    mode             TEXT NOT NULL,
+    status           TEXT NOT NULL,
+    code             TEXT,
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    chat_id          TEXT,
+    telegram_user_id TEXT,
+    created_at       TEXT NOT NULL,
+    expires_at       TEXT NOT NULL
+  );
+  CREATE INDEX telegram_requests_phone ON telegram_requests(phone, created_at);
+  CREATE INDEX telegram_requests_chat ON telegram_requests(chat_id);
+
+  CREATE TABLE oauth_states (
+    state         TEXT PRIMARY KEY,
+    mode          TEXT NOT NULL,
+    lang          TEXT NOT NULL,
+    code_verifier TEXT NOT NULL,
+    expires_at    TEXT NOT NULL
+  );
+
+  CREATE TABLE usage (
+    user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day           TEXT NOT NULL,
+    requests      INTEGER NOT NULL DEFAULT 0,
+    input_tokens  INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day)
+  );
+  `,
+  // The add-in origin that opened the Google dialog, so the last page can answer it.
+  `ALTER TABLE oauth_states ADD COLUMN parent_origin TEXT;`,
+  // The daily allowance is counted in weighted units (see me/quota.ts); past days cost 1 a request.
+  `ALTER TABLE usage ADD COLUMN units INTEGER NOT NULL DEFAULT 0;
+   UPDATE usage SET units = requests;`,
+];
+
+export function migrate(db: Db): void {
+  const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
+  for (let v = row.user_version; v < MIGRATIONS.length; v++) {
+    db.exec("BEGIN");
+    try {
+      db.exec(MIGRATIONS[v] as string);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+}
+
+export function openDb(path: string): Db {
+  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
+  migrate(db);
+  return db;
+}
+
+/** Run `fn` in one transaction. */
+export function tx<T>(db: Db, fn: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const out = fn();
+    db.exec("COMMIT");
+    return out;
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+export const nowIso = () => new Date().toISOString();
+export const isoIn = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+/** Delete expired rows; run periodically. */
+export function sweep(db: Db): void {
+  const now = nowIso();
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
+  db.prepare("DELETE FROM oauth_states WHERE expires_at < ?").run(now);
+  db.prepare("DELETE FROM telegram_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
+}

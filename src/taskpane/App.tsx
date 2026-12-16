@@ -14,14 +14,14 @@ import { AccountView } from "../modules/account/AccountView";
 import type { HostInfo } from "../services/office/officeHost";
 import { AutoConvertProvider } from "../hooks/useAutoConvert";
 
-export function renderView(view: View, host: HostInfo | null) {
+export function renderView(view: View, host: HostInfo | null, navigate?: (view: View) => void) {
   switch (view) {
-    case "chat": return <ChatView />;
-    case "translate": return <TranslationView />;
+    case "chat": return <ChatView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
+    case "translate": return <TranslationView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
     case "translit": return <TransliterationView host={host} />;
-    case "templates": return <TemplatesView />;
-    case "writer": return <WriterView />;
-    case "format": return <FormattingView />;
+    case "templates": return <TemplatesView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
+    case "writer": return <WriterView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
+    case "format": return <FormattingView inWord={!!host?.inOffice} />;
     case "settings": return <SettingsView host={host} />;
     case "account": return <AccountView />;
   }
@@ -37,7 +37,7 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
           <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
           <NavBar active={view} onSelect={setView} />
         </div>
-        <main className="qa-main">{renderView(view, host)}</main>
+        <main className="qa-main">{renderView(view, host, setView)}</main>
       </div>
     </AutoConvertProvider>
   );

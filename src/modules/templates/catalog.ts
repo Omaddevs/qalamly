@@ -7,8 +7,8 @@ const toNewLatin = (text: string) => convert(text, detectScript(text), "new");
 // shape is served by the backend (GET /templates), so templates can be managed
 // without shipping a new add-in build.
 
-export type TemplateCategory = "academic" | "business" | "personal";
-export const TEMPLATE_CATEGORIES: readonly TemplateCategory[] = ["academic", "business", "personal"];
+export type TemplateCategory = "official" | "business" | "personal";
+export const TEMPLATE_CATEGORIES: readonly TemplateCategory[] = ["official", "business", "personal"];
 
 /** Page layout used to draw the thumbnail preview. */
 export type TemplateLayout = "titlePage" | "article" | "letter" | "report" | "minutes" | "contract" | "cv" | "slides";
@@ -26,182 +26,93 @@ export interface TemplateInfo {
 
 const ALL: readonly Locale[] = ["uz", "ru", "en"];
 
-export const TEMPLATES: readonly TemplateInfo[] = [
-  // ── Academic ────────────────────────────────────────────────
-  {
-    id: "independent-work", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Mustaqil iş", en: "Independent work", ru: "Самостоятельная работа" },
-    description: {
-      uz: "Titul varaği, reja, kiriş, asosiy qism, xulosa va adabiyotlar röyxati.",
-      en: "Title page, outline, introduction, main part, conclusion and references.",
-      ru: "Титульный лист, план, введение, основная часть, заключение и литература.",
-    },
-  },
-  {
-    id: "coursework", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Kurs işi", en: "Coursework", ru: "Курсовая работа" },
-    description: {
-      uz: "Boblar va paragraflarga bölingan kurs işi tuzilmasi, mundarija bilan.",
-      en: "Coursework structure with chapters, sections and a table of contents.",
-      ru: "Структура курсовой работы с главами, параграфами и оглавлением.",
-    },
-  },
-  {
-    id: "bachelor-thesis", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Bitiruv malakaviy işi (bakalavr)", en: "Bachelor's thesis", ru: "Выпускная квалификационная работа (бакалавр)" },
-    description: {
-      uz: "Annotatsiya, kiriş, uç bob, xulosa, adabiyotlar va ilovalar.",
-      en: "Abstract, introduction, three chapters, conclusion, references and appendices.",
-      ru: "Аннотация, введение, три главы, заключение, литература и приложения.",
-    },
-  },
-  {
-    id: "master-thesis", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Magistrlik dissertatsiyasi", en: "Master's thesis", ru: "Магистерская диссертация" },
-    description: {
-      uz: "Mavzuning dolzarbligi, maqsad va vazifalar, ilmiy yangilik, boblar va xulosa.",
-      en: "Relevance, aims and objectives, novelty, chapters and conclusion.",
-      ru: "Актуальность, цели и задачи, научная новизна, главы и заключение.",
-    },
-  },
-  {
-    id: "dissertation", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Dissertatsiya", en: "Dissertation", ru: "Диссертация" },
-    description: {
-      uz: "Doktorlik (PhD/DSc) dissertatsiyasi tuzilmasi: avtoreferat bölimlari bilan.",
-      en: "Doctoral (PhD/DSc) dissertation structure, including summary sections.",
-      ru: "Структура докторской (PhD/DSc) диссертации с разделами автореферата.",
-    },
-  },
-  {
-    id: "research-article", category: "academic", layout: "article", languages: ALL, format: "DOCX",
-    title: { uz: "Ilmiy maqola", en: "Research article", ru: "Научная статья" },
-    description: {
-      uz: "Annotatsiya, kalit sözlar, kiriş, metodlar, natijalar, muhokama, adabiyotlar.",
-      en: "Abstract, keywords, introduction, methods, results, discussion, references.",
-      ru: "Аннотация, ключевые слова, введение, методы, результаты, обсуждение, литература.",
-    },
-  },
-  {
-    id: "abstract", category: "academic", layout: "titlePage", languages: ALL, format: "DOCX",
-    title: { uz: "Referat", en: "Abstract (essay)", ru: "Реферат" },
-    description: {
-      uz: "Titul varaği, mundarija, kiriş, mavzu böyiça bölimlar va xulosa.",
-      en: "Title page, contents, introduction, topic sections and conclusion.",
-      ru: "Титульный лист, содержание, введение, разделы по теме и заключение.",
-    },
-  },
-  {
-    id: "textbook", category: "academic", layout: "report", languages: ALL, format: "DOCX",
-    title: { uz: "Darslik", en: "Textbook", ru: "Учебник" },
-    description: {
-      uz: "Boblar, mavzular, nazorat savollari va glossariy bilan darslik tuzilmasi.",
-      en: "Textbook structure with chapters, topics, review questions and a glossary.",
-      ru: "Структура учебника: главы, темы, контрольные вопросы и глоссарий.",
-    },
-  },
-  {
-    id: "study-guide", category: "academic", layout: "report", languages: ALL, format: "DOCX",
-    title: { uz: "Öquv qöllanma", en: "Study guide", ru: "Учебное пособие" },
-    description: {
-      uz: "Mavzular böyiça qisqa nazariya, misollar, topşiriqlar va testlar.",
-      en: "Short theory per topic, examples, assignments and tests.",
-      ru: "Краткая теория по темам, примеры, задания и тесты.",
-    },
-  },
-  {
-    id: "presentation-notes", category: "academic", layout: "slides", languages: ALL, format: "DOCX",
-    title: { uz: "Taqdimot matni", en: "Presentation script", ru: "Текст к презентации" },
-    description: {
-      uz: "Har bir slayd uçun sarlavha, asosiy fikrlar va sözlovçi matni.",
-      en: "Per-slide title, key points and speaker notes.",
-      ru: "Для каждого слайда: заголовок, тезисы и текст выступления.",
-    },
-  },
+type Entry = [id: string, category: TemplateCategory, layout: TemplateLayout, title: Record<Locale, string>, description: Record<Locale, string>];
+
+// Uzbek texts use the add-in's own orthography (ö, ğ, ş, ç), like the rest of the interface.
+const ENTRIES: Entry[] = [
+  // ── Office paperwork ────────────────────────────────────────
+  ["application", "official", "letter",
+    { uz: "Ariza", en: "Application", ru: "Заявление" },
+    { uz: "Rahbar nomiga ariza: ta’til, işga qabul, ötkaziş va boşqa sörovlar.", en: "Application to a manager: leave, hiring, transfer and other requests.", ru: "Заявление на имя руководителя: отпуск, приём, перевод и другие просьбы." }],
+  ["explanatory-note", "official", "letter",
+    { uz: "Tuşuntiriş xati", en: "Explanatory note", ru: "Объяснительная записка" },
+    { uz: "Keçikiş, kelmaslik yoki boşqa holat böyiça rasmiy tuşuntiriş.", en: "A formal explanation of a delay, absence or other incident.", ru: "Официальное объяснение опоздания, отсутствия или другого случая." }],
+  ["memo", "official", "letter",
+    { uz: "Bildirişnoma (xizmat xati)", en: "Internal memo", ru: "Служебная записка" },
+    { uz: "Taşkilot içida rahbarga taklif, sörov yoki ma’lumot.", en: "A proposal, request or report to a manager inside the organisation.", ru: "Предложение, просьба или информация руководителю внутри организации." }],
+  ["power-of-attorney", "official", "contract",
+    { uz: "Işonçnoma", en: "Power of attorney", ru: "Доверенность" },
+    { uz: "Vakolatlar röyxati, muddat va imzolar bilan işonçnoma.", en: "Power of attorney with the list of powers, term and signatures.", ru: "Доверенность с перечнем полномочий, сроком и подписями." }],
+  ["order", "official", "report",
+    { uz: "Buyruq", en: "Order", ru: "Приказ" },
+    { uz: "Rahbar buyruği: asos, «Buyuraman», topşiriqlar va mas’ullar.", en: "Director's order: grounds, instructions, owners and deadlines.", ru: "Приказ руководителя: основание, «Приказываю», поручения и ответственные." }],
+  ["act", "official", "minutes",
+    { uz: "Dalolatnoma", en: "Act (certificate of record)", ru: "Акт" },
+    { uz: "Qabul qiliş, topşiriş, tekşiruv yoki hisobdan çiqariş dalolatnomasi.", en: "Act of acceptance, handover, inspection or write-off.", ru: "Акт приёма-передачи, проверки или списания." }],
+  ["certificate", "official", "letter",
+    { uz: "Ma’lumotnoma", en: "Certificate", ru: "Справка" },
+    { uz: "Iş joyi, maoş yoki boşqa faktni tasdiqlovçi ma’lumotnoma.", en: "A certificate confirming employment, salary or another fact.", ru: "Справка с места работы, о зарплате или другом факте." }],
+  ["reference", "official", "letter",
+    { uz: "Tavsifnoma", en: "Character reference", ru: "Характеристика" },
+    { uz: "Xodim haqida: faoliyati, yutuqlari va şaxsiy fazilatlari.", en: "About an employee: career, achievements and personal qualities.", ru: "О сотруднике: деятельность, достижения и личные качества." }],
+  ["appeal", "official", "letter",
+    { uz: "Murojaat (şikoyat)", en: "Appeal / complaint", ru: "Обращение (жалоба)" },
+    { uz: "Davlat organi yoki taşkilotga aniq va xuşmuomala murojaat.", en: "A clear, polite appeal to a state body or organisation.", ru: "Чёткое и вежливое обращение в госорган или организацию." }],
+  ["meeting-minutes", "official", "minutes",
+    { uz: "Yiğiliş bayonnomasi", en: "Meeting minutes", ru: "Протокол собрания" },
+    { uz: "Iştirokçilar, kun tartibi, eşitildi, qaror qilindi va mas’ullar.", en: "Attendees, agenda, discussion, decisions and owners.", ru: "Участники, повестка дня, слушали, постановили и ответственные." }],
   // ── Business ────────────────────────────────────────────────
-  {
-    id: "business-letter", category: "business", layout: "letter", languages: ALL, format: "DOCX",
-    title: { uz: "Rasmiy xat", en: "Business letter", ru: "Деловое письмо" },
-    description: {
-      uz: "Blankali rasmiy xat: rekvizitlar, sana, raqam, murojaat va imzo.",
-      en: "Letterhead business letter: details, date, reference, salutation and signature.",
-      ru: "Деловое письмо на бланке: реквизиты, дата, номер, обращение и подпись.",
-    },
-  },
-  {
-    id: "application", category: "business", layout: "letter", languages: ALL, format: "DOCX",
-    title: { uz: "Ariza", en: "Official application", ru: "Заявление" },
-    description: {
-      uz: "Rahbar nomiga ariza: kimga, kimdan, matn, sana va imzo.",
-      en: "Application addressed to a manager: to, from, body, date and signature.",
-      ru: "Заявление на имя руководителя: кому, от кого, текст, дата и подпись.",
-    },
-  },
-  {
-    id: "report", category: "business", layout: "report", languages: ALL, format: "DOCX",
-    title: { uz: "Hisobot", en: "Report", ru: "Отчёт" },
-    description: {
-      uz: "Qisqaça xulosa, natijalar, jadvallar, tahlil va tavsiyalar.",
-      en: "Executive summary, results, tables, analysis and recommendations.",
-      ru: "Краткое резюме, результаты, таблицы, анализ и рекомендации.",
-    },
-  },
-  {
-    id: "meeting-minutes", category: "business", layout: "minutes", languages: ALL, format: "DOCX",
-    title: { uz: "Yiğiliş bayonnomasi", en: "Meeting minutes", ru: "Протокол собрания" },
-    description: {
-      uz: "Iştirokçilar, kun tartibi, eşitildi, qaror qilindi va mas’ullar.",
-      en: "Attendees, agenda, discussion, decisions and owners.",
-      ru: "Участники, повестка дня, слушали, постановили и ответственные.",
-    },
-  },
-  {
-    id: "contract", category: "business", layout: "contract", languages: ALL, format: "DOCX",
-    title: { uz: "Şartnoma şabloni", en: "Contract template", ru: "Шаблон договора" },
-    description: {
-      uz: "Tomonlar, şartnoma predmeti, majburiyatlar, tölov, muddat va rekvizitlar. Huquqiy maslahat örnini bosmaydi.",
-      en: "Parties, subject, obligations, payment, term and details. Not a substitute for legal advice.",
-      ru: "Стороны, предмет, обязанности, оплата, срок и реквизиты. Не заменяет юридическую консультацию.",
-    },
-  },
-  {
-    id: "proposal", category: "business", layout: "report", languages: ALL, format: "DOCX",
-    title: { uz: "Tijorat taklifi", en: "Proposal", ru: "Коммерческое предложение" },
-    description: {
-      uz: "Muammo, taklif etilayotgan yeçim, bosqiçlar, narx va aloqa ma’lumotlari.",
-      en: "Problem, proposed solution, timeline, pricing and contact details.",
-      ru: "Проблема, предлагаемое решение, этапы, стоимость и контакты.",
-    },
-  },
+  ["business-letter", "business", "letter",
+    { uz: "Rasmiy xat", en: "Business letter", ru: "Деловое письмо" },
+    { uz: "Blankali rasmiy xat: rekvizitlar, sana, raqam, murojaat va imzo.", en: "Letterhead business letter: details, date, reference, salutation and signature.", ru: "Деловое письмо на бланке: реквизиты, дата, номер, обращение и подпись." }],
+  ["proposal", "business", "report",
+    { uz: "Tijorat taklifi", en: "Commercial proposal", ru: "Коммерческое предложение" },
+    { uz: "Muammo, yeçim, bosqiçlar, narx jadvali va aloqa ma’lumotlari.", en: "Problem, solution, stages, price table and contact details.", ru: "Проблема, решение, этапы, таблица цен и контакты." }],
+  ["contract", "business", "contract",
+    { uz: "Şartnoma", en: "Contract", ru: "Договор" },
+    { uz: "Tomonlar, predmet, majburiyatlar, tölov, muddat va rekvizitlar. Huquqiy maslahat örnini bosmaydi.", en: "Parties, subject, obligations, payment, term and details. Not a substitute for legal advice.", ru: "Стороны, предмет, обязанности, оплата, срок и реквизиты. Не заменяет юридическую консультацию." }],
+  ["report", "business", "report",
+    { uz: "Hisobot", en: "Report", ru: "Отчёт" },
+    { uz: "Qisqaça xulosa, natijalar jadvali, tahlil va tavsiyalar.", en: "Executive summary, results table, analysis and recommendations.", ru: "Краткое резюме, таблица результатов, анализ и рекомендации." }],
+  ["business-plan", "business", "titlePage",
+    { uz: "Biznes-reja", en: "Business plan", ru: "Бизнес-план" },
+    { uz: "Bozor tahlili, marketing, moliyaviy reja va xavflar: bölimma-bölim yoziladi.", en: "Market, marketing, financial plan and risks, written section by section.", ru: "Рынок, маркетинг, финансовый план и риски: пишется по разделам." }],
+  ["press-release", "business", "article",
+    { uz: "Press-reliz", en: "Press release", ru: "Пресс-релиз" },
+    { uz: "Yangilik sarlavhasi, asosiy fakt, iqtibos va OAV uçun aloqa.", en: "Headline, key facts, a quote and media contact.", ru: "Заголовок, ключевые факты, цитата и контакты для СМИ." }],
+  ["job-description", "business", "contract",
+    { uz: "Lavozim yöriqnomasi", en: "Job description", ru: "Должностная инструкция" },
+    { uz: "Talablar, vazifalar, huquqlar va javobgarlik: tasdiqlaş bloki bilan.", en: "Requirements, duties, rights and responsibility, with an approval block.", ru: "Требования, обязанности, права и ответственность, с грифом утверждения." }],
+  ["regulation", "business", "contract",
+    { uz: "Nizom", en: "Regulation", ru: "Положение" },
+    { uz: "Bölim, mukofotlaş yoki tanlov haqidagi içki nizom.", en: "Internal regulation on a department, bonuses or a competition.", ru: "Внутреннее положение об отделе, премировании или конкурсе." }],
   // ── Personal ────────────────────────────────────────────────
-  {
-    id: "cv", category: "personal", layout: "cv", languages: ALL, format: "DOCX",
-    title: { uz: "CV (rezyume, batafsil)", en: "CV", ru: "CV (подробное)" },
-    description: {
-      uz: "Ta’lim, iş tajribasi, ilmiy işlar, könikmalar va tillar: batafsil format.",
-      en: "Education, experience, publications, skills and languages in full detail.",
-      ru: "Образование, опыт, публикации, навыки и языки в подробном формате.",
-    },
-  },
-  {
-    id: "resume", category: "personal", layout: "cv", languages: ALL, format: "DOCX",
-    title: { uz: "Rezyume (qisqa)", en: "Resume", ru: "Резюме (краткое)" },
-    description: {
-      uz: "Bir sahifalik rezyume: maqsad, tajriba, könikmalar va aloqa.",
-      en: "One-page resume: objective, experience, skills and contact.",
-      ru: "Резюме на одну страницу: цель, опыт, навыки и контакты.",
-    },
-  },
-  {
-    id: "recommendation-letter", category: "personal", layout: "letter", languages: ALL, format: "DOCX",
-    title: { uz: "Tavsiyanoma", en: "Recommendation letter", ru: "Рекомендательное письмо" },
-    description: {
-      uz: "Tavsiya beruvçi, nomzod bilan tanişlik, yutuqlar va tavsiya.",
-      en: "Referee, relationship to the candidate, achievements and endorsement.",
-      ru: "Рекомендатель, знакомство с кандидатом, достижения и рекомендация.",
-    },
-  },
+  ["cv", "personal", "cv",
+    { uz: "CV (batafsil)", en: "CV", ru: "CV (подробное)" },
+    { uz: "Ta’lim, iş tajribasi, loyihalar, könikmalar va tillar.", en: "Education, experience, projects, skills and languages in full detail.", ru: "Образование, опыт, проекты, навыки и языки." }],
+  ["resume", "personal", "cv",
+    { uz: "Rezyume (qisqa)", en: "Resume", ru: "Резюме (краткое)" },
+    { uz: "Bir sahifalik rezyume: maqsad, tajriba, könikmalar va aloqa.", en: "One-page resume: objective, experience, skills and contact.", ru: "Резюме на одну страницу: цель, опыт, навыки и контакты." }],
+  ["cover-letter", "personal", "letter",
+    { uz: "Qöşimça xat (cover letter)", en: "Cover letter", ru: "Сопроводительное письмо" },
+    { uz: "Işga ariza bilan yuboriladigan qisqa va ta’sirli xat.", en: "A short, persuasive letter sent with a job application.", ru: "Короткое убедительное письмо к отклику на вакансию." }],
+  ["recommendation-letter", "personal", "letter",
+    { uz: "Tavsiyanoma", en: "Recommendation letter", ru: "Рекомендательное письмо" },
+    { uz: "Tavsiya beruvçi, nomzod bilan tanişlik, yutuqlar va tavsiya.", en: "Referee, relationship to the candidate, achievements and endorsement.", ru: "Рекомендатель, знакомство с кандидатом, достижения и рекомендация." }],
+  ["invitation", "personal", "letter",
+    { uz: "Taklifnoma", en: "Invitation", ru: "Приглашение" },
+    { uz: "Tadbirga rasmiy taklif: sana, vaqt, joy va dastur.", en: "Formal invitation to an event: date, time, venue and programme.", ru: "Официальное приглашение: дата, время, место и программа." }],
+  ["greeting", "personal", "letter",
+    { uz: "Tabriknoma", en: "Congratulations", ru: "Поздравление" },
+    { uz: "Yubiley, bayram yoki yutuq munosabati bilan tabrik.", en: "Congratulations on an anniversary, holiday or achievement.", ru: "Поздравление с юбилеем, праздником или достижением." }],
+  ["thank-you-letter", "personal", "letter",
+    { uz: "Minnatdorçilik xati", en: "Letter of thanks", ru: "Благодарственное письмо" },
+    { uz: "Hamkor, xodim yoki homiyga rasmiy minnatdorçilik.", en: "Official thanks to a partner, employee or sponsor.", ru: "Официальная благодарность партнёру, сотруднику или спонсору." }],
 ];
+
+export const TEMPLATES: readonly TemplateInfo[] = ENTRIES.map(([id, category, layout, title, description]) => ({
+  id, category, layout, languages: ALL, format: "DOCX", title, description,
+}));
 
 /** Case-insensitive search over titles and descriptions in every language. */
 export function searchTemplates(

@@ -1,5 +1,5 @@
-// Formatting settings and presets. Everything is configurable: the academic
-// preset is a starting point, not an assumption about every university.
+// Formatting settings and presets. Everything is configurable: the presets are
+// starting points, not an assumption about every organisation's rules.
 
 export type Alignment = "left" | "center" | "right" | "justify";
 
@@ -22,18 +22,33 @@ export interface FormattingSettings {
   margins: PageMarginsCm;
 }
 
-export type PresetId = "academic" | "custom";
+export type PresetId = "official" | "business";
 
-export const ACADEMIC_PRESET: FormattingSettings = {
+/** Official papers in Uzbekistan: Times New Roman 14, justified, wide left margin for filing. */
+export const OFFICIAL_PRESET: FormattingSettings = {
   fontName: "Times New Roman",
   fontSizePt: 14,
   alignment: "justify",
-  lineSpacing: 1.5,
+  lineSpacing: 1,
   spaceBeforePt: 0,
   spaceAfterPt: 0,
   firstLineIndentCm: 1.25,
   margins: { top: 2, bottom: 2, left: 3, right: 1.5 },
 };
+
+/** Everyday business documents: Word's modern defaults. */
+export const BUSINESS_PRESET: FormattingSettings = {
+  fontName: "Calibri",
+  fontSizePt: 11,
+  alignment: "left",
+  lineSpacing: 1.15,
+  spaceBeforePt: 0,
+  spaceAfterPt: 8,
+  firstLineIndentCm: 0,
+  margins: { top: 2, bottom: 2, left: 2, right: 2 },
+};
+
+export const PRESETS: Record<PresetId, FormattingSettings> = { official: OFFICIAL_PRESET, business: BUSINESS_PRESET };
 
 export const FONT_OPTIONS = [
   "Times New Roman", "Arial", "Calibri", "Cambria", "Georgia", "Verdana", "Tahoma", "Segoe UI",
@@ -56,7 +71,7 @@ function clamp(value: number, min: number, max: number): number {
 /** Bring user-entered values into safe ranges before anything touches the document. */
 export function normalizeSettings(s: FormattingSettings): FormattingSettings {
   return {
-    fontName: s.fontName.trim() || ACADEMIC_PRESET.fontName,
+    fontName: s.fontName.trim() || OFFICIAL_PRESET.fontName,
     fontSizePt: clamp(s.fontSizePt, LIMITS.fontSizePt.min, LIMITS.fontSizePt.max),
     alignment: s.alignment,
     lineSpacing: clamp(s.lineSpacing, 1, 3),

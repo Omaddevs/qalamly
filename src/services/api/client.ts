@@ -30,7 +30,7 @@ export interface RequestOptions {
   lang?: string;
 }
 
-/** Thin JSON client for the qalam ai FastAPI backend. */
+/** Thin JSON client for the qalamly backend (backend/). */
 export class ApiClient {
   constructor(
     private readonly config: ApiConfigResult = getApiConfig(),

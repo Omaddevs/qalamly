@@ -1,7 +1,18 @@
+import type { Attachment } from "./attachments";
+import type { ActionResult, WordAction } from "../../services/office/wordActions";
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  /** Files sent with a user message; they travel with it for the rest of the conversation. */
+  attachments?: Attachment[];
+  /** Document actions the answer proposes (chat in Word). */
+  actions?: WordAction[];
+  /** Paragraph count of the outline the answer saw: actions naming paragraphs need the same document. */
+  outlineParagraphs?: number;
+  /** Results once the actions were applied, one per action. */
+  results?: ActionResult[];
 }
 
 /** What document content is attached to a chat request. */

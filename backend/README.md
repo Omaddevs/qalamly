@@ -1,44 +1,157 @@
-# qalam ai backend (placeholder)
+# qalamly backend
 
-Reserved for the future **FastAPI** service (Python 3.11+, PostgreSQL, Redis).
-Nothing is implemented yet; see `docs/ARCHITECTURE.md` §6 for the planned API.
+The server behind the qalamly Word add-in: accounts (password, Telegram, Google), the AI
+features (Claude), translation, and daily usage limits. It is the **only** place that holds
+provider keys: the add-in talks to it over HTTPS via `VITE_API_BASE_URL`.
 
-The backend is the **only** place where AI and translation provider API keys
-will live (in `backend/.env`, never committed). The Word add-in talks to it
-over HTTPS via `VITE_API_BASE_URL`.
+Node.js 22.13+ (tested on 24) · TypeScript · Fastify 5 · SQLite (`node:sqlite`, built into
+Node, no database server) · Anthropic SDK.
 
-## Sign-in contract (already used by the add-in)
+## Running it
 
-The add-in's Account screen (`src/modules/account`) speaks the same auth API as
-the qalam-ai web app, so one account works in both. Paths are relative to
-`VITE_API_BASE_URL` (e.g. `https://api.qalam.ai/api/v1`). Requests send
-`X-Lang: uz|en|ru`; errors are `{ "error": { "code", "message" } }`.
+```bash
+cd backend
+npm install
+cp .env.example .env        # then set JWT_SECRET and ANTHROPIC_API_KEY
+npm run dev                 # watches and restarts; https://localhost:8787
+```
+
+In development the server uses the Office add-in dev certificate
+(`~/.office-addin-dev-certs`, created by `npm run certs:install` in the add-in), so Word can
+call it over HTTPS. Point the add-in at it in the project root's `.env`:
+
+```bash
+VITE_API_BASE_URL=https://localhost:8787
+```
+
+…and add `https://localhost:8787` to `<AppDomains>` in `manifest.xml` (needed for the Google
+sign-in dialog).
+
+| Command | |
+|---|---|
+| `npm run dev` | Development server with reload |
+| `npm test` | Tests (in memory, no network, fake AI) |
+| `npm run typecheck` | TypeScript |
+| `npm run build` then `npm start` | Production build and start |
+
+### Production
+
+- `NODE_ENV=production`, a long random `JWT_SECRET`, `PUBLIC_URL` set to the public HTTPS
+  address, `CORS_ORIGINS` set to the add-in's host.
+- HTTPS: either `TLS_CERT_FILE` / `TLS_KEY_FILE`, or a reverse proxy in front with
+  `TRUST_PROXY=1`.
+- Keep `DATABASE_PATH` on persistent storage and back the file up (SQLite: copy it while
+  the server runs with `sqlite3 qalam.db ".backup backup.db"`).
+- Stop with SIGTERM: the server finishes open requests, stops the Telegram bot and closes
+  the database.
+
+## Configuration
+
+All settings are environment variables, validated at startup (`src/config.ts`); a wrong
+value stops the server with a message naming it. See `.env.example` for the full list.
+Features turn on when their settings are present: no `ANTHROPIC_API_KEY` → AI endpoints
+answer `AI_NOT_CONFIGURED`; no Telegram bot → `TG_NOT_CONFIGURED`; no Google client →
+`GOOGLE_NOT_CONFIGURED`. `GET /health` reports which are on.
+
+## API
+
+JSON over HTTPS. Protected routes take `Authorization: Bearer <accessToken>`. Requests may
+send `X-Lang: uz|en|ru`; error messages come back in that language. Every error is
+`{ "error": { "code", "message" } }`.
+
+### Accounts (same contract the add-in's Account screen uses)
 
 | Method | Path | Body | Answer |
 | --- | --- | --- | --- |
-| POST | `/auth/login` | `{ login, password }` | `{ accessToken, user }` |
 | POST | `/auth/register` | `{ login, password, name? }` | `{ accessToken, user }` |
+| POST | `/auth/login` | `{ login, password }` | `{ accessToken, user }` |
 | POST | `/auth/refresh` | — (httpOnly refresh cookie) | `{ accessToken, user }` |
-| POST | `/auth/logout` | — | — |
-| POST | `/auth/telegram/start` | `{ phone, mode }` | `{ id, botUrl, phone }` |
+| POST | `/auth/logout` | — | 204 |
+| POST | `/auth/telegram/start` | `{ phone, mode }` | `{ id, botUrl, botUsername, phone }` |
 | GET | `/auth/telegram/{id}` | — | `{ status: pending\|opened\|verified\|expired, code? }` |
 | POST | `/auth/telegram/{id}/verify` | `{ code, mode, name? }` | `{ accessToken, user }` |
-| GET | `/auth/google?mode=&lang=&client=office` | — | opens in an Office dialog (see below) |
+| GET | `/auth/google?mode=&lang=&client=office` | — | Office dialog flow (below) |
+| GET | `/me` | — | `{ user }` |
+| GET | `/me/subscription` | — | `{ plan, planExpiresAt, usage: { day, used, limit, remaining, resetsAt } }` |
 
-`login` is an e-mail or `+998XXXXXXXXX`. Error codes the UI reacts to:
-`ACCOUNT_EXISTS`, `ALREADY_SIGNED_IN` (offers «Kiriş»), `ACCOUNT_NOT_FOUND`
-(offers «Hisob yaratiş»), `TG_EXPIRED`, `TG_TOO_MANY`.
+`login` is an e-mail or a `+998XXXXXXXXX` number (any spelling of it). Codes the add-in reacts
+to: `ACCOUNT_EXISTS`, `ACCOUNT_NOT_FOUND`, `TG_EXPIRED`, `TG_TOO_MANY`.
 
-What the server must still do for the add-in (not needed by the web app):
+**Telegram:** the user opens `botUrl`, the bot asks them to share their contact, accepts only
+their *own* contact with the same number, then sends a 6-digit code. The status endpoint
+returns the code once verified, so the add-in can fill it in. A request lives 10 minutes,
+allows 5 code attempts and works once; at most 5 requests per number per hour. The bot uses
+long polling, so it needs no public webhook URL.
 
-- **CORS with credentials** for the add-in's origin (`https://localhost:3000`
-  in development, the production add-in host later), and the refresh cookie as
-  `SameSite=None; Secure`, because the task pane is a different origin.
-- **Google with `client=office`:** finish the OAuth trip on a page served from
-  the API's origin that calls `Office.context.ui.messageParent(JSON.stringify({ accessToken, user }))`
-  (or `{ error: { code, message } }`). The add-in ignores messages from any other
-  origin and validates the shape. The API's domain must be listed in the
-  manifest's `<AppDomains>`.
+**Google:** authorization code flow with PKCE and a one-time `state`. The last page calls
+`Office.context.ui.messageParent` with `{ accessToken, user }` or `{ error: { code, message } }`.
+Sign-in finds the account by Google id, then by verified e-mail (and links Google to it); with
+`mode=signup` it creates one. Google console: OAuth client "Web application", redirect URI
+`<PUBLIC_URL>/auth/google/callback`.
 
-The access token is kept only in memory in the add-in; nothing auth-related is
-written to localStorage (only the "fill the Telegram code automatically" preference).
+### AI
+
+Each call needs sign-in and takes units from the user's daily allowance (free: 40, pro: 600,
+`FREE_DAILY_UNITS` / `PRO_DAILY_UNITS`). A request costs by kind: write 1, template plan 1, template
+section 3. Chat and translation are priced by size: chat is 2, +1 for each full 10 000
+characters (messages, text files, document), +1 per image, +1 per started ~750 KB of PDF;
+translation is 1 per started 2 000 characters. No request costs more than 30 (`COST` and
+`SIZE` in `src/me/quota.ts`). A request that fails on the
+AI side is given back. `GET /me/subscription` reports `usage.used`, `limit`, `remaining`,
+`requests` and the `cost` table.
+
+| Method | Path | Body | Answer |
+| --- | --- | --- | --- |
+| POST | `/ai/chat` | `{ messages: [{ role: "user"\|"assistant", text }], document? }` | `{ message: { role, text }, truncated }` |
+| POST | `/ai/chat/stream` | same | `text/event-stream`: `delta {text}`… then `done {message, truncated}` or `error {error}` |
+| POST | `/ai/write` | `{ operation, text?, instructions? }` | `{ text, truncated }` |
+| POST | `/translate` | `{ texts: string[], source: "auto"\|lang, target: lang }` | `{ translations: string[] }` |
+| POST | `/ai/template/plan` | `{ template, topic, details?, lang: "uz"\|"ru"\|"en" }` (long works only) | `{ plan: { title, sections[] } }` |
+| POST | `/ai/template/write/stream` | `{ template, topic, details?, lang, plan?, section? }` (long works: plan + section index; short documents: neither) | SSE: `delta*` then `done { text, truncated }` or `error` |
+
+- `operation`: `generate` (needs `instructions`), `continue`, `expand`, `summarize`,
+  `rewrite`, `academic`, `spelling`, `grammar`, `intro`, `conclusion`, `annotation`, `titles`
+  (need `text`) — the same ids as `src/modules/writer/operations.ts`.
+- Languages: `uz ru en tr de it fr` (as `src/modules/translation/languages.ts`).
+- Limits: 40 chat messages of ≤ 8,000 characters, document ≤ 60,000, writer text ≤ 30,000,
+  translation ≤ 5,000 characters in ≤ 100 items.
+- AI errors: `AI_NOT_CONFIGURED`, `AI_BUSY` (rate limit or overload; try again),
+  `AI_UNAVAILABLE`, `AI_REFUSED`, `AI_BAD_OUTPUT`, `QUOTA_EXCEEDED` (429).
+
+Model: Claude Opus 5.5 (`ANTHROPIC_MODEL`), streamed, with server-side refusal fallbacks
+(beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`): if the model declines a
+request on safety grounds, the API reruns it on a fallback model in the same call. Document
+text is passed inside `<document>` tags and the prompts tell the model to treat it as data,
+not instructions.
+
+## Security
+
+- **Passwords:** scrypt (N=2¹⁵, r=8, p=1, 16-byte salt), parameters stored with each hash.
+- **Tokens:** access token = HS256 JWT, 15 minutes, kept only in the add-in's memory.
+  Refresh token = 256-bit random, httpOnly + Secure + SameSite=None cookie scoped to
+  `/auth`, stored only as a SHA-256 hash, **rotated on every use**; reusing an old one
+  revokes the whole session chain.
+- **CORS:** only `CORS_ORIGINS`, with credentials.
+- **Rate limits:** 300 requests/min per IP overall, 10/min on password and code endpoints,
+  30/min on AI endpoints.
+- **Headers:** helmet (CSP `default-src 'none'`, nosniff, HSTS, …). The Google dialog page
+  has its own nonce-based CSP.
+- **Logs:** `Authorization`, cookies and `Set-Cookie` are redacted. Request bodies (passwords,
+  document text) are never logged.
+- **Input:** every body is validated with zod; sizes are capped; one error format.
+
+## Layout
+
+```
+src/
+  index.ts          start, graceful shutdown, hourly cleanup of expired rows
+  app.ts            Fastify app: plugins, error handler, routes
+  config.ts         environment → typed, validated config
+  db.ts             SQLite, migrations (PRAGMA user_version)
+  errors.ts         error codes and their uz/en/ru messages
+  services.ts       wiring (replaced by fakes in tests)
+  auth/             users, sessions/tokens, password routes, Telegram, Google, guard
+  ai/               prompts, Claude client, AI routes
+  me/               profile, plan and daily quota
+test/               API tests through app.inject (no network)
+```

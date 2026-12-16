@@ -7,12 +7,12 @@ export interface Suggestion {
   label: MessageKey;
 }
 
-/** Quick prompts on the chat start screen. Clicking one fills the input; nothing is sent automatically. */
+/** Quick prompts on the chat start screen: everyday Word work. Clicking one fills the input; nothing is sent automatically. */
 export const SUGGESTIONS: readonly Suggestion[] = [
-  { id: "academic", color: "#8b5cf6", label: "chat.s.academic" },
+  { id: "format", color: "#8b5cf6", label: "chat.s.format" },
   { id: "grammar", color: "#0ea5e9", label: "chat.s.grammar" },
-  { id: "intro", color: "#8db310", label: "chat.s.intro" },
-  { id: "shorten", color: "#f97316", label: "chat.s.shorten" },
-  { id: "conclusion", color: "#22c55e", label: "chat.s.conclusion" },
-  { id: "edit", color: "#ec4899", label: "chat.s.edit" },
+  { id: "toc", color: "#8db310", label: "chat.s.toc" },
+  { id: "pages", color: "#f97316", label: "chat.s.pages" },
+  { id: "table", color: "#22c55e", label: "chat.s.table" },
+  { id: "cleanup", color: "#ec4899", label: "chat.s.cleanup" },
 ];

@@ -6,13 +6,17 @@ describe("template catalogue", () => {
     const ids = TEMPLATES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
-  it("covers every required template", () => {
-    const required = [
-      "independent-work", "coursework", "bachelor-thesis", "master-thesis", "dissertation", "research-article",
-      "abstract", "textbook", "study-guide", "presentation-notes", "business-letter", "application", "report",
-      "meeting-minutes", "contract", "proposal", "cv", "resume", "recommendation-letter",
+  it("matches the backend's template ids", () => {
+    const backend = [
+      "application", "explanatory-note", "memo", "power-of-attorney", "order", "act", "certificate",
+      "reference", "appeal", "meeting-minutes",
+      "business-letter", "proposal", "contract", "report", "business-plan", "press-release", "job-description", "regulation",
+      "cv", "resume", "cover-letter", "recommendation-letter", "invitation", "greeting", "thank-you-letter",
     ];
-    expect(TEMPLATES.map((t) => t.id).sort()).toEqual(required.sort());
+    expect(TEMPLATES.map((t) => t.id).sort()).toEqual(backend.sort());
+  });
+  it("has nothing for school or university", () => {
+    expect(TEMPLATES.map((t) => t.category)).not.toContain("academic");
   });
   it("every entry is complete in uz, en and ru", () => {
     for (const tpl of TEMPLATES) {
@@ -32,20 +36,20 @@ describe("searchTemplates", () => {
   });
   it("filters by category", () => {
     const res = searchTemplates(TEMPLATES, "", "personal");
-    expect(res.map((t) => t.id).sort()).toEqual(["cv", "recommendation-letter", "resume"]);
+    expect(res.map((t) => t.id).sort()).toEqual(["cover-letter", "cv", "greeting", "invitation", "recommendation-letter", "resume", "thank-you-letter"]);
   });
   it("matches any language, case-insensitively", () => {
-    expect(searchTemplates(TEMPLATES, "KURS").map((t) => t.id)).toContain("coursework");
+    expect(searchTemplates(TEMPLATES, "BUYRUQ").map((t) => t.id)).toContain("order");
     expect(searchTemplates(TEMPLATES, "договор").map((t) => t.id)).toContain("contract");
     expect(searchTemplates(TEMPLATES, "meeting").map((t) => t.id)).toEqual(["meeting-minutes"]);
   });
   it("combines query and category", () => {
-    expect(searchTemplates(TEMPLATES, "kurs", "business")).toEqual([]);
+    expect(searchTemplates(TEMPLATES, "buyruq", "personal")).toEqual([]);
   });
   it("finds Uzbek templates whatever script the query is typed in", () => {
     const ids = (q: string) => searchTemplates(TEMPLATES, q).map((t) => t.id);
-    expect(ids("mustaqil ish")).toContain("independent-work");
-    expect(ids("mustaqil iş")).toContain("independent-work");
-    expect(ids("мустақил иш")).toContain("independent-work");
+    expect(ids("ishonchnoma")).toContain("power-of-attorney");
+    expect(ids("işonçnoma")).toContain("power-of-attorney");
+    expect(ids("ишончнома")).toContain("power-of-attorney");
   });
 });

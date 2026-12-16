@@ -9,6 +9,7 @@ import { getApiConfig } from "../../services/api/config";
 import { authService, type AuthMode } from "../../services/auth/authService";
 import { loginProblem, normalizeLogin, passwordStrength, passwordTooShort } from "../../services/auth/validation";
 import { openAuthDialog } from "../../services/office/dialog";
+import { useBackend } from "../../hooks/useBackend";
 import { Wordmark } from "../../components/Logo";
 import { describeAuthError, type AuthErrorView } from "./authErrors";
 import { TelegramFlow } from "./TelegramFlow";
@@ -39,6 +40,7 @@ export function GoogleMark() {
 export function AuthPanel() {
   const { t, locale } = useI18n();
   const { setUser } = useAuth();
+  const { features } = useBackend();
   const [mode, setMode] = useState<AuthMode>("login");
   const isSignup = mode === "signup";
   const [name, setName] = useState("");
@@ -87,6 +89,7 @@ export function AuthPanel() {
     setNote(null);
     const api = getApiConfig();
     if (!api.ok) return setError({ msg: t("au.err.offline"), switchTo: null });
+    if (features && !features.google) return setError({ msg: t("au.g.disabled"), switchTo: null });
     setGoogleBusy(true);
     try {
       const res = await openAuthDialog(authService.googleUrl(mode, locale, api.baseUrl));
@@ -195,7 +198,12 @@ export function AuthPanel() {
             <button type="button" disabled={googleBusy} onClick={() => void google()}>
               {googleBusy ? <CircleNotch size={18} className="au-spin" /> : <GoogleMark />}Google
             </button>
-            <button type="button" onClick={() => { setError(null); setNote(null); setViaTelegram(true); }}>
+            <button type="button" onClick={() => {
+              setNote(null);
+              if (features && !features.telegram) return setError({ msg: t("au.tg.disabled"), switchTo: null });
+              setError(null);
+              setViaTelegram(true);
+            }}>
               <TelegramLogo size={19} weight="fill" color="#229ED9" />Telegram
             </button>
           </div>

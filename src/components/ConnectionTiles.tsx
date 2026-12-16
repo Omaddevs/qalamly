@@ -6,7 +6,10 @@ import { useBackend } from "../hooks/useBackend";
 import { getApiConfig } from "../services/api/config";
 import { meetsVersion, type HostInfo } from "../services/office/officeHost";
 
-/** Word and qalam ai server status, shown in Settings and in the header's status popover. */
+/** Technical details (host facts, server URL) are for developers; users see them only when something is wrong. */
+const SHOW_TECH = import.meta.env.DEV;
+
+/** Word and qalamly server status, shown in Settings and in the header's status popover. */
 export function ConnectionTiles({ host }: { host: HostInfo | null }) {
   const { t } = useI18n();
   const { status, recheck } = useBackend();
@@ -34,7 +37,7 @@ export function ConnectionTiles({ host }: { host: HostInfo | null }) {
             <span className={`st-pill ${word.tone}`}><i />{word.label}</span>
           </span>
         </div>
-        {host?.inOffice ? (
+        {host?.inOffice ? (SHOW_TECH || !apiOk) && (
           <>
             <dl className="st-facts" data-testid="host-status">
               <div><dt>{t("status.platform")}</dt><dd>{host.platform ?? unknown}</dd></div>
@@ -57,13 +60,14 @@ export function ConnectionTiles({ host }: { host: HostInfo | null }) {
             <span className={`st-pill ${server.tone}`}><i />{server.label}</span>
           </span>
         </div>
-        {api.ok ? <code className="st-url">{api.baseUrl}</code> : <p className="st-tile-note">{t("conn.body")}</p>}
-        <button type="button" className="tr-chip st-recheck" onClick={recheck} disabled={status === "checking"}>
+        {status !== "connected" && <p className="st-tile-note">{t("conn.body")}</p>}
+        {SHOW_TECH && api.ok && <code className="st-url">{api.baseUrl}</code>}
+        {(SHOW_TECH || status !== "connected") && <button type="button" className="tr-chip st-recheck" onClick={recheck} disabled={status === "checking"}>
           {status === "checking"
             ? <CircleNotch size={13} weight="bold" style={{ animation: "qa-spin 0.9s linear infinite" }} />
             : <ArrowClockwise size={13} weight="bold" />}
           {t("set.recheck")}
-        </button>
+        </button>}
       </div>
     </div>
   );

@@ -1,0 +1,98 @@
+import type { FastifyInstance } from "fastify";
+import { buildApp } from "../src/app.js";
+import type { Ai, AiText, ChatInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import type { TemplatePlan } from "../src/ai/templates.js";
+import type { WordAction } from "../src/ai/wordTools.js";
+import type { TelegramApi, TelegramUpdate } from "../src/auth/telegram.js";
+import { loadConfig } from "../src/config.js";
+import { openDb } from "../src/db.js";
+import { makeServices, type Services } from "../src/services.js";
+
+export class FakeAi implements Ai {
+  calls: { kind: string; input: unknown }[] = [];
+  fail: Error | null = null;
+  reply = "Javob";
+
+  private done(kind: string, input: unknown): AiText {
+    this.calls.push({ kind, input });
+    if (this.fail) throw this.fail;
+    return { text: this.reply, truncated: false, usage: { input: 10, output: 5 } };
+  }
+  /** Word actions the next chat answer proposes. */
+  actions: WordAction[] = [];
+  async chat(input: ChatInput, opts?: { onText?: (d: string) => void }) {
+    const out = this.done("chat", input);
+    opts?.onText?.(out.text.slice(0, 2));
+    opts?.onText?.(out.text.slice(2));
+    return { ...out, actions: input.word ? this.actions : [] };
+  }
+  async write(input: WriteInput) {
+    return this.done("write", input);
+  }
+  async translate(input: TranslateInput) {
+    const out = this.done("translate", input);
+    return { translations: input.texts.map((t) => `[${input.target}] ${t}`), usage: out.usage };
+  }
+  plan: TemplatePlan = {
+    title: "Yurak",
+    sections: [
+      { heading: "KIRISH", kind: "intro", subsections: [], brief: "" },
+      { heading: "I BOB. Nazariya", kind: "chapter", subsections: ["1.1. Tuzilishi"], brief: "" },
+      { heading: "XULOSA", kind: "conclusion", subsections: [], brief: "" },
+    ],
+  };
+  async templatePlan(input: TemplateInput) {
+    const out = this.done("templatePlan", input);
+    return { plan: this.plan, usage: out.usage };
+  }
+  async templateWrite(input: TemplateWriteInput, opts?: { onText?: (d: string) => void }) {
+    const out = this.done("templateWrite", input);
+    opts?.onText?.(out.text);
+    return out;
+  }
+}
+
+export class FakeTelegram implements TelegramApi {
+  username = "qalam_test_bot";
+  sent: { chatId: string; text: string }[] = [];
+  async sendMessage(chatId: string, text: string) {
+    this.sent.push({ chatId, text });
+  }
+  async getUpdates(): Promise<TelegramUpdate[]> {
+    return [];
+  }
+}
+
+export interface TestApp {
+  app: FastifyInstance;
+  s: Services;
+  ai: FakeAi;
+  tg: FakeTelegram;
+  telegram: NonNullable<Awaited<ReturnType<typeof buildApp>>["telegram"]>;
+}
+
+export async function makeApp(env: Record<string, string> = {}): Promise<TestApp> {
+  const config = loadConfig({
+    NODE_ENV: "test",
+    JWT_SECRET: "test-secret-test-secret-test-secret-123",
+    FREE_DAILY_UNITS: "6",
+    ...env,
+  });
+  const ai = new FakeAi();
+  const tg = new FakeTelegram();
+  const s = makeServices(config, openDb(":memory:"), { ai, telegram: tg });
+  const { app, telegram } = await buildApp(s, { logger: false });
+  return { app, s, ai, tg, telegram: telegram! };
+}
+
+/** The refresh cookie from a response, as a Cookie header value. */
+export function refreshCookie(res: { cookies: { name: string; value: string }[] }): string {
+  const c = res.cookies.find((x) => x.name === "qalam_rt");
+  if (!c) throw new Error("no refresh cookie");
+  return `qalam_rt=${c.value}`;
+}
+
+export async function register(app: FastifyInstance, login = "ali@example.com", password = "parol1234") {
+  const res = await app.inject({ method: "POST", url: "/auth/register", payload: { login, password, name: "Ali" } });
+  return { res, body: res.json() as { accessToken: string; user: { id: string } } };
+}

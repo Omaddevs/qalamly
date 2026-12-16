@@ -1,6 +1,6 @@
-"""Convert Uzbek Latin UI strings to the qalam ai orthography (oʻ→ö, gʻ→ğ, sh→ş, ch→ç).
+"""Convert Uzbek Latin UI strings to the qalamly orthography (oʻ→ö, gʻ→ğ, sh→ş, ch→ç).
 
-Used for the add-in's own interface texts, so they match the qalam ai web app.
+Used for the add-in's own interface texts, so they match the qalamly web app.
 (The document transliteration engine — stage 4 — is a separate, tested TypeScript module.)
 Usage: python3 -I scripts/uz-yangi-lotin.py <file> --mode locale|catalog|manifest
 """

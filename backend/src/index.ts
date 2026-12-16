@@ -1,0 +1,57 @@
+// Entry point: load config, open the database, start the HTTP server and the Telegram bot,
+// and shut everything down cleanly on SIGINT / SIGTERM.
+
+import { ClaudeAi } from "./ai/service.js";
+import { buildApp } from "./app.js";
+import { telegramApi } from "./auth/telegram.js";
+import { loadConfig } from "./config.js";
+import { openDb, sweep } from "./db.js";
+import { makeServices } from "./services.js";
+
+async function main() {
+  const config = loadConfig();
+  const db = openDb(config.DATABASE_PATH);
+  const ai = config.ANTHROPIC_API_KEY ? new ClaudeAi(config.ANTHROPIC_API_KEY, config.ANTHROPIC_MODEL) : null;
+  const tg = config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_BOT_USERNAME
+    ? telegramApi(config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_BOT_USERNAME)
+    : null;
+  const services = makeServices(config, db, { ai, telegram: tg });
+  const { app, telegram } = await buildApp(services);
+
+  const stop = new AbortController();
+  const bot = telegram?.run(stop.signal);
+  const sweeper = setInterval(() => sweep(db), 60 * 60_000);
+  sweep(db);
+
+  if (!ai) app.log.warn("ANTHROPIC_API_KEY is not set: AI endpoints answer AI_NOT_CONFIGURED");
+  if (!tg) app.log.info("Telegram bot not configured: Telegram sign-in is off");
+  if (!config.tls) app.log.warn("Serving plain HTTP: the add-in in Word needs HTTPS (set TLS_CERT_FILE / TLS_KEY_FILE)");
+
+  await app.listen({ host: config.HOST, port: config.PORT });
+  app.log.info(`qalam backend ready at ${config.publicUrl}`);
+
+  let closing = false;
+  const shutdown = async (signal: string) => {
+    if (closing) return;
+    closing = true;
+    app.log.info({ signal }, "shutting down");
+    stop.abort();
+    clearInterval(sweeper);
+    const force = setTimeout(() => process.exit(1), 10_000).unref();
+    try {
+      await app.close();
+      await bot;
+      db.close();
+    } finally {
+      clearTimeout(force);
+      process.exit(0);
+    }
+  };
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

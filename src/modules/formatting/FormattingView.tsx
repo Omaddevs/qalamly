@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@fluentui/react-components";
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArrowCounterClockwise, FileText, GraduationCap, Info, Minus, Paragraph, Plus, SlidersHorizontal, TextAa, TextT,
+  ArrowCounterClockwise, Briefcase, CheckCircle, CircleNotch, FileText, Info, Minus, Paragraph, Plus, SlidersHorizontal, Stamp, TextAa, TextT, WarningCircle,
   TextAlignCenter, TextAlignJustify, TextAlignLeft, TextAlignRight,
 } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { PickerButton } from "../../components/PickerButton";
 import type { Scope } from "../../types/scope";
 import {
-  ACADEMIC_PRESET, FONT_OPTIONS, LIMITS, LINE_SPACING_OPTIONS, normalizeSettings, settingsEqual,
-  type Alignment, type FormattingSettings, type PageMarginsCm,
+  FONT_OPTIONS, OFFICIAL_PRESET, PRESETS, LIMITS, LINE_SPACING_OPTIONS, normalizeSettings, settingsEqual,
+  type Alignment, type FormattingSettings, type PageMarginsCm, type PresetId,
 } from "./presets";
 import { previewMetrics } from "./preview";
+import { applyFormatting } from "../../services/office/document";
 
 const ALIGNMENTS: { value: Alignment; icon: Icon; key: MessageKey }[] = [
   { value: "left", icon: TextAlignLeft, key: "fm.align.left" },
@@ -20,6 +21,8 @@ const ALIGNMENTS: { value: Alignment; icon: Icon; key: MessageKey }[] = [
   { value: "right", icon: TextAlignRight, key: "fm.align.right" },
   { value: "justify", icon: TextAlignJustify, key: "fm.align.justify" },
 ];
+
+const PRESET_ICON: Record<PresetId, Icon> = { official: Stamp, business: Briefcase };
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -93,11 +96,25 @@ function PagePreview({ s }: { s: FormattingSettings }) {
   );
 }
 
-export function FormattingView() {
+export function FormattingView({ inWord = false }: { inWord?: boolean }) {
   const { t } = useI18n();
-  const [s, setS] = useState<FormattingSettings>(ACADEMIC_PRESET);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ kind: "ok"; n: number; margins: boolean } | { kind: "error"; text: string } | null>(null);
+  const apply = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await applyFormatting(normalizeSettings(s), scope);
+      setResult(r ? { kind: "ok", n: r.paragraphs, margins: r.margins || scope === "selection" } : { kind: "error", text: t("ai.noSelection") });
+    } catch {
+      setResult({ kind: "error", text: t("ai.err.word") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const [s, setS] = useState<FormattingSettings>(OFFICIAL_PRESET);
   const [scope, setScope] = useState<Scope>("document");
-  const isAcademic = settingsEqual(s, ACADEMIC_PRESET);
+  const preset = (Object.keys(PRESETS) as PresetId[]).find((id) => settingsEqual(s, PRESETS[id])) ?? null;
 
   const update = (patch: Partial<FormattingSettings>) => setS((prev) => ({ ...prev, ...patch }));
   const setMargin = (side: keyof PageMarginsCm, v: number) => setS((prev) => ({ ...prev, margins: { ...prev.margins, [side]: v } }));
@@ -123,17 +140,23 @@ export function FormattingView() {
       </section>
 
       <section className="fm-presets" role="radiogroup" aria-label={t("fm.preset")}>
-        <button type="button" role="radio" aria-checked={isAcademic} className={`fm-preset${isAcademic ? " on" : ""}`}
-          onClick={() => setS(ACADEMIC_PRESET)}>
-          <span className="fm-preset-ic"><GraduationCap size={18} weight={isAcademic ? "fill" : "duotone"} /></span>
-          <span className="fm-preset-text"><b>{t("fm.preset.academicShort")}</b><span>{t("fm.preset.academicDesc")}</span></span>
-        </button>
-        <div className={`fm-preset${!isAcademic ? " on" : ""}`} role="radio" aria-checked={!isAcademic}>
-          <span className="fm-preset-ic"><SlidersHorizontal size={18} weight={!isAcademic ? "fill" : "duotone"} /></span>
+        {(Object.keys(PRESETS) as PresetId[]).map((id) => {
+          const on = preset === id;
+          const Ic = PRESET_ICON[id];
+          return (
+            <button key={id} type="button" role="radio" aria-checked={on} className={`fm-preset${on ? " on" : ""}`}
+              onClick={() => setS(PRESETS[id])}>
+              <span className="fm-preset-ic"><Ic size={18} weight={on ? "fill" : "duotone"} /></span>
+              <span className="fm-preset-text"><b>{t(`fm.preset.${id}` as MessageKey)}</b><span>{t(`fm.preset.${id}Desc` as MessageKey)}</span></span>
+            </button>
+          );
+        })}
+        <div className={`fm-preset${!preset ? " on" : ""}`} role="radio" aria-checked={!preset}>
+          <span className="fm-preset-ic"><SlidersHorizontal size={18} weight={!preset ? "fill" : "duotone"} /></span>
           <span className="fm-preset-text"><b>{t("fm.preset.custom")}</b><span>{t("fm.preset.customDesc")}</span></span>
-          {!isAcademic ? (
+          {!preset ? (
             <Tooltip content={t("fm.reset")} relationship="label">
-              <button type="button" className="fm-reset" onClick={() => setS(ACADEMIC_PRESET)}><ArrowCounterClockwise size={14} weight="bold" /></button>
+              <button type="button" className="fm-reset" onClick={() => setS(OFFICIAL_PRESET)}><ArrowCounterClockwise size={14} weight="bold" /></button>
             </Tooltip>
           ) : null}
         </div>
@@ -218,9 +241,19 @@ export function FormattingView() {
             </button>
           ))}
         </div>
-        <button type="button" className="tr-go" disabled>
-          <Paragraph size={18} weight="bold" />{t("fm.apply")}
+        <button type="button" className="tr-go" disabled={!inWord || busy} onClick={() => void apply()}>
+          {busy ? <CircleNotch size={18} weight="bold" className="au-spin" /> : <Paragraph size={18} weight="bold" />}
+          {busy ? t("fm.applying") : t("fm.apply")}
         </button>
+        {!inWord ? <p className="tr-hint">{t("tl.notInWord")}</p> : null}
+        {result?.kind === "ok" ? (
+          <div className="tl-notice ok" role="status"><CheckCircle size={16} weight="fill" /><span>{t("fm.applied", { n: result.n })}</span></div>
+        ) : result?.kind === "error" ? (
+          <div className="tl-notice error" role="alert"><WarningCircle size={16} weight="fill" /><span>{result.text}</span></div>
+        ) : null}
+        {result?.kind === "ok" && !result.margins ? (
+          <div className="tl-notice info" role="status"><Info size={16} weight="fill" /><span>{t("fm.marginsSkipped")}</span></div>
+        ) : null}
         <div className="tp-soon"><Info size={16} weight="fill" /><span>{t("fm.applySoon")}</span></div>
       </section>
     </div>

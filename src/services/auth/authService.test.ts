@@ -31,6 +31,17 @@ describe("AuthService", () => {
     await expect(none.restore("uz")).resolves.toBeNull();
   });
 
+  it("sends one refresh for parallel restores (a second use of the old cookie would end the session)", async () => {
+    const fetchMock = vi.fn(async () => json({ accessToken: "acc-2", user }));
+    const auth = new AuthService(new ApiClient(ok, fetchMock as unknown as typeof fetch));
+    const [a, b] = await Promise.all([auth.restore("uz"), auth.restore("uz")]);
+    expect(a).toEqual(user);
+    expect(b).toEqual(user);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await auth.restore("uz"); // a later restore goes out again
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does nothing over the network when no server is configured", async () => {
     const fetchMock = vi.fn();
     const auth = new AuthService(new ApiClient({ ok: false, reason: "not_configured" }, fetchMock as unknown as typeof fetch));

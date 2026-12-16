@@ -1,21 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { ACADEMIC_PRESET, normalizeSettings, settingsEqual } from "./presets";
+import { BUSINESS_PRESET, OFFICIAL_PRESET, normalizeSettings, settingsEqual } from "./presets";
 
-describe("academic preset", () => {
-  it("matches the requested defaults", () => {
-    expect(ACADEMIC_PRESET).toMatchObject({
-      fontName: "Times New Roman", fontSizePt: 14, lineSpacing: 1.5, alignment: "justify",
-    });
+describe("presets", () => {
+  it("official papers: Times New Roman 14, justified, 3 cm left margin", () => {
+    expect(OFFICIAL_PRESET).toMatchObject({ fontName: "Times New Roman", fontSizePt: 14, alignment: "justify" });
+    expect(OFFICIAL_PRESET.margins.left).toBe(3);
+  });
+  it("both presets are valid as they are", () => {
+    for (const p of [OFFICIAL_PRESET, BUSINESS_PRESET]) expect(settingsEqual(normalizeSettings(p), p)).toBe(true);
   });
 });
 
 describe("normalizeSettings", () => {
   it("keeps valid settings unchanged", () => {
-    expect(settingsEqual(normalizeSettings(ACADEMIC_PRESET), ACADEMIC_PRESET)).toBe(true);
+    expect(settingsEqual(normalizeSettings(OFFICIAL_PRESET), OFFICIAL_PRESET)).toBe(true);
   });
   it("clamps out-of-range and non-numeric values", () => {
     const n = normalizeSettings({
-      ...ACADEMIC_PRESET,
+      ...OFFICIAL_PRESET,
       fontName: "  ",
       fontSizePt: 500,
       lineSpacing: Number.NaN,

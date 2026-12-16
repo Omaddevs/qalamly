@@ -39,7 +39,8 @@ export default defineConfig(async ({ command, mode }) => {
     preview: { port: DEV_PORT, strictPort: true, https },
     build: {
       outDir: "dist",
-      sourcemap: true,
+      // Maps are written for debugging but not linked from the served files.
+      sourcemap: "hidden" as const,
       rollupOptions: {
         input: {
           taskpane: resolve(import.meta.dirname, "taskpane.html"),

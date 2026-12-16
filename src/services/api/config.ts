@@ -1,4 +1,4 @@
-// Backend (FastAPI) configuration. The frontend only knows the backend URL;
+// Backend configuration. The frontend only knows the backend URL;
 // it never holds AI/translation provider keys.
 
 export type ApiConfigResult =

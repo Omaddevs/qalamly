@@ -1,8 +1,8 @@
 {
-  "name": "qalam-ai-word",
+  "name": "qalamly-word",
   "version": "0.1.0",
   "private": true,
-  "description": "qalam ai — Your Intelligent Office Assistant. Microsoft Word add-in.",
+  "description": "qalamly — Your Intelligent Office Assistant. Microsoft Word add-in.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "validate": "office-addin-manifest validate manifest.xml",
+    "manifest:prod": "node scripts/make-manifest.mjs",
     "certs:install": "office-addin-dev-certs install",
     "certs:verify": "office-addin-dev-certs verify",
     "start:mac": "office-addin-debugging start manifest.xml desktop --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",

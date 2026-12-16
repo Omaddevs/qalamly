@@ -1,11 +1,11 @@
-# qalam ai Word: Technical Architecture
+# qalamly Word: Technical Architecture
 
 Status: **Stage 2** (interface). Last updated: 2026-12-15.
 
 ## 1. Overview
 
-qalam ai is a Microsoft Word task-pane add-in (React + TypeScript + Office.js)
-backed by a future FastAPI service. The add-in runs inside Word on Windows,
+qalamly is a Microsoft Word task-pane add-in (React + TypeScript + Office.js)
+backed by the Node.js service in backend/. The add-in runs inside Word on Windows,
 macOS and the web; each host embeds a different browser engine and supports a
 different set of Word JavaScript API requirement sets.
 
@@ -23,10 +23,10 @@ different set of Word JavaScript API requirement sets.
 │  └────────────────────────────────────────────────┘               │
 └──────────────────────────────────────│───────────────────────────┘
                                        ▼
-                       FastAPI backend (future)
-                 auth · quotas · templates · AI/translation
+                       Node.js backend (backend/)
+                 auth · quotas · AI (Claude) · translation
                  provider adapters (API keys live ONLY here)
-                       PostgreSQL · Redis
+                       SQLite (node:sqlite)
 ```
 
 ## 2. Technology decisions
@@ -64,7 +64,7 @@ src/
   i18n/                   uz (default) / en / ru messages, typed keys
   styles/                 Fluent theme (Office blue brand ramp), global CSS
   types/ utils/
-backend/                  Future FastAPI service
+backend/                  Node.js API server (see backend/README.md)
 docs/                     This document
 ```
 
@@ -112,19 +112,21 @@ type DocumentAction =
   whole-document change) require explicit user confirmation in the UI.
 - Unknown or invalid actions are dropped and reported, never "best-effort" executed.
 
-## 6. Backend contract (planned)
+## 6. Backend contract (implemented in backend/, see backend/README.md)
 
 All endpoints over HTTPS, JSON, `Authorization: Bearer <token>`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Connectivity check |
-| `POST /auth/*` | Sign-in (Microsoft identity / email), token refresh |
-| `POST /ai/chat` | Chat turn; returns message + optional `DocumentAction[]` |
+| `GET /health` | Connectivity check, which features are on |
+| `POST /auth/*` | Sign-in (password, Telegram, Google), token refresh, sign-out |
+| `POST /ai/chat`, `/ai/chat/stream` | Chat turn (JSON or server-sent events) |
 | `POST /ai/write` | Writer operations (expand, summarize, rewrite, …) |
-| `POST /translate` | `{ text[], source, target }` → translations |
-| `GET /templates` | Template catalogue (managed server-side) |
-| `GET /me/subscription` | Plan, quota usage |
+| `POST /translate` | `{ texts[], source, target }` → `{ translations[] }` |
+| `GET /me`, `/me/subscription` | Account, plan, daily AI usage |
+
+Templates stay in the add-in (`src/modules/templates/catalog.ts`); there is no server
+catalogue yet.
 
 Frontend client: `src/services/api/client.ts` (`ApiClient`), configured by
 `VITE_API_BASE_URL`. HTTPS is enforced except for `localhost`. When unset, every
@@ -174,7 +176,7 @@ App
      ActionBar (Replace / Insert) · FeatureNotice (backend not connected / coming in stage N)
 ```
 
-- **Design system = the qalam ai web app** (`~/Desktop/qalam-ai`). Same tokens
+- **Design system = the qalamly web app** (`~/Desktop/qalam-ai`). Same tokens
   (`styles/qalam.css` `:root`, mirrored in `styles/palette.ts`): black `#0b0b0d`, white,
   lime `#c6f432` with its soft/line/strong/fg variants, text `#1f2328`, lines `#e6e8ec`.
   Same fonts, bundled with the add-in via `@fontsource` (no Google Fonts request, works

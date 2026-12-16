@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ACADEMIC_PRESET } from "./presets";
+import { OFFICIAL_PRESET } from "./presets";
 import { previewMetrics } from "./preview";
 
 describe("formatting preview metrics", () => {
-  const m = previewMetrics(ACADEMIC_PRESET, 210);
+  const m = previewMetrics({ ...OFFICIAL_PRESET, lineSpacing: 1.5 }, 210);
 
   it("keeps the A4 proportions", () => {
     expect(m.pageHeight).toBeCloseTo(297);

@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeApp, refreshCookie, register, type TestApp } from "./helpers.js";
+
+let t: TestApp;
+beforeEach(async () => {
+  t = await makeApp();
+});
+afterEach(() => t.app.close());
+
+describe("register / login", () => {
+  it("creates an account and signs in", async () => {
+    const { res, body } = await register(t.app);
+    expect(res.statusCode).toBe(200);
+    expect(body.accessToken).toMatch(/^ey/);
+    expect(body.user).toMatchObject({ email: "ali@example.com", name: "Ali", plan: "free", isGuest: false, linked: { password: true } });
+    expect(res.cookies.find((c) => c.name === "qalam_rt")?.httpOnly).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("password_hash");
+  });
+
+  it("normalises phone logins", async () => {
+    const { body } = await register(t.app, "90 123 45 67");
+    expect(body.user).toMatchObject({ phone: "+998901234567", email: null });
+    const login = await t.app.inject({ method: "POST", url: "/auth/login", payload: { login: "+998 (90) 123-45-67", password: "parol1234" } });
+    expect(login.statusCode).toBe(200);
+  });
+
+  it("answers the codes the add-in reacts to, in the requested language", async () => {
+    await register(t.app);
+    const again = await register(t.app, "ALI@example.com");
+    expect(again.res.statusCode).toBe(409);
+    expect(again.res.json().error.code).toBe("ACCOUNT_EXISTS");
+
+    const missing = await t.app.inject({
+      method: "POST", url: "/auth/login", headers: { "x-lang": "en" }, payload: { login: "no@example.com", password: "whatever1" },
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().error).toEqual({ code: "ACCOUNT_NOT_FOUND", message: "No account found. Create one first." });
+
+    const wrong = await t.app.inject({ method: "POST", url: "/auth/login", payload: { login: "ali@example.com", password: "notmypass" } });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json().error.code).toBe("BAD_CREDENTIALS");
+  });
+
+  it("validates input", async () => {
+    const weak = await t.app.inject({ method: "POST", url: "/auth/register", payload: { login: "a@b.uz", password: "short" } });
+    expect(weak.json().error.code).toBe("WEAK_PASSWORD");
+    const bad = await t.app.inject({ method: "POST", url: "/auth/register", payload: { login: "not-a-login", password: "parol1234" } });
+    expect(bad.json().error.code).toBe("BAD_LOGIN");
+    const junk = await t.app.inject({ method: "POST", url: "/auth/login", headers: { "content-type": "application/json" }, payload: "{oops" });
+    expect(junk.statusCode).toBe(400);
+    expect(junk.json().error.code).toBe("BAD_REQUEST");
+  });
+});
+
+describe("refresh / logout", () => {
+  it("rotates the refresh token and returns the user", async () => {
+    const { res } = await register(t.app);
+    const first = refreshCookie(res);
+    const r1 = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: first } });
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json().user.email).toBe("ali@example.com");
+    expect(refreshCookie(r1)).not.toBe(first);
+  });
+
+  it("revokes the whole chain when an old refresh token is reused", async () => {
+    const { res } = await register(t.app);
+    const first = refreshCookie(res);
+    const r1 = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: first } });
+    const second = refreshCookie(r1);
+    const reuse = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: first } });
+    expect(reuse.statusCode).toBe(401);
+    const after = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: second } });
+    expect(after.statusCode).toBe(401);
+  });
+
+  it("signs out", async () => {
+    const { res } = await register(t.app);
+    const cookie = refreshCookie(res);
+    const out = await t.app.inject({ method: "POST", url: "/auth/logout", headers: { cookie } });
+    expect(out.statusCode).toBe(204);
+    const r = await t.app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie } });
+    expect(r.json().error.code).toBe("NO_SESSION");
+  });
+});
+
+describe("me", () => {
+  it("needs a valid access token", async () => {
+    expect((await t.app.inject({ url: "/me" })).statusCode).toBe(401);
+    expect((await t.app.inject({ url: "/me", headers: { authorization: "Bearer nope" } })).statusCode).toBe(401);
+    const { body } = await register(t.app);
+    const me = await t.app.inject({ url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect(me.json().user.id).toBe(body.user.id);
+    const sub = await t.app.inject({ url: "/me/subscription", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect(sub.json()).toMatchObject({ plan: "free", usage: { used: 0, limit: 6, remaining: 6 } });
+  });
+});
+
+describe("telegram", () => {
+  async function start(mode: "login" | "signup" = "signup") {
+    const res = await t.app.inject({ method: "POST", url: "/auth/telegram/start", payload: { phone: "901234567", mode } });
+    return res;
+  }
+  const status = async (id: string) => (await t.app.inject({ url: `/auth/telegram/${id}` })).json();
+
+  it("signs up after the bot confirms the user's own number", async () => {
+    const res = await start();
+    expect(res.statusCode).toBe(200);
+    const { id, botUrl } = res.json();
+    expect(botUrl).toBe(`https://t.me/qalam_test_bot?start=${id}`);
+    expect(await status(id)).toEqual({ status: "pending" });
+
+    await t.telegram.handleUpdate({ update_id: 1, message: { chat: { id: 77 }, from: { id: 5 }, text: `/start ${id}` } });
+    expect(await status(id)).toEqual({ status: "opened" });
+
+    // Someone else's contact is refused.
+    await t.telegram.handleUpdate({ update_id: 2, message: { chat: { id: 77 }, from: { id: 5 }, contact: { phone_number: "998901234567", user_id: 9 } } });
+    expect((await status(id)).status).toBe("opened");
+
+    await t.telegram.handleUpdate({ update_id: 3, message: { chat: { id: 77 }, from: { id: 5 }, contact: { phone_number: "+998901234567", user_id: 5 } } });
+    const st = await status(id);
+    expect(st.status).toBe("verified");
+    expect(t.tg.sent.at(-1)?.text).toContain(st.code);
+
+    const wrong = await t.app.inject({ method: "POST", url: `/auth/telegram/${id}/verify`, payload: { code: st.code === "000000" ? "111111" : "000000", mode: "signup" } });
+    expect(wrong.json().error.code).toBe("TG_BAD_CODE");
+
+    const ok = await t.app.inject({ method: "POST", url: `/auth/telegram/${id}/verify`, payload: { code: st.code, mode: "signup", name: "Vali" } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().user).toMatchObject({ phone: "+998901234567", name: "Vali", linked: { telegram: true } });
+
+    // A request works once.
+    const again = await t.app.inject({ method: "POST", url: `/auth/telegram/${id}/verify`, payload: { code: st.code, mode: "signup" } });
+    expect(again.json().error.code).toBe("TG_EXPIRED");
+  });
+
+  it("checks the mode against existing accounts", async () => {
+    expect((await start("login")).json().error.code).toBe("ACCOUNT_NOT_FOUND");
+    await register(t.app, "901234567");
+    expect((await start("signup")).json().error.code).toBe("ACCOUNT_EXISTS");
+  });
+
+  it("locks the request after too many wrong codes", async () => {
+    const { id } = (await start()).json();
+    await t.telegram.handleUpdate({ update_id: 1, message: { chat: { id: 1 }, from: { id: 2 }, text: `/start ${id}` } });
+    await t.telegram.handleUpdate({ update_id: 2, message: { chat: { id: 1 }, from: { id: 2 }, contact: { phone_number: "998901234567", user_id: 2 } } });
+    const { code } = await status(id);
+    const bad = code === "000000" ? "111111" : "000000";
+    const codes: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await t.app.inject({ method: "POST", url: `/auth/telegram/${id}/verify`, payload: { code: bad, mode: "signup" } });
+      codes.push(r.json().error.code);
+    }
+    expect(codes).toEqual(["TG_BAD_CODE", "TG_BAD_CODE", "TG_BAD_CODE", "TG_BAD_CODE", "TG_TOO_MANY"]);
+    expect((await status(id)).status).toBe("expired");
+  });
+});
+
+describe("google", () => {
+  it("reports that it is not configured inside the Office dialog", async () => {
+    const res = await t.app.inject({ url: "/auth/google?mode=login&lang=en&client=office&origin=https%3A%2F%2Flocalhost%3A3000" });
+    expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.body).toContain("GOOGLE_NOT_CONFIGURED");
+    expect(res.body).toContain("messageParent");
+    // Answers the add-in's origin across domains, and says so on screen if that fails.
+    expect(res.body).toContain('var target = "https://localhost:3000"');
+    expect(res.body).toContain("Google sign-in is not enabled yet.");
+    expect(res.headers["cross-origin-opener-policy"]).toBe("unsafe-none");
+  });
+
+  it("never answers an origin outside CORS_ORIGINS", async () => {
+    const res = await t.app.inject({ url: "/auth/google?mode=login&origin=https%3A%2F%2Fevil.example" });
+    expect(res.body).toContain("var target = null");
+  });
+
+  it("signs up with a verified Google account", async () => {
+    const g = await makeApp({ GOOGLE_CLIENT_ID: "cid", GOOGLE_CLIENT_SECRET: "secret" });
+    g.s.fetch = (async (url: string) =>
+      new Response(JSON.stringify(String(url).includes("token")
+        ? { access_token: "at" }
+        : { sub: "g-1", email: "Zarina@Gmail.com", email_verified: true, name: "Zarina</script><img src=x onerror=alert(1)>" }), { status: 200 })) as typeof fetch;
+    const start = await g.app.inject({ url: "/auth/google?mode=signup&lang=uz" });
+    expect(start.statusCode).toBe(302);
+    const state = new URL(start.headers.location as string).searchParams.get("state");
+    const cb = await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` });
+    expect(cb.body).toContain("accessToken");
+    expect(cb.body).toContain("zarina@gmail.com");
+    // A hostile profile name can't break out of the script block.
+    expect(cb.body).not.toContain("Zarina</script>");
+    expect(cb.body).toContain("Zarina\\u003c/script>");
+    // The state can't be used twice.
+    const replay = await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` });
+    expect(replay.body).toContain("GOOGLE_FAILED");
+    await g.app.close();
+  });
+});

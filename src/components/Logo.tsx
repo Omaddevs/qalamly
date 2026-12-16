@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** Qalam mascot: glossy black pen nib with smiling eyes, ink hole and slit (same SVG as the web app). */
+/** Qalamly mascot: glossy black pen nib with smiling eyes, ink hole and slit (same SVG as the web app). */
 export function QalamNib({ height = 24 }: { height?: number }) {
   // one gradient id per nib: a shared id would leave other nibs unfilled when one is hidden
   const fill = `nib-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -24,13 +24,13 @@ export function QalamNib({ height = 24 }: { height?: number }) {
   );
 }
 
-/** Full brand lockup: nib mascot + italic serif "qalam" + bold sans "ai". Size is the font size in px. */
+/** Full brand lockup: nib mascot + italic serif "qalam" + bold sans "ly". Size is the font size in px. */
 export function Wordmark({ size }: { size?: number }) {
   return (
-    <span className="wordmark" style={size ? { fontSize: size } : undefined} role="img" aria-label="qalam ai">
+    <span className="wordmark" style={size ? { fontSize: size } : undefined} role="img" aria-label="qalamly">
       <QalamNib height={Math.round((size ?? 19) * 1.25)} />
       <span className="wm-qalam" aria-hidden>qalam</span>
-      <span className="wm-ai" aria-hidden>ai</span>
+      <span className="wm-ly" aria-hidden>ly</span>
     </span>
   );
 }

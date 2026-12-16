@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Briefcase, FileDoc, GraduationCap, Info, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
+  Briefcase, FileDoc, Info, Stamp, Layout, MagnifyingGlass, SquaresFour, UserCircle, X,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { TemplateThumbnail } from "./TemplateThumbnail";
+import { TemplateComposer } from "./TemplateComposer";
 import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory, type TemplateInfo } from "./catalog";
 
 type Filter = TemplateCategory | "all";
@@ -13,19 +14,19 @@ const categoryKey = (c: TemplateCategory) => `tpl.cat.${c}` as MessageKey;
 
 /** Category colour: accent for the page sketch, soft for the card's backdrop. */
 const TONE: Record<TemplateCategory, { accent: string; soft: string }> = {
-  academic: { accent: "#8db310", soft: "#f4fcdb" },
+  official: { accent: "#8db310", soft: "#f4fcdb" },
   business: { accent: "#3b6fe0", soft: "#e8efff" },
   personal: { accent: "#8a5cf0", soft: "#f0eafe" },
 };
 const ICON: Record<Filter, Icon> = {
-  all: SquaresFour, academic: GraduationCap, business: Briefcase, personal: UserCircle,
+  all: SquaresFour, official: Stamp, business: Briefcase, personal: UserCircle,
 };
 
 /** Three real catalogue thumbnails fanned out behind the header text. */
 function HeaderStack() {
   const picks = useMemo(() => {
     const first = (c: TemplateCategory) => TEMPLATES.find((t) => t.category === c);
-    return (["business", "academic", "personal"] as const).map(first).filter((t): t is TemplateInfo => !!t);
+    return (["business", "official", "personal"] as const).map(first).filter((t): t is TemplateInfo => !!t);
   }, []);
   return (
     <div className="tp-stack" aria-hidden>
@@ -38,8 +39,9 @@ function HeaderStack() {
   );
 }
 
-export function TemplatesView() {
+export function TemplatesView({ inWord = false, onOpenAccount }: { inWord?: boolean; onOpenAccount?: () => void }) {
   const { t, locale } = useI18n();
+  const [selected, setSelected] = useState<TemplateInfo | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Filter>("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,7 +49,7 @@ export function TemplatesView() {
   const results = useMemo(() => searchTemplates(TEMPLATES, query, category), [query, category]);
   const counts = useMemo(() => {
     const n = (c: Filter) => searchTemplates(TEMPLATES, query, c).length;
-    return { all: n("all"), academic: n("academic"), business: n("business"), personal: n("personal") };
+    return { all: n("all"), official: n("official"), business: n("business"), personal: n("personal") };
   }, [query]);
 
   const filters: Filter[] = ["all", ...TEMPLATE_CATEGORIES];
@@ -56,6 +58,10 @@ export function TemplatesView() {
     setCategory("all");
     inputRef.current?.focus();
   };
+
+  if (selected) {
+    return <TemplateComposer template={selected} inWord={inWord} onOpenAccount={onOpenAccount} onBack={() => setSelected(null)} />;
+  }
 
   return (
     <div className="tr">
@@ -113,6 +119,7 @@ export function TemplatesView() {
             const CatIcon = ICON[tpl.category];
             return (
               <li key={tpl.id} className="tp-card" style={{ animationDelay: `${Math.min(i, 10) * 35}ms`, ["--tp-soft" as string]: tone.soft, ["--tp-accent" as string]: tone.accent }}>
+                <button type="button" className="tp-card-btn" onClick={() => setSelected(tpl)} aria-label={`${t("tpl.use")}: ${tpl.title[locale]}`}>
                 <div className="tp-preview">
                   <span className="tp-page"><TemplateThumbnail layout={tpl.layout} width={66} {...tone} /></span>
                   <span className="tp-format"><FileDoc size={12} weight="fill" />{tpl.format}</span>
@@ -125,6 +132,7 @@ export function TemplatesView() {
                     {tpl.languages.map((l) => <span key={l}>{l.toUpperCase()}</span>)}
                   </div>
                 </div>
+                </button>
               </li>
             );
           })}

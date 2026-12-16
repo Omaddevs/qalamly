@@ -1,34 +1,218 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Body1, Button, makeStyles, mergeClasses, Tooltip } from "@fluentui/react-components";
-import { Copy, FilePlus, ShieldCheck, Student, TextAa, Trash } from "@phosphor-icons/react";
+import { Check, CircleNotch, Copy, FilePlus, MagicWand, ShieldCheck, SignIn, Stop, TextAa, Trash, WarningCircle } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
+import { useAuth } from "../../hooks/useAuth";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
+import { AiRequestError, streamChat } from "../../services/ai/chatApi";
+import { readDocumentOutline, readSelectionText } from "../../services/office/document";
+import { applyWordActions, insertMarkdown } from "../../services/office/wordActions";
+import { copyRich } from "./clipboard";
+import { ActionsCard } from "./ActionsCard";
+import { MarkdownView } from "./MarkdownView";
 import { ChatHero } from "./ChatHero";
-import { Composer } from "./Composer";
+import { AttachmentIcon, Composer } from "./Composer";
+import { AttachmentError, dataSize, MAX_ATTACHMENTS, MAX_DATA_CHARS, readAttachment, type Attachment } from "./attachments";
 import { SUGGESTIONS } from "./suggestions";
 import type { ChatContextMode, ChatMessage } from "./types";
+
+/** Matches the server's limits (backend/src/ai/routes.ts). */
+const MAX_TURNS = 20;
+const MAX_TURN_CHARS = 8000;
+const MAX_DOCUMENT_CHARS = 60_000;
 
 const useStyles = makeStyles({
   messages: { display: "flex", flexDirection: "column", gap: "10px" },
   bubble: { padding: "9px 13px", borderRadius: "16px", whiteSpace: "pre-wrap", wordBreak: "break-word" },
   user: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: "#f4fcdb" },
   assistant: { alignSelf: "flex-start", maxWidth: "95%", backgroundColor: "#fff", border: "1px solid #e6e8ec" },
-  bubbleActions: { display: "flex", gap: "2px", marginTop: "4px" },
+  bubbleActions: { display: "flex", alignItems: "center", gap: "2px", marginTop: "4px" },
   clear: { alignSelf: "flex-end" },
 });
 
-export function ChatView() {
+type Note = "copied" | "inserted" | "truncated";
+type Problem = { kind: "signIn" } | { kind: "error"; text: string } | null;
+
+let nextId = 0;
+const newId = () => `m${Date.now()}-${nextId++}`;
+
+interface Context {
+  /** The document's numbered outline. */
+  document?: string;
+  selection?: string;
+  /** Paragraphs in the outline, to check later that the document is still the same. */
+  paragraphs?: number;
+}
+
+/**
+ * What is attached for the chosen context: the selection, or the whole document as a numbered
+ * outline (which the AI needs to name paragraphs). An empty selection falls back to the document.
+ */
+async function readContext(mode: ChatContextMode, inWord: boolean): Promise<Context> {
+  if (mode === "none" || !inWord) return {};
+  const sel = await readSelectionText().catch(() => ({ text: "" }));
+  const selection = sel.text.trim() ? sel.text : undefined;
+  if (mode === "selection" && selection) return { selection };
+  const doc = await readDocumentOutline(MAX_DOCUMENT_CHARS);
+  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs } : {}), selection };
+}
+
+/** What an earlier answer did to the document, for the AI's memory of the conversation. */
+function actionsNote(m: ChatMessage): string {
+  if (!m.actions?.length) return "";
+  const tools = m.actions.map((a) => a.tool).join(", ");
+  const state = m.results ? `applied by the user (${m.results.filter((r) => r.ok).length} of ${m.results.length} succeeded)` : "not applied";
+  return `\n\n(Proposed document actions: ${tools}; ${state}.)`;
+}
+
+export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; onOpenAccount?: () => void }) {
   const s = useStyles();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { connected } = useBackend();
+  const { user, restoring } = useAuth();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const logEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [context, setContext] = useState<ChatContextMode>("selection");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [reading, setReading] = useState(0);
+  const [notes, setNotes] = useState<Record<string, Note | undefined>>({});
 
-  // Sending is wired to the backend in stage 7. Until then nothing is sent and no reply is invented.
-  const canSend = connected && input.trim().length > 0;
+  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    logEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [messages]);
+
+  const canSend = connected && !busy && !restoring && reading === 0 && (input.trim().length > 0 || files.length > 0);
+  const sentFiles = messages.flatMap((m) => m.attachments ?? []);
+
+  const attach = async (picked: File[]) => {
+    setProblem(null);
+    const room = MAX_ATTACHMENTS - sentFiles.length - files.length;
+    if (picked.length > room) setProblem({ kind: "error", text: t("chat.file.limit", { max: MAX_ATTACHMENTS }) });
+    const take = picked.slice(0, Math.max(0, room));
+    setReading((n) => n + take.length);
+    for (const file of take) {
+      try {
+        const a = await readAttachment(file);
+        setFiles((cur) => {
+          if (dataSize([...sentFiles, ...cur, a]) > MAX_DATA_CHARS) {
+            setProblem({ kind: "error", text: t("chat.file.total") });
+            return cur;
+          }
+          return [...cur, a];
+        });
+      } catch (err) {
+        const code = err instanceof AttachmentError ? err.code : "unreadable";
+        setProblem({ kind: "error", text: t(`chat.file.${code}`, { name: file.name }) });
+      } finally {
+        setReading((n) => n - 1);
+      }
+    }
+  };
+
+  const describe = (err: unknown): Problem => {
+    if (err instanceof AiRequestError) {
+      if (err.code === "UNAUTHORIZED") return { kind: "signIn" };
+      if (err.code === "NETWORK") return { kind: "error", text: t("chat.err.network") };
+      return { kind: "error", text: err.serverMessage ?? t("chat.err.generic") };
+    }
+    return { kind: "error", text: t("chat.err.generic") };
+  };
+
+  const send = async () => {
+    const text = input.trim();
+    if ((!text && !files.length) || busy || reading) return;
+    if (!user) {
+      setProblem({ kind: "signIn" });
+      return;
+    }
+    setProblem(null);
+    const attached = files;
+    const userMsg: ChatMessage = { id: newId(), role: "user", text, ...(attached.length ? { attachments: attached } : {}) };
+    const reply: ChatMessage = { id: newId(), role: "assistant", text: "" };
+    const history = [...messages, userMsg];
+    setMessages([...history, reply]);
+    setInput("");
+    setFiles([]);
+    setBusy(true);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const setReply = (value: string) =>
+      setMessages((all) => all.map((m) => (m.id === reply.id ? { ...m, text: value } : m)));
+    try {
+      const ctx = await readContext(context, inWord).catch((): Context => ({}));
+      const turns = history
+        .filter((m) => m.text.trim() || m.attachments?.length || m.actions?.length)
+        .slice(-MAX_TURNS)
+        .map((m) => ({
+          role: m.role,
+          // A message of only files still asks something: say what.
+          text: ((m.text || (m.role === "user" ? t("chat.filesOnly") : "")) + actionsNote(m)).trim().slice(0, MAX_TURN_CHARS),
+          ...(m.attachments?.length ? { attachments: m.attachments } : {}),
+        }));
+      // The server wants the conversation to start with the user.
+      while (turns[0]?.role === "assistant") turns.shift();
+      const out = await streamChat({
+        messages: turns, document: ctx.document, selection: ctx.selection, word: inWord,
+        lang: locale, signal: ctrl.signal, onDelta: setReply,
+      });
+      setMessages((all) => all.map((m) => (m.id === reply.id ? {
+        ...m, text: out.text,
+        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs } : {}),
+      } : m)));
+      if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      // Drop the empty answer bubble and give the question back, so nothing is lost.
+      setMessages((all) => all.filter((m) => m.id !== reply.id || m.text || m.actions?.length));
+      setInput((cur) => cur || text);
+      setFiles((cur) => (cur.length ? cur : attached));
+      setProblem(describe(err));
+    } finally {
+      if (abortRef.current === ctrl) abortRef.current = null;
+      setBusy(false);
+    }
+  };
+
+  const stop = () => abortRef.current?.abort();
+  const clear = () => {
+    stop();
+    setMessages([]);
+    setFiles([]);
+    setNotes({});
+    setProblem(null);
+  };
+  const flash = (id: string, note: "copied" | "inserted") => {
+    setNotes((n) => ({ ...n, [id]: note }));
+    window.setTimeout(() => setNotes((n) => (n[id] === note ? { ...n, [id]: undefined } : n)), 1800);
+  };
+  const copy = async (m: ChatMessage) => {
+    if (await copyRich(m.text)) flash(m.id, "copied");
+  };
+  const insert = async (m: ChatMessage) => {
+    try {
+      await insertMarkdown(m.text);
+      flash(m.id, "inserted");
+    } catch {
+      setProblem({ kind: "error", text: t("chat.err.insert") });
+    }
+  };
+  const apply = async (m: ChatMessage) => {
+    if (!m.actions?.length) return;
+    setProblem(null);
+    try {
+      const results = await applyWordActions(m.actions, { outlineParagraphs: m.outlineParagraphs, tocPlaceholder: t("chat.act.tocPlaceholder") });
+      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, results } : x)));
+    } catch {
+      setProblem({ kind: "error", text: t("chat.act.err.failed") });
+    }
+  };
   const applySuggestion = (text: string) => {
     setInput(text);
     inputRef.current?.focus();
@@ -36,36 +220,78 @@ export function ChatView() {
 
   const composer = (
     <Composer ref={inputRef} value={input} onChange={setInput} context={context}
-      onContextChange={setContext} canSend={canSend} onSend={() => { /* stage 7: send to backend */ }} />
+      onContextChange={setContext} canSend={canSend} onSend={() => void send()}
+      attachments={files} reading={reading} onAttach={(f) => void attach(f)}
+      onRemoveAttachment={(i) => setFiles((cur) => cur.filter((_, k) => k !== i))} />
   );
+
+  const problemBox = problem?.kind === "signIn" ? (
+    <div className="tl-notice info chat-problem" role="status">
+      <SignIn size={16} weight="bold" />
+      <span>{t("chat.signIn")}</span>
+      {onOpenAccount ? <button type="button" className="tr-chip" onClick={onOpenAccount}>{t("chat.signInBtn")}</button> : null}
+    </div>
+  ) : problem?.kind === "error" ? (
+    <div className="tl-notice error chat-problem" role="alert">
+      <WarningCircle size={16} weight="fill" />
+      <span>{problem.text}</span>
+    </div>
+  ) : null;
 
   if (messages.length > 0) {
     return (
       <div className="qa-chat">
         <div className="qa-chat-body">
           <div className={s.messages} role="log" aria-live="polite">
-            <Button className={s.clear} size="small" appearance="subtle" icon={<Trash size={16} />} onClick={() => setMessages([])}>
+            <Button className={s.clear} size="small" appearance="subtle" icon={<Trash size={16} />} onClick={clear}>
               {t("chat.clear")}
             </Button>
-            {messages.map((m) => (
-              <div key={m.id} className={mergeClasses(s.bubble, m.role === "user" ? s.user : s.assistant)}>
-                <Body1>{m.text}</Body1>
-                {m.role === "assistant" && (
-                  <div className={s.bubbleActions}>
-                    <Tooltip content={t("common.copy")} relationship="label">
-                      <button type="button" className="icon-btn" onClick={() => void navigator.clipboard?.writeText(m.text)}><Copy size={17} /></button>
-                    </Tooltip>
-                    <Tooltip content={t("common.insert")} relationship="label">
-                      <button type="button" className="icon-btn" disabled><FilePlus size={17} /></button>
-                    </Tooltip>
-                  </div>
-                )}
-              </div>
-            ))}
+            {messages.map((m, i) => {
+              const streaming = busy && m.role === "assistant" && i === messages.length - 1;
+              return (
+                <div key={m.id} className={mergeClasses(s.bubble, m.role === "user" ? s.user : s.assistant)}>
+                  {m.attachments?.length ? (
+                    <ul className="chat-files">
+                      {m.attachments.map((a, k) => <li key={k}><AttachmentIcon a={a} size={13} /><span title={a.name}>{a.name}</span></li>)}
+                    </ul>
+                  ) : null}
+                  {m.text || (m.role === "user" && m.attachments?.length) ? (m.role === "assistant" ? <MarkdownView text={m.text} /> : m.text ? <Body1 className="chat-user-text">{m.text}</Body1> : null) : (
+                    m.actions?.length ? null : <span className="chat-thinking"><CircleNotch size={14} className="au-spin" />{t("chat.thinking")}</span>
+                  )}
+                  {m.actions?.length ? (
+                    <ActionsCard actions={m.actions} results={m.results} inWord={inWord} onApply={() => apply(m)} />
+                  ) : null}
+                  {m.role === "assistant" && streaming ? (
+                    <div className={s.bubbleActions}>
+                      <button type="button" className="tr-chip" onClick={stop}><Stop size={13} weight="fill" />{t("chat.stop")}</button>
+                    </div>
+                  ) : m.role === "assistant" && m.text ? (
+                    <div className={s.bubbleActions}>
+                      <Tooltip content={t("common.copy")} relationship="label">
+                        <button type="button" className="icon-btn" onClick={() => void copy(m)}>
+                          {notes[m.id] === "copied" ? <Check size={17} /> : <Copy size={17} />}
+                        </button>
+                      </Tooltip>
+                      <Tooltip content={inWord ? t("common.insert") : t("tl.notInWord")} relationship="label">
+                        <button type="button" className="icon-btn" disabled={!inWord} onClick={() => void insert(m)}>
+                          {notes[m.id] === "inserted" ? <Check size={17} /> : <FilePlus size={17} />}
+                        </button>
+                      </Tooltip>
+                      {notes[m.id] === "truncated" ? <span className="chat-note">{t("chat.truncated")}</span> : null}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
+        </div>
+        <div className="qa-chat-dock">
+          {problemBox}
           <ConnectionAlert />
           {composer}
         </div>
+        {/* After the dock, so scrolling to it reveals the newest message above the composer. */}
+        <div ref={logEndRef} className="qa-chat-end" aria-hidden />
       </div>
     );
   }
@@ -74,6 +300,7 @@ export function ChatView() {
     <div className="qa-chat">
       <ChatHero>
         <div style={{ width: "100%", marginTop: 20 }}>{composer}</div>
+        {problemBox ? <div style={{ width: "100%", marginTop: 10 }}>{problemBox}</div> : null}
         <div className="hx-below">
           <div className="hx-chips">
             {SUGGESTIONS.map(({ id, color, label }, i) => (
@@ -86,7 +313,7 @@ export function ChatView() {
         </div>
         <ul className="hx-trust">
           <li><ShieldCheck size={15} weight="duotone" />{t("chat.trust.confirm")}</li>
-          <li><Student size={15} weight="duotone" />{t("chat.trust.academic")}</li>
+          <li><MagicWand size={15} weight="duotone" />{t("chat.trust.word")}</li>
           <li><TextAa size={15} weight="duotone" />{t("chat.trust.alphabet")}</li>
         </ul>
       </ChatHero>

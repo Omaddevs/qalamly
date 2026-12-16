@@ -10,7 +10,7 @@ const brand: BrandVariants = {
 
 const base = createLightTheme(brand);
 
-/** Fluent controls dressed like the qalam ai web app: black primary actions, lime accents, Inter. */
+/** Fluent controls dressed like the qalamly web app: black primary actions, lime accents, Inter. */
 export const qalamTheme: Theme = {
   ...base,
   fontFamilyBase: palette.fontFamily,
