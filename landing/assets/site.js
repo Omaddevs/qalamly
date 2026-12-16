@@ -1,0 +1,610 @@
+// qalamly landing: language switch (uz / ru / en), the product mock, tabs, menu and reveal.
+// The Uzbek text lives in the HTML (it is what search engines and no-JS visitors see);
+// Russian and English come from the dictionaries below, keyed by data-i18n.
+
+/* ───────── settings ───────── */
+
+// Once the add-in is listed in Microsoft's store (AppSource), put its page here: every
+// "Add to Word" button then opens it, and the beta (manifest) box is hidden.
+const STORE_URL = "";
+
+/* ───────── texts ───────── */
+
+const AFTER = {
+  uz: "Mazkur tadqiqotda sunʼiy intellektning taʼlim jarayonidagi ahamiyati va undan samarali foydalaniş yöllari tahlil qilinadi.",
+  ru: "В данной работе анализируется роль искусственного интеллекта в образовательном процессе и пути его эффективного применения.",
+  en: "This study examines the role of artificial intelligence in the learning process and ways to apply it effectively.",
+};
+
+const META = {
+  uz: { title: "qalamly — Word, Excel va PowerPoint uçun AI yordamçi" },
+  ru: { title: "qalamly — AI-помощник для Word, Excel и PowerPoint" },
+  en: { title: "qalamly — AI assistant for Word, Excel and PowerPoint" },
+};
+
+const T = {
+  ru: {
+    "skip": "Перейти к содержимому",
+    "hero.l1": "Умный помощник", "hero.l2": "для ваших", "hero.l2w": "документов", "hero.sticker": "Бесплатно · внутри Word",
+    "hero.sub4": "Перевод, кириллица ↔ латиница, AI-редактор и 19 шаблонов — в одной панели внутри Microsoft Word.",
+    "hero.cta": "Добавить в Word бесплатно", "hero.note2": "Windows, macOS и браузер · установка за 1 минуту",
+    "bc.1.tag": "Без интернета", "bc.1.p": "Пишите — конвертирует сразу. Попробуйте:",
+    "bc.2.tag": "AI-редактор", "bc.2.h": "Выделите — перепишет", "bc.2.p": "12 действий: перевод, правка, выводы, орфография. Результат сначала в панели.",
+    "bc.2.c1": "Академично", "bc.2.c2": "Перевод → EN", "bc.2.c3": "Сократить",
+    "bc.3.tag": "1 минута", "bc.3.h": "Добавьте в Word", "bc.3.p": "Word → Надстройки → «qalamly» → Добавить",
+    "try.old": "Латиница", "try.new": "Новая латиница", "try.cyr": "Кириллица", 
+    "get.manifest": "Бета: скачать файл манифеста", 
+    "apps.ppt.lead": "Напишите тему — Qalamly составит план и подготовит слайды с текстом и дизайном. Что планируется:",
+    "apps.ppt.t1": "Создание презентаций", "apps.ppt.t2": "Текст слайдов", "apps.ppt.t3": "Заметки докладчика",
+    "mock.pName": "Презентация.pptx — PowerPoint", "mock.r.design": "Конструктор", "mock.r.slides": "Слайды", "mock.n.deck": "Презентация",
+    "mock.p.k": "01 / 08", "mock.p.title": "Искусственный интеллект в образовании", "mock.p.sub": "Возможности, риски и практические советы",
+    "mock.pAsk": "Создай презентацию на 8 слайдов на тему «ИИ в образовании»",
+    "mock.pAnswer": "План готов: <b>8 слайдов</b> — введение, пять основных разделов, вывод и слайд для вопросов. К каждому написал короткий текст и заметки докладчика.",
+    "mock.p.make": "Создать", "mock.p.edit": "Изменить план",
+    "nav.how": "Как это работает", "nav.templates": "Шаблоны",
+    "cta.try": "Попробовать бесплатно",
+    "fl.1": "Форматирование сохраняется", "fl.2": "Перевод на 7 языков", "fl.3": "Кириллица ↔ латиница", "fl.4": "Отмена через Ctrl+Z",
+    "st.label": "В цифрах", "st.title": "Qalamly <em>в цифрах</em>", "st.live": "AI-редактор",
+    "st.1.b": "Действий AI-редактора", "st.1.s": "Создание, правка и исправление",
+    "st.2.em": "языков", "st.2.b": "Языки перевода", "st.2.s": "Результат сначала в панели",
+    "st.3.live": "Всё работает", "st.3.web": "Браузер", "st.3.em": "платформы", "st.3.b": "Одна надстройка — везде", "st.3.s": "Word для Windows, Mac и office.com",
+    "st.4.b": "Шаблонов документов", "st.4.s": "От курсовой до договора",
+    "feat.chat.s": "Разговор с документом", "feat.tr.s": "Между 7 языками", "feat.tl.s": "Без интернета и аккаунта", "feat.wr.s": "12 действий",
+    "feat.tp.n": "Шаблоны", "feat.tp.s": "19 видов документов", "feat.fm.s": "В один клик",
+    "feat.chip": "Возможности", "feat.title": "Любая работа с документом <span class=\"grey\">— в одной панели</span>",
+    "how.label": "Как это работает", "how.title": "Четыре шага — <br><span class=\"grey\">и документ готов</span>",
+    "how.1.add": "Добавить",
+    "how.3.ill": "В этой работе рассматривается, <mark>чем искусственный интеллект полезен</mark> в учёбе.",
+    "how.4.t": "Подтвердите", "how.4.d": "Документ меняется, только когда вы нажмёте «Заменить» или «Вставить», — и всегда отменяется через <kbd>Ctrl</kbd>+<kbd>Z</kbd>.",
+    "tpl.label": "Шаблоны", "tpl.title": "<em>Готовая</em> структура для любого документа",
+    "tpl.lead": "Напишите тему — Qalamly сначала составит план, затем напишет каждый раздел отдельно. Готовый документ с заголовками и оглавлением открывается в Word.",
+    "tpl.k.study": "Учёба", "tpl.k.science": "Наука", "tpl.k.work": "Работа", "tpl.k.office": "Официально", "tpl.all": "Все 19 шаблонов",
+    "apps.tag.fm": "Оформление", "apps.excel.t1": "Формулы", "apps.excel.t2": "Анализ таблиц", "apps.excel.t3": "Перевод ячеек", "apps.excel.t4": "Очистка данных",
+    "faq.side": "Не нашли ответ? Напишите нам в Telegram — ответим быстро.",
+    "nav.features": "Возможности", "nav.install": "Установка", "nav.faq": "Вопросы",
+    "cta.add": "Добавить в Word",
+    "soon": "Скоро",
+    "mock.docName": "Курсовая.docx — Word", "mock.r.file": "Файл", "mock.r.home": "Главная", "mock.r.insert": "Вставка", "mock.r.layout": "Макет", "mock.r.review": "Рецензирование",
+    "mock.docTitle": "ВВЕДЕНИЕ",
+    "mock.docP1": "Сегодня цифровые технологии стали неотъемлемой частью системы образования. Студенты быстрее находят информацию, а преподаватели проводят занятия по-новому.",
+    "mock.before": "В этой работе рассматривается, чем искусственный интеллект полезен в учёбе.",
+    "mock.docP2": "Цель исследования — выработать практические рекомендации.",
+    "mock.connected": "Подключено", "mock.n.tr": "Перевод", "mock.n.tpl": "Шаблоны",
+    "mock.ask": "Перепиши выделенное предложение в академическом стиле",
+    "mock.replace": "Заменить", "mock.insert": "Вставить", "mock.copy": "Копировать", "mock.placeholder": "Напишите вопрос…",
+    "mock.xName": "Отчёт по продажам.xlsx — Excel", "mock.r.formulas": "Формулы", "mock.r.data": "Данные", "mock.preview": "Скоро · пример",
+    "mock.x.region": "Регион", "mock.x.month": "Месяц", "mock.x.sales": "Продажи, млн", "mock.x.total": "Итого (Toshkent)",
+    "mock.x.m1": "Январь", "mock.x.m2": "Февраль", "mock.x.m3": "Март",
+    "mock.n.formula": "Формула", "mock.n.analyze": "Анализ",
+    "mock.xAsk": "Посчитай общие продажи по Ташкенту",
+    "mock.xAnswer": "Поставил формулу в E2: <b>=SUMIF(A2:A9;\"Toshkent\";C2:C9)</b>. Результат — 573,9 млн, продажи Ташкента за три месяца.",
+    "mock.apply": "Применить", "mock.explain": "Объяснить",
+    "apps.eyebrow": "Три приложения — один помощник",
+    "apps.title": "Там, где вы работаете — внутри <em>Word</em>, <em>Excel</em> и <em>PowerPoint</em>",
+    "apps.lead": "Не нужно копировать текст между браузером и программой. Qalamly открывается в боковой панели и работает прямо с вашим документом.",
+    "apps.live": "Доступно сейчас",
+    "apps.word.lead": "Реферат, курсовая, письмо или договор — для любой работы с документом.",
+    "apps.soon": "В разработке",
+    "apps.excel.lead": "Мы работаем над версией, которая упростит работу с таблицами. Что планируется:",
+    "apps.notify": "Сообщить о выходе",
+    "feat.chat.d": "Задавайте вопросы по выделенному тексту или всему документу: краткое содержание, объяснение, идеи. Можно прикрепить изображения, PDF, Word, Excel и PowerPoint.",
+    "feat.tl.d": "Выделенный фрагмент, весь документ или автоматически при наборе. Работает по правилам — без интернета и без аккаунта.",
+    "feat.tr.t": "Перевод",
+    "feat.tr.d": "Узбекский, русский, английский, турецкий, немецкий, итальянский и французский. Сначала вы видите перевод, затем вставляете его одной кнопкой.",
+    "feat.wr.t": "AI-редактор",
+    "feat.wr.d": "Продолжить, расширить, сократить, академический стиль, орфография и грамматика, введение, заключение, аннотация и заголовки.",
+    "feat.fm.t": "Академическое оформление",
+    "feat.fm.d": "В один клик: Times New Roman, 14 pt, интервал 1,5, абзацный отступ и поля страницы. Значения можно задать самому.",
+    "feat.tp.d": "Напишите тему — Qalamly сначала составит план, затем напишет каждый раздел отдельно. Готовый документ с заголовками и оглавлением открывается прямо в Word.",
+    "tp.1": "Самостоятельная работа", "tp.2": "Курсовая", "tp.3": "Дипломная работа", "tp.4": "Магистерская диссертация", "tp.5": "Научная статья", "tp.6": "Тезисы",
+    "tp.7": "Учебное пособие", "tp.8": "Деловое письмо", "tp.9": "Заявление", "tp.10": "Отчёт", "tp.11": "Договор", "tp.12": "Резюме", "tp.13": "Рекомендательное письмо", "tp.more": "и другие",
+    "how.1.t": "Установите", "how.1.d": "В Word откройте «Надстройки» и найдите «qalamly». Это займёт меньше минуты.",
+    "how.2.t": "Войдите в аккаунт", "how.2.d": "Через Google, Telegram или email. Для кириллицы ↔ латиницы и оформления аккаунт не нужен.",
+    "how.3.t": "Выделите текст", "how.3.d": "Выберите действие: перевод, правка, латиница или оформление. Результат сначала появится в панели.",
+    "inst.eyebrow": "Установка",
+    "inst.title": "Скачивать <em>ничего не нужно</em> — добавляется прямо из Word",
+    "inst.lead": "Надстройка устанавливается через магазин надстроек Microsoft и обновляется автоматически.",
+    "inst.web": "Браузер",
+    "inst.win.1": "Откройте Microsoft Word и создайте любой документ.",
+    "inst.win.2": "Нажмите <b>Главная</b> → <b>Надстройки</b> (Add-ins). В старых версиях: <b>Вставка</b> → <b>Получить надстройки</b> (Get Add-ins).",
+    "inst.win.3": "Введите в поиске <kbd>qalamly</kbd>.",
+    "inst.win.4": "Нажмите <b>Добавить</b> (Add) — на ленте появится кнопка <b>qalamly</b>.",
+    "inst.mac.1": "Откройте Word для Mac и создайте документ.",
+    "inst.mac.2": "В меню выберите <b>Вставка</b> → <b>Надстройки</b> → <b>Получить надстройки</b>.",
+    "inst.web.1": "Откройте Word на сайте <b>office.com</b> (с учётной записью Microsoft).",
+    "inst.web.2": "Нажмите <b>Главная</b> → <b>Надстройки</b> (Add-ins).",
+    "inst.req1": "Microsoft 365 (Windows, Mac или браузер)", "inst.req2": "Word 2019 и новее", "inst.req3": "Подключение к интернету",
+    "beta.badge": "Бета",
+    "beta.title": "Пока надстройка не опубликована в магазине",
+    "beta.text": "Qalamly проходит проверку в магазине Microsoft. Если хотите попробовать уже сейчас, скачайте файл надстройки (манифест) и добавьте его в Word вручную — это делается один раз.",
+    "beta.download": "Скачать файл манифеста",
+    "beta.how": "Как добавить — <a href=\"support.html#manifest\">пошаговая инструкция</a>. Проще всего: Word в браузере → Надстройки → «Мои надстройки» → «Загрузить надстройку».",
+    "tr.eyebrow": "Конфиденциальность", "tr.title": "Ваш документ — <em>ваш</em>",
+    "tr.1.t": "Только то, что вы выбрали", "tr.1.d": "Текст отправляется на сервер только при выполнении действия.",
+    "tr.2.t": "Сначала вы видите", "tr.2.d": "Любое изменение документа сначала показывается в панели.",
+    "tr.3.t": "Не хранится", "tr.3.d": "Содержимое документа не сохраняется без вашего согласия.",
+    "tr.4.t": "Защищённое соединение", "tr.4.d": "Весь обмен идёт по HTTPS, секретных ключей на вашем компьютере нет.",
+    "faq.eyebrow": "Вопросы", "faq.title": "Частые <em>вопросы</em>",
+    "faq.q1": "Нужно скачивать и устанавливать надстройку с сайта?",
+    "faq.a1": "Нет. Надстройки Word не устанавливаются как программы — они добавляются из самого Word через раздел «Надстройки» и обновляются автоматически. Во время беты можно добавить файл манифеста вручную.",
+    "faq.q2": "В каких версиях Word работает?",
+    "faq.a2": "Microsoft 365 (Windows и Mac), Word 2019 и новее, а также Word в браузере (office.com). Мобильные приложения пока не поддерживаются.",
+    "faq.q3": "Это бесплатно?",
+    "faq.a3": "Да, начать можно бесплатно. Кириллица ↔ латиница и оформление работают без аккаунта. Для AI-функций (чат, перевод, редактор, шаблоны) нужен аккаунт; на бесплатном тарифе число запросов в день ограничено.",
+    "faq.q4": "Когда выйдут версии для Excel и PowerPoint?",
+    "faq.a4": "Обе в разработке: для Excel — формулы и анализ таблиц, для PowerPoint — создание презентаций по теме. Подпишитесь на наш Telegram-канал, чтобы узнать о выходе одними из первых.",
+    "faq.q5": "Мои документы в безопасности?",
+    "faq.a5": "На сервер отправляется только выбранный вами текст и только при выполнении действия; содержимое документа не сохраняется без вашего согласия. Подробнее — в <a href=\"privacy.html\">политике конфиденциальности</a>.",
+    "faq.q6": "Не сломается ли форматирование документа?",
+    "faq.a6": "Нет. Изменения вносятся средствами самого Word: шрифт и стиль каждого слова сохраняются, любое изменение отменяется <kbd>Ctrl</kbd>+<kbd>Z</kbd> (на Mac — <kbd>⌘</kbd>+<kbd>Z</kbd>).",
+    "faq.q7": "На каких языках работает?",
+    "faq.a7": "Интерфейс — на узбекском, русском и английском. Перевод — между 7 языками: узбекским, русским, английским, турецким, немецким, итальянским и французским.",
+    "cta.badge": "Создано в Узбекистане",
+    "cta.title": "Напишите следующий документ вместе с <em>Qalamly</em>",
+    "cta.text": "Откройте Word, добавьте Qalamly — перевод, правка и оформление теперь на расстоянии одной кнопки.",
+    "ft.about": "Умный помощник для Microsoft Word, Excel и PowerPoint: перевод, кириллица ↔ латиница, AI-редактор и академическое оформление.",
+    "ft.tg": "Написать в Telegram", "ft.product": "Продукт", "ft.help": "Помощь", "ft.support": "Центр поддержки", "ft.more": "Ещё",
+    "ft.channel": "Telegram-канал", "ft.privacy": "Политика конфиденциальности",
+    "ft.rights": "© qalamly. Все права защищены.",
+    "ft.tm": "Microsoft, Word, Excel и PowerPoint — товарные знаки Microsoft Corporation. qalamly не связан с Microsoft.",
+    // privacy & support pages
+    "doc.back": "На главную",
+    "pv.eyebrow": "Документ", "pv.title": "Политика <em>конфиденциальности</em>",
+    "sp.eyebrow": "Помощь", "sp.title": "Центр <em>поддержки</em>",
+  },
+  en: {
+    "skip": "Skip to content",
+    "hero.l1": "A smart assistant", "hero.l2": "for your", "hero.l2w": "documents", "hero.sticker": "Free · inside Word",
+    "hero.sub4": "Translation, Cyrillic ↔ Latin, an AI writer and 19 templates — in one pane inside Microsoft Word.",
+    "hero.cta": "Add to Word for free", "hero.note2": "Windows, macOS and the web · 1-minute install",
+    "bc.1.tag": "Offline", "bc.1.p": "Type — it converts instantly. Try it:",
+    "bc.2.tag": "AI writer", "bc.2.h": "Select — it rewrites", "bc.2.p": "12 actions: translate, edit, summarize, spelling. You see the result first.",
+    "bc.2.c1": "Academic", "bc.2.c2": "Translate → EN", "bc.2.c3": "Shorten",
+    "bc.3.tag": "1 minute", "bc.3.h": "Add it to Word", "bc.3.p": "Word → Add-ins → “qalamly” → Add",
+    "try.old": "Latin", "try.new": "New Latin", "try.cyr": "Cyrillic", 
+    "get.manifest": "Beta: download the manifest file", 
+    "apps.ppt.lead": "Type a topic — Qalamly drafts an outline and builds the slides with text and design. What's planned:",
+    "apps.ppt.t1": "Presentation builder", "apps.ppt.t2": "Slide text", "apps.ppt.t3": "Speaker notes",
+    "mock.pName": "Presentation.pptx — PowerPoint", "mock.r.design": "Design", "mock.r.slides": "Slides", "mock.n.deck": "Presentation",
+    "mock.p.k": "01 / 08", "mock.p.title": "AI in education", "mock.p.sub": "Opportunities, risks and practical advice",
+    "mock.pAsk": "Make an 8-slide presentation on “AI in education”",
+    "mock.pAnswer": "The outline is ready: <b>8 slides</b> — an introduction, five main sections, a conclusion and a Q&A slide. Each has short text and speaker notes.",
+    "mock.p.make": "Create", "mock.p.edit": "Change the outline",
+    "nav.how": "How it works", "nav.templates": "Templates",
+    "cta.try": "Try it free",
+    "fl.1": "Formatting is kept", "fl.2": "Translate into 7 languages", "fl.3": "Cyrillic ↔ Latin", "fl.4": "Undo with Ctrl+Z",
+    "st.label": "In numbers", "st.title": "Qalamly <em>in numbers</em>", "st.live": "AI writer",
+    "st.1.b": "AI writer actions", "st.1.s": "Create, edit and fix",
+    "st.2.em": "languages", "st.2.b": "Translation languages", "st.2.s": "Shown in the pane first",
+    "st.3.live": "All working", "st.3.web": "Web", "st.3.em": "platforms", "st.3.b": "One add-in, everywhere", "st.3.s": "Word for Windows, Mac and office.com",
+    "st.4.b": "Document templates", "st.4.s": "From coursework to contracts",
+    "feat.chat.s": "Talk to your document", "feat.tr.s": "Between 7 languages", "feat.tl.s": "Offline, no account", "feat.wr.s": "12 actions",
+    "feat.tp.n": "Templates", "feat.tp.s": "19 document types", "feat.fm.s": "In one click",
+    "feat.chip": "Features", "feat.title": "Every job on a document <span class=\"grey\">— in one pane</span>",
+    "how.label": "How it works", "how.title": "Four steps — <br><span class=\"grey\">and your document is ready</span>",
+    "how.1.add": "Add",
+    "how.3.ill": "This paper looks at <mark>how AI is useful</mark> in education.",
+    "how.4.t": "Confirm", "how.4.d": "The document changes only when you click Replace or Insert — and <kbd>Ctrl</kbd>+<kbd>Z</kbd> always undoes it.",
+    "tpl.label": "Templates", "tpl.title": "A <em>ready</em> structure for every document",
+    "tpl.lead": "Type a topic — Qalamly drafts an outline first, then writes each section on its own. The finished document, with headings and a table of contents, opens in Word.",
+    "tpl.k.study": "Study", "tpl.k.science": "Science", "tpl.k.work": "Work", "tpl.k.office": "Official", "tpl.all": "All 19 templates",
+    "apps.tag.fm": "Formatting", "apps.excel.t1": "Formulas", "apps.excel.t2": "Table analysis", "apps.excel.t3": "Cell translation", "apps.excel.t4": "Data cleanup",
+    "faq.side": "Didn't find your answer? Message us on Telegram — we reply quickly.",
+    "nav.features": "Features", "nav.install": "Install", "nav.faq": "FAQ",
+    "cta.add": "Add to Word",
+    "soon": "Soon",
+    "mock.docName": "Coursework.docx — Word", "mock.r.file": "File", "mock.r.home": "Home", "mock.r.insert": "Insert", "mock.r.layout": "Layout", "mock.r.review": "Review",
+    "mock.docTitle": "INTRODUCTION",
+    "mock.docP1": "Digital technology has become an essential part of education. Students find information faster, and teachers run their classes in new ways.",
+    "mock.before": "This paper looks at how AI is useful in education.",
+    "mock.docP2": "The aim of the study is to work out practical recommendations.",
+    "mock.connected": "Connected", "mock.n.tr": "Translate", "mock.n.tpl": "Templates",
+    "mock.ask": "Rewrite the selected sentence in an academic style",
+    "mock.replace": "Replace", "mock.insert": "Insert", "mock.copy": "Copy", "mock.placeholder": "Ask anything…",
+    "mock.xName": "Sales report.xlsx — Excel", "mock.r.formulas": "Formulas", "mock.r.data": "Data", "mock.preview": "Soon · preview",
+    "mock.x.region": "Region", "mock.x.month": "Month", "mock.x.sales": "Sales, mln", "mock.x.total": "Total (Toshkent)",
+    "mock.x.m1": "January", "mock.x.m2": "February", "mock.x.m3": "March",
+    "mock.n.formula": "Formula", "mock.n.analyze": "Analyze",
+    "mock.xAsk": "Total the sales for Tashkent",
+    "mock.xAnswer": "I put a formula in E2: <b>=SUMIF(A2:A9;\"Toshkent\";C2:C9)</b>. The result is 573.9 mln — Tashkent's sales over three months.",
+    "mock.apply": "Apply", "mock.explain": "Explain",
+    "apps.eyebrow": "Three apps — one assistant",
+    "apps.title": "Where you already work — inside <em>Word</em>, <em>Excel</em> and <em>PowerPoint</em>",
+    "apps.lead": "No more copying text between a browser and your document. Qalamly opens in a side pane and works with your document directly.",
+    "apps.live": "Available now",
+    "apps.word.lead": "Essays, coursework, letters or contracts — for any work on a document.",
+    "apps.soon": "In development",
+    "apps.excel.lead": "We're building a version that makes spreadsheets easier. What's planned:",
+    "apps.notify": "Tell me when it's out",
+    "feat.chat.d": "Ask about the selected text or the whole document: summaries, explanations, ideas. Attach images, PDFs and Word, Excel or PowerPoint files too.",
+    "feat.tl.d": "A selection, the whole document, or automatically as you type. Rule-based — works offline and without an account.",
+    "feat.tr.t": "Translation",
+    "feat.tr.d": "Uzbek, Russian, English, Turkish, German, Italian and French. See the translation first, then put it in place with one click.",
+    "feat.wr.t": "AI writer",
+    "feat.wr.d": "Continue, expand, shorten, academic style, spelling and grammar, introduction, conclusion, abstract and titles.",
+    "feat.fm.t": "Academic formatting",
+    "feat.fm.d": "One click: Times New Roman, 14 pt, 1.5 spacing, first-line indent and page margins. Or set your own values.",
+    "feat.tp.d": "Type a topic — Qalamly drafts an outline first, then writes each section on its own. The finished document, with headings and a table of contents, opens right in Word.",
+    "tp.1": "Independent work", "tp.2": "Coursework", "tp.3": "Bachelor's thesis", "tp.4": "Master's thesis", "tp.5": "Research article", "tp.6": "Abstract",
+    "tp.7": "Study guide", "tp.8": "Business letter", "tp.9": "Application", "tp.10": "Report", "tp.11": "Contract", "tp.12": "CV", "tp.13": "Recommendation letter", "tp.more": "and more",
+    "how.1.t": "Install", "how.1.d": "In Word, open Add-ins and find “qalamly”. It takes less than a minute.",
+    "how.2.t": "Sign in", "how.2.d": "With Google, Telegram or email. Cyrillic ↔ Latin and formatting need no account at all.",
+    "how.3.t": "Select text", "how.3.d": "Pick an action: translate, edit, convert to Latin or format. The result appears in the pane first.",
+    "inst.eyebrow": "Install",
+    "inst.title": "<em>Nothing to download</em> — add it from inside Word",
+    "inst.lead": "The add-in installs from Microsoft's add-in store and updates itself.",
+    "inst.web": "Web",
+    "inst.win.1": "Open Microsoft Word and create any document.",
+    "inst.win.2": "Click <b>Home</b> → <b>Add-ins</b>. In older versions: <b>Insert</b> → <b>Get Add-ins</b>.",
+    "inst.win.3": "Search for <kbd>qalamly</kbd>.",
+    "inst.win.4": "Click <b>Add</b> — a <b>qalamly</b> button appears on the ribbon.",
+    "inst.mac.1": "Open Word for Mac and create a document.",
+    "inst.mac.2": "From the menu choose <b>Insert</b> → <b>Add-ins</b> → <b>Get Add-ins</b>.",
+    "inst.web.1": "Open Word at <b>office.com</b> (with a Microsoft account).",
+    "inst.web.2": "Click <b>Home</b> → <b>Add-ins</b>.",
+    "inst.req1": "Microsoft 365 (Windows, Mac or web)", "inst.req2": "Word 2019 or later", "inst.req3": "An internet connection",
+    "beta.badge": "Beta",
+    "beta.title": "Until it's listed in the store",
+    "beta.text": "Qalamly is going through review in Microsoft's store. To try it now, download the add-in file (manifest) and add it to Word by hand — you only do this once.",
+    "beta.download": "Download the manifest file",
+    "beta.how": "How to add it — <a href=\"support.html#manifest\">step-by-step guide</a>. Easiest: Word on the web → Add-ins → My Add-ins → Upload My Add-in.",
+    "tr.eyebrow": "Privacy", "tr.title": "Your document stays <em>yours</em>",
+    "tr.1.t": "Only what you choose", "tr.1.d": "Text goes to the server only when you run an action.",
+    "tr.2.t": "You see it first", "tr.2.d": "Every change to the document is shown in the pane first.",
+    "tr.3.t": "Not stored", "tr.3.d": "Document content is not stored without your consent.",
+    "tr.4.t": "Secure connection", "tr.4.d": "Everything travels over HTTPS; no secret keys live on your computer.",
+    "faq.eyebrow": "FAQ", "faq.title": "Frequently asked <em>questions</em>",
+    "faq.q1": "Do I download and install the add-in from this site?",
+    "faq.a1": "No. Word add-ins aren't installed like programs — you add them from inside Word, under Add-ins, and they update themselves. During the beta you can add the manifest file by hand.",
+    "faq.q2": "Which versions of Word does it work in?",
+    "faq.a2": "Microsoft 365 (Windows and Mac), Word 2019 or later, and Word on the web (office.com). Phone and tablet apps aren't supported yet.",
+    "faq.q3": "Is it free?",
+    "faq.a3": "Yes, you can start for free. Cyrillic ↔ Latin and formatting work without an account. The AI features (chat, translation, writer, templates) need an account; the free plan has a daily request limit.",
+    "faq.q4": "When will the Excel and PowerPoint versions come out?",
+    "faq.a4": "Both are in development: formulas and table analysis for Excel, presentations from a topic for PowerPoint. Follow our Telegram channel to be among the first to know.",
+    "faq.q5": "Are my documents safe?",
+    "faq.a5": "Only the text you choose is sent, and only when you run an action; document content is not stored without your consent. Details in the <a href=\"privacy.html\">privacy policy</a>.",
+    "faq.q6": "Will it break my document's formatting?",
+    "faq.a6": "No. Changes are made with Word's own tools: each word keeps its font and style, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on Mac) undoes any change.",
+    "faq.q7": "Which languages does it support?",
+    "faq.a7": "The interface is in Uzbek, Russian and English. Translation covers 7 languages: Uzbek, Russian, English, Turkish, German, Italian and French.",
+    "cta.badge": "Made in Uzbekistan",
+    "cta.title": "Write your next document with <em>Qalamly</em>",
+    "cta.text": "Open Word, add Qalamly — translation, editing and formatting are now one click away.",
+    "ft.about": "A smart assistant for Microsoft Word, Excel and PowerPoint: translation, Cyrillic ↔ Latin, an AI writer and academic formatting.",
+    "ft.tg": "Message us on Telegram", "ft.product": "Product", "ft.help": "Help", "ft.support": "Support center", "ft.more": "More",
+    "ft.channel": "Telegram channel", "ft.privacy": "Privacy policy",
+    "ft.rights": "© qalamly. All rights reserved.",
+    "ft.tm": "Microsoft, Word, Excel and PowerPoint are trademarks of Microsoft Corporation. qalamly is not affiliated with Microsoft.",
+    "doc.back": "Home",
+    "pv.eyebrow": "Document", "pv.title": "Privacy <em>policy</em>",
+    "sp.eyebrow": "Help", "sp.title": "Support <em>center</em>",
+  },
+};
+
+/* ───────── language ───────── */
+
+const LANGS = ["uz", "ru", "en"];
+const nodes = [...document.querySelectorAll("[data-i18n]")];
+const uzText = new Map(nodes.map((el) => [el, el.innerHTML]));
+const uzTitle = document.title;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The visitor's system, to open the right install steps.
+const ua = navigator.userAgent;
+const detectedOs = /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : null;
+
+function initialLang() {
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (LANGS.includes(asked)) return asked;
+  try {
+    const saved = localStorage.getItem("qalam-lang");
+    if (LANGS.includes(saved)) return saved;
+  } catch { /* storage blocked */ }
+  const nav = (navigator.language || "").slice(0, 2);
+  return nav === "ru" ? "ru" : nav === "en" ? "en" : "uz";
+}
+
+let lang = initialLang();
+
+function applyLang(next) {
+  lang = next;
+  document.documentElement.lang = next;
+  for (const el of nodes) {
+    const key = el.dataset.i18n;
+    el.innerHTML = next === "uz" ? uzText.get(el) : (T[next][key] ?? uzText.get(el));
+  }
+  const pageTitle = document.body.dataset.title;
+  document.title = pageTitle ? `${(T[next]?.[pageTitle] ?? uzTitle.split(" — ")[0]).replace(/<\/?em>/g, "")} — qalamly` : META[next].title;
+  if (pageTitle && next === "uz") document.title = uzTitle;
+  document.querySelectorAll("[data-set-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.setLang === next)));
+  document.querySelectorAll(".lang-code").forEach((c) => { c.textContent = next.toUpperCase(); });
+  document.querySelectorAll(".doc [data-lang]").forEach((a) => a.classList.toggle("on", a.dataset.lang === next));
+  try { localStorage.setItem("qalam-lang", next); } catch { /* storage blocked */ }
+  syncFeature();
+  runTry(false);
+  restartMock();
+}
+
+// The globe menu: opens on click, closes on a choice, Escape or a click outside.
+document.querySelectorAll(".lang").forEach((box) => {
+  const btn = box.querySelector(".lang-btn");
+  const menu = box.querySelector(".lang-menu");
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(menu.hidden);
+    if (!menu.hidden) menu.querySelector('[aria-checked="true"]')?.focus();
+  });
+  menu.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => {
+    applyLang(b.dataset.setLang);
+    setOpen(false);
+    btn.focus();
+  }));
+  document.addEventListener("click", (e) => { if (!box.contains(e.target)) setOpen(false); });
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.hidden) { setOpen(false); btn.focus(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const items = [...menu.querySelectorAll("button")];
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+});
+
+/* ───────── store link / beta box ───────── */
+
+if (STORE_URL) {
+  document.querySelectorAll("[data-get]").forEach((a) => {
+    a.href = STORE_URL;
+    a.target = "_blank";
+    a.rel = "noopener";
+  });
+  document.getElementById("beta")?.setAttribute("hidden", "");
+}
+
+/* ───────── product mock: a rewrite, typed out, then put into the page ───────── */
+
+const answer = document.getElementById("mock-answer");
+const caret = document.getElementById("mock-caret");
+const actions = document.getElementById("mock-actions");
+const sel = document.getElementById("mock-sel");
+let mockTimers = [];
+function restartMock() {
+  if (!answer || !sel) return;
+  mockTimers.forEach(clearTimeout);
+  mockTimers = [];
+  const text = AFTER[lang];
+  const before = lang === "uz" ? uzText.get(sel) : T[lang]["mock.before"];
+  const run = () => {
+    sel.innerHTML = before;
+    sel.classList.remove("done");
+    answer.textContent = "";
+    actions.hidden = true;
+    caret.hidden = false;
+    if (reduced) {
+      answer.textContent = text;
+      caret.hidden = true;
+      actions.hidden = false;
+      return;
+    }
+    let n = 0;
+    const step = () => {
+      n = Math.min(text.length, n + 2 + Math.floor(Math.random() * 3));
+      answer.textContent = text.slice(0, n);
+      if (n < text.length) return mockTimers.push(setTimeout(step, 28));
+      caret.hidden = true;
+      actions.hidden = false;
+      mockTimers.push(setTimeout(() => {
+        sel.textContent = text;
+        sel.classList.add("done");
+      }, 1400));
+      mockTimers.push(setTimeout(run, 7000));
+    };
+    mockTimers.push(setTimeout(step, 900));
+  };
+  run();
+}
+
+/* ───────── tabs (mock: Word / Excel / PowerPoint; install: Windows / Mac / web) ───────── */
+
+function tabs(buttons, show) {
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    buttons.forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    show(b);
+  }));
+}
+tabs([...document.querySelectorAll(".seg [role=tab]")], (b) => {
+  document.querySelectorAll(".lid .window").forEach((w) => { w.hidden = w.id !== b.getAttribute("aria-controls"); });
+});
+const osTabs = [...document.querySelectorAll(".tabs [data-os]")];
+// The hero's Windows / macOS buttons open the install steps for that system.
+document.querySelectorAll("[data-os-link]").forEach((a) => a.addEventListener("click", () => {
+  if (!STORE_URL) osTabs.find((b) => b.dataset.os === a.dataset.osLink)?.click();
+}));
+tabs(osTabs, (b) => osTabs.forEach((x) => { document.getElementById(`steps-${x.dataset.os}`).hidden = x !== b; }));
+// Open the tab for the visitor's own system.
+if (detectedOs) osTabs.find((b) => b.dataset.os === detectedOs)?.click();
+
+/* ───────── nav: shadow on scroll, mobile menu ───────── */
+
+const nav = document.getElementById("nav");
+const onScroll = () => nav?.classList.toggle("scrolled", scrollY > 48);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+const burger = document.querySelector(".burger");
+burger?.addEventListener("click", () => {
+  const open = nav.classList.toggle("open");
+  burger.setAttribute("aria-expanded", String(open));
+});
+document.querySelectorAll(".mobile-menu a").forEach((a) => a.addEventListener("click", () => {
+  nav.classList.remove("open");
+  burger?.setAttribute("aria-expanded", "false");
+}));
+
+/* ───────── hero: a real Kirill ↔ Lotin converter to try ───────── */
+// A port of src/modules/transliteration/alifbo.ts (the add-in's own converter): joriy lotin
+// ("old") ↔ yangi lotin ("new": Ö Ğ Ş Ç) ↔ kirill ("cyr"), every conversion via "new".
+
+const APOS = "ʻ‘'`’ʼ";
+const WORD_RE = new RegExp(`[\\p{L}]+(?:[${APOS}][\\p{L}]*)*`, "gu");
+const CYR_VOWELS = "аеёиоуўэюя";
+const LAT_VOWELS = "aeiouö";
+const detectScript = (t) => (/[Ѐ-ӿ]/.test(t) ? "cyr" : /[ÖöĞğŞşÇç]/.test(t) ? "new" : "old");
+const oldToNew = (w) => w
+  .replace(new RegExp(`o[${APOS}]`, "g"), "ö")
+  .replace(new RegExp(`g[${APOS}]`, "g"), "ğ")
+  .replace(/sh/g, "ş")
+  .replace(/ch/g, "ç")
+  .replace(new RegExp(`[${APOS}]`, "g"), "ʼ");
+const newToOld = (w) => w.replace(/ö/g, "oʻ").replace(/ğ/g, "gʻ").replace(/ş/g, "sh").replace(/ç/g, "ch");
+const LAT_CYR = { a: "а", b: "б", d: "д", f: "ф", g: "г", h: "ҳ", i: "и", j: "ж", k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", q: "қ", r: "р", s: "с", t: "т", u: "у", v: "в", x: "х", y: "й", z: "з", c: "с", w: "в", ö: "ў", ğ: "ғ", ş: "ш", ç: "ч", ʼ: "ъ" };
+const Y_PAIRS = { ye: "е", yo: "ё", yu: "ю", ya: "я" };
+function newToCyr(w) {
+  let out = "";
+  for (let i = 0; i < w.length; i++) {
+    const pair = Y_PAIRS[w.slice(i, i + 2)];
+    if (pair) { out += pair; i++; continue; }
+    const ch = w[i];
+    if (ch === "e") { out += i === 0 || LAT_VOWELS.includes(w[i - 1]) ? "э" : "е"; continue; }
+    out += LAT_CYR[ch] ?? ch;
+  }
+  return out;
+}
+const CYR_LAT = { а: "a", б: "b", в: "v", г: "g", д: "d", ё: "yo", ж: "j", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "x", ц: "ts", ч: "ç", ш: "ş", щ: "şç", ъ: "ʼ", ы: "i", ь: "", э: "e", ю: "yu", я: "ya", ў: "ö", қ: "q", ғ: "ğ", ҳ: "h" };
+function cyrToNew(w) {
+  let out = "";
+  for (let i = 0; i < w.length; i++) {
+    const ch = w[i];
+    if (ch === "е") {
+      const prev = w[i - 1] ?? "";
+      out += i === 0 || CYR_VOWELS.includes(prev) || prev === "ъ" || prev === "ь" ? "ye" : "e";
+      continue;
+    }
+    out += CYR_LAT[ch] ?? ch;
+  }
+  return out;
+}
+const TO_NEW = { old: oldToNew, new: (w) => w, cyr: cyrToNew };
+const FROM_NEW = { old: newToOld, new: (w) => w, cyr: newToCyr };
+function restoreCase(src, out) {
+  if (!out || src === src.toLowerCase()) return out;
+  const letters = src.replace(new RegExp(`[${APOS}]`, "g"), "");
+  if (letters.length > 1 && letters === letters.toUpperCase()) return out.toUpperCase();
+  if (src[0] !== src[0].toLowerCase()) return out[0].toUpperCase() + out.slice(1);
+  return out;
+}
+function convertScript(text, from, to) {
+  if (!text || from === to) return text;
+  return text.replace(WORD_RE, (w) => restoreCase(w, FROM_NEW[to](TO_NEW[from](w.toLowerCase()))));
+}
+
+const tryInput = document.getElementById("try-input");
+const tryOutput = document.getElementById("try-output");
+const toButtons = [...document.querySelectorAll(".try-to [data-to]")];
+let tryTarget = "old";
+function runTry(auto) {
+  if (!tryInput) return;
+  const from = detectScript(tryInput.value);
+  // Typing in the script that is selected as the target flips the target to the other script.
+  if (auto && from === tryTarget) tryTarget = from === "cyr" ? "old" : "cyr";
+  toButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.to === tryTarget)));
+  tryOutput.textContent = convertScript(tryInput.value, from, tryTarget);
+}
+tryInput?.addEventListener("input", () => runTry(true));
+toButtons.forEach((b) => b.addEventListener("click", () => { tryTarget = b.dataset.to; runTry(false); }));
+/* ───────── hero: install buttons for the visitor's system ───────── */
+
+const heroPlay = document.getElementById("hero-play");
+if (heroPlay && detectedOs) heroPlay.dataset.osLink = detectedOs;
+document.querySelectorAll(".os-pill").forEach((a) => a.classList.toggle("me", a.dataset.osLink === detectedOs));
+if (STORE_URL) document.querySelectorAll("[data-beta]").forEach((el) => el.setAttribute("hidden", ""));
+
+/* ───────── features: tool shelf + carousel ───────── */
+
+const tools = [...document.querySelectorAll("#shelf .tool")];
+const featDesc = document.getElementById("feat-desc");
+let featIndex = 0;
+let featTimer;
+function syncFeature() {
+  const tool = tools[featIndex];
+  if (!tool || !featDesc) return;
+  tools.forEach((t) => t.classList.toggle("on", t === tool));
+  featDesc.innerHTML = tool.querySelector("p").innerHTML;
+  document.getElementById("feat-name").innerHTML = tool.querySelector("b").innerHTML;
+  document.getElementById("feat-sub").innerHTML = tool.querySelector("small").innerHTML;
+  document.getElementById("feat-ic").innerHTML = tool.querySelector(".ic").innerHTML;
+  document.getElementById("feat-n").textContent = String(featIndex + 1).padStart(2, "0");
+}
+function showFeature(i, user) {
+  featIndex = (i + tools.length) % tools.length;
+  syncFeature();
+  if (user) clearInterval(featTimer); // the visitor took over: stop the auto-advance
+}
+tools.forEach((t, i) => t.addEventListener("click", () => showFeature(i, true)));
+document.getElementById("feat-next")?.addEventListener("click", () => showFeature(featIndex + 1, true));
+if (!reduced && tools.length) featTimer = setInterval(() => showFeature(featIndex + 1), 4200);
+
+/* ───────── how it works: cards, arrows and the numbered timeline ───────── */
+
+const track = document.getElementById("how-track");
+const cards = track ? [...track.querySelectorAll(".hcard")] : [];
+const dots = [...document.querySelectorAll("#how-line [data-step]")];
+const prog = document.getElementById("how-prog");
+let step = 0;
+function setStep(i, scroll) {
+  step = Math.max(0, Math.min(cards.length - 1, i));
+  cards.forEach((c, k) => c.classList.toggle("on", k === step));
+  dots.forEach((d, k) => {
+    d.classList.toggle("on", k === step);
+    d.classList.toggle("done", k < step);
+  });
+  if (prog && dots.length > 1) {
+    const first = dots[0].offsetLeft + dots[0].offsetWidth / 2;
+    const at = dots[step].offsetLeft + dots[step].offsetWidth / 2;
+    prog.style.left = `${first}px`;
+    prog.style.width = `${at - first}px`;
+  }
+  const prev = document.getElementById("how-prev");
+  const next = document.getElementById("how-next");
+  if (prev) prev.disabled = step === 0;
+  if (next) next.disabled = step === cards.length - 1;
+  if (scroll && track) {
+    const pad = parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+    track.scrollTo({ left: cards[step].offsetLeft - track.offsetLeft - pad, behavior: reduced ? "auto" : "smooth" });
+  }
+}
+document.getElementById("how-prev")?.addEventListener("click", () => setStep(step - 1, true));
+document.getElementById("how-next")?.addEventListener("click", () => setStep(step + 1, true));
+dots.forEach((d, k) => d.addEventListener("click", () => setStep(k, true)));
+cards.forEach((c, k) => c.addEventListener("click", () => setStep(k, false)));
+addEventListener("resize", () => setStep(step, false));
+setStep(0, false);
+
+/* ───────── reveal on scroll ───────── */
+
+const reveals = document.querySelectorAll(".reveal");
+if (reduced || !("IntersectionObserver" in window)) {
+  reveals.forEach((el) => el.classList.add("in"));
+} else {
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    io.unobserve(e.target);
+  }), { rootMargin: "0px 0px -8% 0px", threshold: 0.1 });
+  reveals.forEach((el) => (el.closest(".hero") ? requestAnimationFrame(() => el.classList.add("in")) : io.observe(el)));
+}
+
+applyLang(lang);
+
+// Document pages hold one article per language: a link such as support.html#manifest goes to
+// the heading in the article that is shown (#manifest, #manifest-ru, #manifest-en).
+function scrollToShownAnchor() {
+  const id = location.hash.slice(1);
+  if (!id || !document.querySelector(".doc")) return;
+  const target = document.querySelector(`.doc [data-lang].on [id="${CSS.escape(lang === "uz" ? id : `${id}-${lang}`)}"]`);
+  target?.scrollIntoView({ block: "start" });
+}
+scrollToShownAnchor();
+addEventListener("hashchange", scrollToShownAnchor);

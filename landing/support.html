@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yordam markazi — qalamly</title>
+  <meta name="description" content="qalamly plaginini Word'ga örnatiş, beta manifestini qöşiş va muammolarni hal qiliş böyiça qöllanma.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-title="sp.title">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
+  <symbol id="nib" viewBox="-8 -8 216 366"><path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/><path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M20.5 4.2L3.4 10.8c-1 .4-1 1.6 0 1.9l4.3 1.4 1.6 5c.3.8 1.3 1 1.9.4l2.4-2.3 4.4 3.2c.8.6 1.9.1 2.1-.9l2.6-13.9c.2-1.1-.9-1.9-1.9-1.4zM9.6 14.2l7.6-6.8-9.3 5.7" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="bar"><div class="bar-row" style="grid-template-columns:1fr auto">
+    <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
+    <div class="nav-right">
+      <div class="lang">
+        <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <div class="lang-menu" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-set-lang="uz" aria-checked="true">Oʻzbekça <b>UZ</b></button>
+          <button type="button" role="menuitemradio" data-set-lang="ru" aria-checked="false">Русский <b>RU</b></button>
+          <button type="button" role="menuitemradio" data-set-lang="en" aria-checked="false">English <b>EN</b></button>
+        </div>
+      </div>
+      <a class="btn btn-soft" href="./" style="display:inline-flex" data-i18n="doc.back">Boş sahifa</a>
+    </div>
+  </div></div>
+</header>
+
+<main class="doc">
+  <span class="pill-label" data-i18n="sp.eyebrow">Yordam</span>
+  <h1 class="h2" data-i18n="sp.title">Yordam <em>markazi</em></h1>
+
+  <!-- ─────────── O'zbekça ─────────── -->
+  <article data-lang="uz" class="on" lang="uz">
+    <h3>Plaginni örnatiş</h3>
+    <ol>
+      <li>Word'ni oching (Windows, Mac yoki <b>office.com</b> dagi brauzer versiyasi).</li>
+      <li><b>Boş sahifa</b> → <b>Qöşimçalar</b> (Add-ins). Eski versiyalarda: <b>Qöşiş</b> → <b>Qöşimçalarni oliş</b> (Get Add-ins).</li>
+      <li>Qidiruvga <code>qalamly</code> deb yozing va <b>Qöşiş</b> (Add) ni bosing.</li>
+      <li>Lentada paydo bölgan <b>qalamly</b> tugmasi panelni oçadi.</li>
+    </ol>
+    <p>Talablar: Microsoft 365, Word 2019 yoki undan yangi versiya, internet aloqasi.</p>
+
+    <h3 id="manifest">Beta: manifest faylini qölda qöşiş</h3>
+    <p>Plagin Microsoft dökonida eʼlon qilingunga qadar uni manifest fayli orqali qöşiş mumkin. Avval faylni yuklab oling:</p>
+    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Manifest faylini yuklab oliş</a></p>
+    <p><b>Brauzerdagi Word (eng oson usul)</b></p>
+    <ol>
+      <li><b>office.com</b> da Word hujjatini oching.</li>
+      <li><b>Boş sahifa</b> → <b>Qöşimçalar</b> → <b>Köproq qöşimçalar</b> (More Add-ins) → <b>Mening qöşimçalarim</b> (My Add-ins).</li>
+      <li><b>Qöşimçani yuklaş</b> (Upload My Add-in) → yuklab olingan faylni tanlang → <b>Yuklaş</b>.</li>
+    </ol>
+    <p><b>Mac</b></p>
+    <ol>
+      <li>Finder'da <b>Go → Go to Folder…</b> ni tanlang va kiriting: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (<code>wef</code> papkasi bölmasa, uni yarating).</li>
+      <li>Manifest faylini şu papkaga nusxalang.</li>
+      <li>Word'ni qayta oching: <b>Qöşiş</b> → <b>Qöşimçalar</b> → <b>Mening qöşimçalarim</b> ostida <b>qalamly</b> paydo böladi.</li>
+    </ol>
+    <p><b>Windows</b></p>
+    <ol>
+      <li>Kompyuteringizda papka yarating (masalan, <code>C:\qalam</code>), manifestni unga köçiring va papkani tarmoqda ulaşing (Properties → Sharing → Share).</li>
+      <li>Word'da: <b>Fayl → Parametrlar → Işonç markazi → Işonç markazi sozlamalari → Işonçli qöşimçalar kataloglari</b> (Trusted Add-in Catalogs).</li>
+      <li>Papkaning tarmoq manzilini kiriting (masalan, <code>\\KOMPYUTER\qalam</code>), <b>Katalog qöşiş</b> ni bosing va <b>Menyuda körsatiş</b> belgisini qöying.</li>
+      <li>Word'ni qayta oching: <b>Qöşiş</b> → <b>Mening qöşimçalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qöşiş</b>.</li>
+    </ol>
+    <p>Windows'da bu usul murakkabroq — brauzerdagi Word orqali sinab köriş tavsiya etiladi.</p>
+
+    <h3>Muammolarni hal qiliş</h3>
+    <ul>
+      <li><b>Panel böş yoki oçilmayapti.</b> Internet aloqasini tekşiring, Word'ni yopib qayta oching. Yordam bermasa, Office keşini tozalang: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> papkasini öçirib, Word'ni qayta oching.</li>
+      <li><b>„Server bilan aloqa yöq".</b> Bir oz kutib, „Qayta uriniş" tugmasini bosing. Korporativ tarmoqda firewall plagin manzilini blokirovka qilayotgan bölişi mumkin.</li>
+      <li><b>„Kunlik limit tugadi".</b> Bepul tarifdagi AI sörovlar soni ertaga (UTC böyiça yarim tunda) tiklanadi.</li>
+      <li><b>Lotinga öğiriş bir neça harfni notöğri qildi.</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan qaytaring va bizga misolni yuboring — qoidalarni yaxşilaymiz.</li>
+    </ul>
+
+    <h3>Biz bilan boğlaniş</h3>
+    <p>Savol, taklif yoki xato haqida yozing — odatda 24 soat içida javob beramiz.</p>
+    <p><a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" style="margin-top:4px"><span><svg><use href="#i-tg"/></svg></span>Telegram orqali yoziş</a></p>
+  </article>
+
+  <!-- ─────────── Русский ─────────── -->
+  <article data-lang="ru" lang="ru">
+    <h3>Установка надстройки</h3>
+    <ol>
+      <li>Откройте Word (Windows, Mac или версию в браузере на <b>office.com</b>).</li>
+      <li><b>Главная</b> → <b>Надстройки</b> (Add-ins). В старых версиях: <b>Вставка</b> → <b>Получить надстройки</b> (Get Add-ins).</li>
+      <li>Введите в поиске <code>qalamly</code> и нажмите <b>Добавить</b> (Add).</li>
+      <li>Кнопка <b>qalamly</b> на ленте открывает панель.</li>
+    </ol>
+    <p>Требования: Microsoft 365, Word 2019 или новее, подключение к интернету.</p>
+    <h3 id="manifest-ru">Бета: добавление файла манифеста вручную</h3>
+    <p>Пока надстройка не опубликована в магазине Microsoft, её можно добавить через файл манифеста. Сначала скачайте файл:</p>
+    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Скачать файл манифеста</a></p>
+    <p><b>Word в браузере (самый простой способ)</b></p>
+    <ol>
+      <li>Откройте документ Word на <b>office.com</b>.</li>
+      <li><b>Главная</b> → <b>Надстройки</b> → <b>Другие надстройки</b> (More Add-ins) → <b>Мои надстройки</b> (My Add-ins).</li>
+      <li><b>Загрузить надстройку</b> (Upload My Add-in) → выберите скачанный файл → <b>Загрузить</b>.</li>
+    </ol>
+    <p><b>Mac</b></p>
+    <ol>
+      <li>В Finder выберите <b>Переход → Переход к папке…</b> и введите: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (если папки <code>wef</code> нет, создайте её).</li>
+      <li>Скопируйте файл манифеста в эту папку.</li>
+      <li>Перезапустите Word: <b>Вставка</b> → <b>Надстройки</b> → в разделе <b>Мои надстройки</b> появится <b>qalamly</b>.</li>
+    </ol>
+    <p><b>Windows</b></p>
+    <ol>
+      <li>Создайте папку (например, <code>C:\qalam</code>), скопируйте в неё манифест и откройте к ней общий доступ (Свойства → Доступ → Общий доступ).</li>
+      <li>В Word: <b>Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Доверенные каталоги надстроек</b>.</li>
+      <li>Введите сетевой путь к папке (например, <code>\\КОМПЬЮТЕР\qalam</code>), нажмите <b>Добавить каталог</b> и отметьте <b>Показывать в меню</b>.</li>
+      <li>Перезапустите Word: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
+    </ol>
+    <p>В Windows этот способ сложнее — рекомендуем попробовать через Word в браузере.</p>
+    <h3>Решение проблем</h3>
+    <ul>
+      <li><b>Панель пустая или не открывается.</b> Проверьте интернет, закройте и снова откройте Word. Если не помогло, очистите кэш Office: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, затем перезапустите Word.</li>
+      <li><b>«Нет связи с сервером».</b> Подождите немного и нажмите «Повторить». В корпоративной сети адрес надстройки может блокировать файрвол.</li>
+      <li><b>«Дневной лимит исчерпан».</b> Число AI-запросов на бесплатном тарифе обновится завтра (в полночь по UTC).</li>
+      <li><b>Транслитерация ошиблась в нескольких буквах.</b> Отмените через <kbd>Ctrl</kbd>+<kbd>Z</kbd> (на Mac — <kbd>⌘</kbd>+<kbd>Z</kbd>) и пришлите нам пример — мы улучшим правила.</li>
+    </ul>
+    <h3>Связаться с нами</h3>
+    <p>Пишите с вопросами, предложениями или об ошибках — обычно отвечаем в течение 24 часов.</p>
+    <p><a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" style="margin-top:4px"><span><svg><use href="#i-tg"/></svg></span>Написать в Telegram</a></p>
+  </article>
+
+  <!-- ─────────── English ─────────── -->
+  <article data-lang="en" lang="en">
+    <h3>Installing the add-in</h3>
+    <ol>
+      <li>Open Word (Windows, Mac or the web version at <b>office.com</b>).</li>
+      <li><b>Home</b> → <b>Add-ins</b>. In older versions: <b>Insert</b> → <b>Get Add-ins</b>.</li>
+      <li>Search for <code>qalamly</code> and click <b>Add</b>.</li>
+      <li>The <b>qalamly</b> button on the ribbon opens the pane.</li>
+    </ol>
+    <p>Requirements: Microsoft 365, Word 2019 or later, an internet connection.</p>
+    <h3 id="manifest-en">Beta: adding the manifest file by hand</h3>
+    <p>Until the add-in is listed in Microsoft's store, you can add it with its manifest file. Download the file first:</p>
+    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Download the manifest file</a></p>
+    <p><b>Word on the web (easiest)</b></p>
+    <ol>
+      <li>Open a Word document at <b>office.com</b>.</li>
+      <li><b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>My Add-ins</b>.</li>
+      <li><b>Upload My Add-in</b> → choose the downloaded file → <b>Upload</b>.</li>
+    </ol>
+    <p><b>Mac</b></p>
+    <ol>
+      <li>In Finder choose <b>Go → Go to Folder…</b> and enter: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (create the <code>wef</code> folder if it doesn't exist).</li>
+      <li>Copy the manifest file into that folder.</li>
+      <li>Restart Word: <b>Insert</b> → <b>Add-ins</b> → <b>qalamly</b> appears under <b>My Add-ins</b>.</li>
+    </ol>
+    <p><b>Windows</b></p>
+    <ol>
+      <li>Create a folder (for example <code>C:\qalam</code>), copy the manifest into it and share the folder (Properties → Sharing → Share).</li>
+      <li>In Word: <b>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</b>.</li>
+      <li>Enter the folder's network path (for example <code>\\COMPUTER\qalam</code>), click <b>Add catalog</b> and tick <b>Show in Menu</b>.</li>
+      <li>Restart Word: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
+    </ol>
+    <p>This is more involved on Windows — we recommend trying Word on the web instead.</p>
+    <h3>Troubleshooting</h3>
+    <ul>
+      <li><b>The pane is blank or won't open.</b> Check your connection, then close and reopen Word. If that doesn't help, clear the Office cache: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, then restart Word.</li>
+      <li><b>“Can't reach the server.”</b> Wait a moment and click Retry. On a company network, a firewall may be blocking the add-in's address.</li>
+      <li><b>“Daily limit reached.”</b> Free-plan AI requests reset tomorrow (midnight UTC).</li>
+      <li><b>Transliteration got a few letters wrong.</b> Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on Mac) and send us the example — we'll improve the rules.</li>
+    </ul>
+    <h3>Contact us</h3>
+    <p>Questions, ideas or bugs — we usually reply within 24 hours.</p>
+    <p><a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" style="margin-top:4px"><span><svg><use href="#i-tg"/></svg></span>Message us on Telegram</a></p>
+  </article>
+</main>
+
+<footer class="footer"><div class="wrap"><div class="foot-bottom">
+  <span data-i18n="ft.rights">© qalamly. Barça huquqlar himoyalangan.</span>
+  <span><a href="./" data-i18n="doc.back">Boş sahifa</a><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a></span>
+</div></div></footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
