@@ -68,6 +68,18 @@ const T = {
     "apps.tag.fm": "Оформление", "apps.excel.t1": "Формулы", "apps.excel.t2": "Анализ таблиц", "apps.excel.t3": "Перевод ячеек", "apps.excel.t4": "Очистка данных",
     "faq.side": "Не нашли ответ? Напишите нам в Telegram — ответим быстро.",
     "nav.features": "Возможности", "nav.install": "Установка", "nav.faq": "Вопросы",
+    "nav.apps": "Приложения", "nav.pricing": "Цены", "nav.word.d": "Перевод, AI-редактор, шаблоны", "nav.excel.d": "Формулы, диаграммы, очистка", "nav.ppt.d": "Скоро",
+    "pr.eyebrow": "Цены", "pr.title": "Начните бесплатно — <em>когда нужно</em>, оформите подписку",
+    "pr.lead": "Подписки на Word и Excel оплачиваются отдельно. Кириллица ↔ латиница и оформление всегда бесплатны и работают без аккаунта.",
+    "pr.free.t": "Бесплатно", "pr.free.d": "Чтобы попробовать и для редкой работы", "pr.sum": "сумов", "pr.perDay": "AI-единиц · каждый день", "pr.free.eq": "Обновляется каждый день",
+    "pr.basic.t": "Базовый", "pr.basic.d": "Для тех, кто пользуется время от времени",
+    "pr.standard.t": "Стандарт", "pr.standard.d": "Для ежедневной учёбы и работы",
+    "pr.pro.t": "Про", "pr.pro.d": "Для тех, кто много пишет, и для команд",
+    "pr.popular": "Самый популярный", "pr.month": "сумов / мес", "pr.units": "AI-единиц · 30 дней",
+    "pr.eq.tr": "переводов", "pr.or": "или", "pr.eq.chat": "вопросов в чате",
+    "pr.f.all": "Все AI-функции", "pr.f.month": "Единицы на весь месяц, без дневного лимита", "pr.f.free": "Кириллица ↔ латиница и оформление — без ограничений",
+    "pr.f.account": "Вход через Google, Telegram или email", "pr.start": "Начать",
+    "pr.note": "1 единица — один перевод, правка или формула; вопрос в чате — 2 единицы, каждый раздел шаблона — 3. Подписка оплачивается в самой надстройке: <b>Аккаунт → Подписки</b>, картой; включается после проверки оплаты (обычно за несколько часов).",
     "soon": "Скоро",
     "mock.docName": "Курсовая.docx — Word", "mock.r.file": "Файл", "mock.r.home": "Главная", "mock.r.insert": "Вставка", "mock.r.layout": "Макет", "mock.r.review": "Рецензирование",
     "mock.docTitle": "ВВЕДЕНИЕ",
@@ -293,6 +305,18 @@ const T = {
     "apps.tag.fm": "Formatting", "apps.excel.t1": "Formulas", "apps.excel.t2": "Table analysis", "apps.excel.t3": "Cell translation", "apps.excel.t4": "Data cleanup",
     "faq.side": "Didn't find your answer? Message us on Telegram — we reply quickly.",
     "nav.features": "Features", "nav.install": "Install", "nav.faq": "FAQ",
+    "nav.apps": "Apps", "nav.pricing": "Pricing", "nav.word.d": "Translation, AI writer, templates", "nav.excel.d": "Formulas, charts, clean-up", "nav.ppt.d": "Coming soon",
+    "pr.eyebrow": "Pricing", "pr.title": "Start free — <em>subscribe</em> when you need more",
+    "pr.lead": "Word and Excel subscriptions are paid separately. Cyrillic ↔ Latin and formatting are always free and work without an account.",
+    "pr.free.t": "Free", "pr.free.d": "To try it out and for light use", "pr.sum": "UZS", "pr.perDay": "AI units · every day", "pr.free.eq": "Renews every day",
+    "pr.basic.t": "Basic", "pr.basic.d": "For occasional use",
+    "pr.standard.t": "Standard", "pr.standard.d": "For everyday study and work",
+    "pr.pro.t": "Pro", "pr.pro.d": "For heavy writers and teams",
+    "pr.popular": "Most popular", "pr.month": "UZS / month", "pr.units": "AI units · 30 days",
+    "pr.eq.tr": "translations", "pr.or": "or", "pr.eq.chat": "chat questions",
+    "pr.f.all": "Every AI feature", "pr.f.month": "Units last the month, no daily cap", "pr.f.free": "Cyrillic ↔ Latin and formatting — unlimited",
+    "pr.f.account": "Sign in with Google, Telegram or email", "pr.start": "Get started",
+    "pr.note": "1 unit is one translation, edit or formula; a chat question is 2 units, each template section 3. You pay inside the add-in: <b>Account → Subscriptions</b>, by card; it turns on once the payment is checked (usually within a few hours).",
     "soon": "Soon",
     "mock.docName": "Coursework.docx — Word", "mock.r.file": "File", "mock.r.home": "Home", "mock.r.insert": "Insert", "mock.r.layout": "Layout", "mock.r.review": "Review",
     "mock.docTitle": "INTRODUCTION",
@@ -783,6 +807,67 @@ document.querySelectorAll(".mobile-menu a").forEach((a) => a.addEventListener("c
   nav.classList.remove("open");
   burger?.setAttribute("aria-expanded", "false");
 }));
+
+/* ───────── nav: the "Ilovalar" menu (Word, Excel, PowerPoint) ───────── */
+
+document.querySelectorAll(".nav-drop").forEach((box) => {
+  const btn = box.querySelector(".nav-drop-btn");
+  const menu = box.querySelector(".nav-drop-menu");
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(menu.hidden);
+    if (!menu.hidden) menu.querySelector("a")?.focus();
+  });
+  // Hover opens it too, on devices with a mouse.
+  if (matchMedia("(hover: hover)").matches) {
+    let t;
+    box.addEventListener("pointerenter", () => { clearTimeout(t); setOpen(true); });
+    box.addEventListener("pointerleave", () => { t = setTimeout(() => setOpen(false), 160); });
+  }
+  menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("click", (e) => { if (!box.contains(e.target)) setOpen(false); });
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.hidden) { setOpen(false); btn.focus(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const items = [...menu.querySelectorAll("a")];
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+});
+
+/* ───────── pricing: Word / Excel, with the prices the admin set ───────── */
+// The HTML holds the default plans; the API's public list replaces them when it answers.
+// A translation is 1 unit and a chat question 2 (backend/src/me/quota.ts COST).
+
+const API = /(^|\.)qalamly\.uz$/.test(location.hostname) ? "https://api.qalamly.uz" : "";
+let plans = null;
+let prApp = "word";
+const som = (n) => new Intl.NumberFormat("ru-RU").format(n).replace(/\s/g, "\u00a0");
+function renderPrices() {
+  const p = plans?.products.find((x) => x.id === prApp);
+  if (!p) return;
+  document.querySelectorAll("[data-pr-free]").forEach((el) => { el.textContent = som(p.freeDaily); });
+  for (const t of p.tiers) {
+    const set = (attr, v) => document.querySelectorAll(`[${attr}="${t.id}"]`).forEach((el) => { el.textContent = som(v); });
+    set("data-pr-price", t.price);
+    set("data-pr-units", t.monthlyUnits);
+    set("data-pr-tr", t.monthlyUnits);
+    set("data-pr-chat", Math.floor(t.monthlyUnits / 2));
+  }
+}
+const prTabs = [...document.querySelectorAll("[data-pr-app]")];
+tabs(prTabs, (b) => { prApp = b.dataset.prApp; renderPrices(); });
+if (API) {
+  fetch(`${API}/billing/plans`).then((r) => (r.ok ? r.json() : null)).then((data) => {
+    if (!data?.products?.length) return;
+    plans = data;
+    renderPrices();
+  }).catch(() => { /* offline: the defaults in the page stay */ });
+}
 
 /* ───────── hero: a real Kirill ↔ Lotin converter to try ───────── */
 // A port of src/modules/transliteration/alifbo.ts (the add-in's own converter): joriy lotin

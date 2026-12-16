@@ -152,3 +152,23 @@ describe("paying by card transfer", () => {
     expect((await t.app.inject({ url: "/me", headers: auth })).json().user.plan).toBe("free");
   });
 });
+
+describe("public price list", () => {
+  it("answers without sign-in, with what the admin set", async () => {
+    const t = await makeApp();
+    const res = await t.app.inject({ method: "GET", url: "/billing/plans" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toContain("max-age=300");
+    const body = res.json();
+    expect(body.periodDays).toBe(30);
+    expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
+    expect(body.products[0].tiers).toEqual([
+      { id: "basic", price: 49_000, monthlyUnits: 80 },
+      { id: "standard", price: 99_000, monthlyUnits: 170 },
+      { id: "pro", price: 199_000, monthlyUnits: 360 },
+    ]);
+    expect(body.products[0].freeDaily).toBe(6);
+    expect(JSON.stringify(body)).not.toContain("number");
+    await t.app.close();
+  });
+});

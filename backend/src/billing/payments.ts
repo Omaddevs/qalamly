@@ -205,6 +205,19 @@ const payBody = z.object({
 }).strict();
 
 export async function billingRoutes(app: FastifyInstance, s: Services) {
+  // Public: the landing's price list (qalamly.uz#narxlar) shows what the admin set in Sozlamalar.
+  app.get("/billing/plans", async (_req, reply) => {
+    const plans = s.settings.plans();
+    reply.header("cache-control", "public, max-age=300");
+    return {
+      periodDays: PERIOD_DAYS,
+      products: PRODUCTS.map((id) => ({
+        id, label: PRODUCT_LABEL[id], freeDaily: plans[id].freeDaily,
+        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
+      })),
+    };
+  });
+
   app.get("/billing", async (req) => {
     const user = await requireUser(s, req);
     const plans = s.settings.plans();

@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/site.css?v=4">
   <link rel="stylesheet" href="assets/hero.css?v=3">
   <link rel="stylesheet" href="assets/excel.css?v=3">
 </head>
@@ -68,9 +68,15 @@
       <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
       <nav class="links" aria-label="Menu">
         <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-        <a href="#excel" class="nav-xl"><img src="assets/apps/excel.png" alt="">Excel</a>
-        <a href="#qanday" data-i18n="nav.how">Qanday işlaydi</a>
-        <a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a>
+        <div class="nav-drop">
+          <button class="nav-drop-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="nav-apps"><span data-i18n="nav.apps">Ilovalar</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="nav-drop-menu" id="nav-apps" hidden>
+            <a href="#imkoniyatlar"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="nav.word.d">Tarjima, AI yozuvçi, şablonlar</small></span></a>
+            <a href="#excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="nav.excel.d">Formula, diagramma, tozalaş</small></span></a>
+            <a href="#ilovalar" class="soon"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="nav.ppt.d">Tez orada</small></span></a>
+          </div>
+        </div>
+        <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
         <a href="#ornatis" data-i18n="nav.install">Örnatiş</a>
         <a href="#savollar" data-i18n="nav.faq">Savollar</a>
       </nav>
@@ -89,9 +95,9 @@
     </div>
     <div class="mobile-menu" id="mobile-menu">
       <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="#excel">Excel</a>
-      <a href="#qanday" data-i18n="nav.how">Qanday işlaydi</a>
-      <a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a>
+      <a href="#imkoniyatlar" class="mm-app"><img src="assets/apps/word.png" alt="">Word</a>
+      <a href="#excel" class="mm-app"><img src="assets/apps/excel.png" alt="">Excel</a>
+      <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="#ornatis" data-i18n="nav.install">Örnatiş</a>
       <a href="#savollar" data-i18n="nav.faq">Savollar</a>
       <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qöşiş</span></a>
@@ -616,6 +622,78 @@
   </div>
 </section>
 
+<!-- Pricing: the numbers are the defaults; site.js puts in what the admin set (api /billing/plans). -->
+<section class="section" id="narxlar">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="pill-label" data-i18n="pr.eyebrow">Narxlar</span>
+      <h2 class="h2" data-i18n="pr.title">Bepul boşlang — <em>kerak bölsa</em> obuna oling</h2>
+      <p class="lead" data-i18n="pr.lead">Word va Excel obunalari alohida tölanadi. Kirill ↔ Lotin va formatlaş hamişa bepul, hisobsiz ham işlaydi.</p>
+    </div>
+    <div class="pr-switch reveal">
+      <div class="tabs" role="tablist" aria-label="Ilova">
+        <button type="button" role="tab" aria-selected="true" data-pr-app="word"><img src="assets/apps/word.png" alt="">Word</button>
+        <button type="button" role="tab" aria-selected="false" data-pr-app="excel"><img src="assets/apps/excel.png" alt="">Excel</button>
+      </div>
+    </div>
+    <div class="prices reveal">
+      <article class="price" data-tier="free">
+        <div class="price-head"><h3 data-i18n="pr.free.t">Bepul</h3></div>
+        <p class="price-d" data-i18n="pr.free.d">Sinab köriş va kam işlatiş uçun</p>
+        <div class="price-n"><b>0</b> <span data-i18n="pr.sum">söm</span></div>
+        <div class="price-u"><b data-pr-free>5</b> <span data-i18n="pr.perDay">AI birlik · har kuni</span></div>
+        <p class="price-eq" data-i18n="pr.free.eq">Har kuni yangilanadi</p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barça AI imkoniyatlari</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlaş — çeksiz</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.account">Google, Telegram yoki email bilan kiriş</span></li>
+        </ul>
+        <a class="btn btn-soft" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qöşiş</span></a>
+      </article>
+      <article class="price" data-tier="basic">
+        <div class="price-head"><h3 data-i18n="pr.basic.t">Boşlanğiç</h3></div>
+        <p class="price-d" data-i18n="pr.basic.d">Vaqti-vaqti bilan işlatadiganlar uçun</p>
+        <div class="price-n"><b data-pr-price="basic">49 000</b> <span data-i18n="pr.month">söm / oy</span></div>
+        <div class="price-u"><b data-pr-units="basic">80</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
+        <p class="price-eq">≈ <b data-pr-tr="basic">80</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="basic">40</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barça AI imkoniyatlari</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik çegarasiz</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlaş — çeksiz</span></li>
+        </ul>
+        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="pr.start">Boşlaş</span><svg><use href="#i-arrow"/></svg></a>
+      </article>
+      <article class="price featured" data-tier="standard">
+        <div class="price-head"><h3 data-i18n="pr.standard.t">Standart</h3><span class="price-badge" data-i18n="pr.popular">Eng ommabop</span></div>
+        <p class="price-d" data-i18n="pr.standard.d">Har kuni öqiş va iş uçun</p>
+        <div class="price-n"><b data-pr-price="standard">99 000</b> <span data-i18n="pr.month">söm / oy</span></div>
+        <div class="price-u"><b data-pr-units="standard">170</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
+        <p class="price-eq">≈ <b data-pr-tr="standard">170</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="standard">85</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barça AI imkoniyatlari</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik çegarasiz</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlaş — çeksiz</span></li>
+        </ul>
+        <a class="btn btn-brand" data-get href="#ornatis"><span data-i18n="pr.start">Boşlaş</span><svg><use href="#i-arrow"/></svg></a>
+      </article>
+      <article class="price" data-tier="pro">
+        <div class="price-head"><h3 data-i18n="pr.pro.t">Pro</h3></div>
+        <p class="price-d" data-i18n="pr.pro.d">Köp yozadigan va jamoalar uçun</p>
+        <div class="price-n"><b data-pr-price="pro">199 000</b> <span data-i18n="pr.month">söm / oy</span></div>
+        <div class="price-u"><b data-pr-units="pro">360</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
+        <p class="price-eq">≈ <b data-pr-tr="pro">360</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="pro">180</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barça AI imkoniyatlari</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik çegarasiz</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlaş — çeksiz</span></li>
+        </ul>
+        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="pr.start">Boşlaş</span><svg><use href="#i-arrow"/></svg></a>
+      </article>
+    </div>
+    <p class="pr-note reveal" data-i18n="pr.note">1 birlik — bitta tarjima, tahrir yoki formula; chat savoli 2 birlik, şablonning har bir bölimi 3 birlik. Obuna plagin içida tölanadi: <b>Hisob → Obunalar</b>, karta orqali; tölov tekşirilgaç (odatda bir neça soatda) yoqiladi.</p>
+  </div>
+</section>
+
 <!-- Install -->
 <section class="section" id="ornatis">
   <div class="wrap">
@@ -788,7 +866,7 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=4" defer></script>
+<script src="assets/site.js?v=5" defer></script>
 <script src="assets/hero.js?v=3" defer></script>
 <script src="assets/excel.js?v=3" defer></script>
 </body>
