@@ -48,12 +48,14 @@ interface Context {
 /**
  * What is attached for the chosen context: the selection, or the whole document as a numbered
  * outline (which the AI needs to name paragraphs). An empty selection falls back to the document.
+ * With a picture attached (a screenshot of the page), the whole outline goes too, so the AI can
+ * find the place the picture shows.
  */
-async function readContext(mode: ChatContextMode, inWord: boolean): Promise<Context> {
+async function readContext(mode: ChatContextMode, inWord: boolean, withImage = false): Promise<Context> {
   if (mode === "none" || !inWord) return {};
   const sel = await readSelectionText().catch(() => ({ text: "" }));
   const selection = sel.text.trim() ? sel.text : undefined;
-  if (mode === "selection" && selection) return { selection };
+  if (mode === "selection" && selection && !withImage) return { selection };
   const doc = await readDocumentOutline(MAX_DOCUMENT_CHARS);
   return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs } : {}), selection };
 }
@@ -146,7 +148,8 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
     const setReply = (value: string) =>
       setMessages((all) => all.map((m) => (m.id === reply.id ? { ...m, text: value } : m)));
     try {
-      const ctx = await readContext(context, inWord).catch((): Context => ({}));
+      const withImage = attached.some((f) => f.kind === "image");
+      const ctx = await readContext(context, inWord, withImage).catch((): Context => ({}));
       const turns = history
         .filter((m) => m.text.trim() || m.attachments?.length || m.actions?.length)
         .slice(-MAX_TURNS)
