@@ -122,6 +122,11 @@ const T = {
     "inst.web.1": "Откройте Word на сайте <b>office.com</b> (с учётной записью Microsoft).",
     "inst.web.2": "Нажмите <b>Главная</b> → <b>Надстройки</b> (Add-ins).",
     "inst.req1": "Microsoft 365 (Windows, Mac или браузер)", "inst.req2": "Word 2019 и новее", "inst.req3": "Подключение к интернету",
+    "ws.doc": "Документ1", "ws.file": "Файл", "ws.home": "Главная", "ws.insert": "Вставка", "ws.design": "Конструктор", "ws.layout": "Макет", "ws.review": "Рецензирование",
+    "ws.paste": "Вставить", "ws.table": "Таблица", "ws.pics": "Рисунки", "ws.shapes": "Фигуры", "ws.addins": "Надстройки",
+    "ws.hi": "Привет! Что напишем сегодня?", "ws.c1": "Перевод", "ws.c2": "Кирилл → Латин", "ws.c3": "Письмо",
+    "ws.hello": "Добрый день", "ws.new": "Создать", "ws.blank": "Новый документ", "ws.tpl1": "Письмо", "ws.tpl2": "Резюме",
+    "ws.store": "Надстройки", "ws.find": "Поиск надстроек", "ws.desc": "Перевод · Кирилл ↔ Латин · AI", "ws.add": "Добавить", "ws.done": "Готово! qalamly на ленте",
     "beta.badge": "Бета",
     "beta.title": "Пока надстройка не опубликована в магазине",
     "beta.text": "Qalamly проходит проверку в магазине Microsoft. Если хотите попробовать уже сейчас, скачайте файл надстройки (манифест) и добавьте его в Word вручную — это делается один раз.",
@@ -259,6 +264,11 @@ const T = {
     "inst.web.1": "Open Word at <b>office.com</b> (with a Microsoft account).",
     "inst.web.2": "Click <b>Home</b> → <b>Add-ins</b>.",
     "inst.req1": "Microsoft 365 (Windows, Mac or web)", "inst.req2": "Word 2019 or later", "inst.req3": "An internet connection",
+    "ws.doc": "Document1", "ws.file": "File", "ws.home": "Home", "ws.insert": "Insert", "ws.design": "Design", "ws.layout": "Layout", "ws.review": "Review",
+    "ws.paste": "Paste", "ws.table": "Table", "ws.pics": "Pictures", "ws.shapes": "Shapes", "ws.addins": "Add-ins",
+    "ws.hi": "Hi! What shall we write today?", "ws.c1": "Translate", "ws.c2": "Cyrillic → Latin", "ws.c3": "A letter",
+    "ws.hello": "Good afternoon", "ws.new": "New", "ws.blank": "Blank document", "ws.tpl1": "Letter", "ws.tpl2": "Resume",
+    "ws.store": "Add-ins", "ws.find": "Search add-ins", "ws.desc": "Translate · Cyrillic ↔ Latin · AI", "ws.add": "Add", "ws.done": "Done! qalamly is on the ribbon",
     "beta.badge": "Beta",
     "beta.title": "Until it's listed in the store",
     "beta.text": "Qalamly is going through review in Microsoft's store. To try it now, download the add-in file (manifest) and add it to Word by hand — you only do this once.",
@@ -435,12 +445,160 @@ function tabs(buttons, show) {
 tabs([...document.querySelectorAll(".seg [role=tab]")], (b) => {
   document.querySelectorAll(".lid .window").forEach((w) => { w.hidden = w.id !== b.getAttribute("aria-controls"); });
 });
+/* ───────── install walkthrough: a drawn Word window, the cursor clicks through each step ───────── */
+
+const walk = (() => {
+  const ws = document.getElementById("ws");
+  if (!ws) return { setOs() {} };
+  const win = ws.querySelector(".ws-win");
+  const cur = ws.querySelector(".ws-cur");
+  const ring = ws.querySelector(".ws-ring");
+  const num = ws.querySelector(".ws-num");
+  const query = document.getElementById("ws-q");
+  const main = ws.closest(".install-main");
+  const QUERY = "qalamly";
+  const STATES = ["s-start", "s-store", "s-typing", "s-found", "s-added", "s-installed", "s-toast", "tab-home", "tab-ins"];
+  let os = ws.dataset.os;
+  let step = 0;
+  let token = 0;
+  let visible = false;
+  let ringOn = null;
+  if (reduced) main.classList.add("still");
+
+  const steps = () => [...document.querySelectorAll(`#steps-${os} li`)];
+  const el = (t) => (t === "tab" ? ws.querySelector(`.ws-tab[data-tab="${os === "mac" ? "ins" : "home"}"]`) : ws.querySelector(`[data-t="${t}"]`));
+  const box = (node) => {
+    const a = node.getBoundingClientRect();
+    const b = win.getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+  };
+  const set = (...on) => {
+    ws.classList.remove(...STATES);
+    ws.classList.add(...on);
+    ws.querySelectorAll(".ws-tab").forEach((t) => t.classList.toggle("on", ws.classList.contains(`tab-${t.dataset.tab}`)));
+  };
+  const add = (c) => {
+    ws.classList.add(c);
+    if (c.startsWith("tab-")) set(...[...ws.classList].filter((k) => STATES.includes(k) && !k.startsWith("tab-")), c);
+  };
+  function showRing(t) {
+    ringOn = t;
+    if (!t) return ring.classList.remove("on");
+    const r = box(el(t));
+    Object.assign(ring.style, { left: `${r.x - 3}px`, top: `${r.y - 3}px`, width: `${r.w + 6}px`, height: `${r.h + 6}px` });
+    ring.classList.add("on");
+  }
+  function moveTo(t) {
+    const r = box(el(t));
+    const at = `translate(${r.x + r.w * 0.55}px, ${r.y + r.h * 0.6}px)`;
+    cur.style.setProperty("--at", at);
+    cur.style.transform = at;
+  }
+  const wait = (ms, my) => new Promise((ok, no) => setTimeout(() => (my === token ? ok() : no()), ms));
+  async function click(t, my) {
+    showRing(t);
+    moveTo(t);
+    await wait(950, my);
+    cur.classList.remove("press");
+    ring.classList.remove("hit");
+    void cur.offsetWidth;
+    cur.classList.add("press");
+    ring.classList.add("hit");
+    await wait(320, my);
+  }
+
+  // What the window looks like when a step begins, and the steps themselves.
+  const START = [
+    () => set("s-start", "tab-home"),
+    () => set("tab-home"),
+    () => set(os === "mac" ? "tab-ins" : "tab-home", "s-store"),
+    () => set(os === "mac" ? "tab-ins" : "tab-home", "s-store", "s-typing", "s-found"),
+  ];
+  const TARGET = ["blank", "addins", "search", "add"];
+  const PLAY = [
+    async (my) => { await click("blank", my); ws.classList.remove("s-start"); await wait(500, my); },
+    async (my) => {
+      if (os === "mac") { await click("tab", my); add("tab-ins"); await wait(350, my); }
+      await click("addins", my); add("s-store"); await wait(600, my);
+    },
+    async (my) => {
+      await click("search", my); add("s-typing");
+      for (let i = 1; i <= QUERY.length; i++) { query.textContent = QUERY.slice(0, i); await wait(110, my); }
+      await wait(350, my); add("s-found"); await wait(500, my);
+    },
+    async (my) => {
+      await click("add", my); add("s-added"); await wait(800, my);
+      ws.classList.remove("s-store"); add("s-installed"); showRing(null);
+      await wait(700, my); num.textContent = "✓"; showRing("qbtn"); moveTo("qbtn"); add("s-toast"); await wait(2600, my); ws.classList.remove("s-toast");
+    },
+  ];
+  const DUR = [2600, 3600, 3800, 7000];
+
+  function enter(k) {
+    step = k;
+    steps().forEach((li, i) => {
+      li.classList.toggle("on", i === k);
+      if (i === k) { li.style.animation = "none"; void li.offsetWidth; li.style.animation = ""; }
+    });
+    main.style.setProperty("--ws-dur", `${DUR[k]}ms`);
+    START[k]();
+    query.textContent = k === 3 ? QUERY : "";
+    num.textContent = String(k + 1).padStart(2, "0");
+  }
+  async function play(from) {
+    const my = ++token;
+    try {
+      for (let k = from; ; k = (k + 1) % START.length) {
+        enter(k);
+        if (k === 0) showRing(null);
+        await wait(450, my);
+        await PLAY[k](my);
+        await wait(900, my);
+      }
+    } catch { /* a newer run took over */ }
+  }
+  function still(k) {
+    token++;
+    enter(k);
+    if (k === 2) { add("s-typing"); query.textContent = QUERY; }
+    showRing(TARGET[k]);
+    moveTo(TARGET[k]);
+  }
+  const go = (k) => (reduced || !visible ? still(k) : play(k));
+
+  // Clicking a step shows it; the cursor starts once the window is on screen and stops when it leaves.
+  document.querySelectorAll(".install-steps .olist li").forEach((li) => {
+    li.tabIndex = 0;
+    const pick = () => go([...li.parentElement.children].indexOf(li));
+    li.addEventListener("click", pick);
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+  if ("IntersectionObserver" in window && !reduced) {
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) play(step); else token++;
+    }, { threshold: 0.35 }).observe(ws);
+  }
+  addEventListener("resize", () => { if (ringOn) showRing(ringOn); });
+  requestAnimationFrame(() => still(0));
+  return {
+    setOs(next) {
+      os = next;
+      ws.dataset.os = next;
+      go(0);
+    },
+  };
+})();
+
 const osTabs = [...document.querySelectorAll(".tabs [data-os]")];
 // The hero's Windows / macOS buttons open the install steps for that system.
 document.querySelectorAll("[data-os-link]").forEach((a) => a.addEventListener("click", () => {
   if (!STORE_URL) osTabs.find((b) => b.dataset.os === a.dataset.osLink)?.click();
 }));
-tabs(osTabs, (b) => osTabs.forEach((x) => { document.getElementById(`steps-${x.dataset.os}`).hidden = x !== b; }));
+tabs(osTabs, (b) => {
+  osTabs.forEach((x) => { document.getElementById(`steps-${x.dataset.os}`).hidden = x !== b; });
+  walk.setOs(b.dataset.os);
+});
 // Open the tab for the visitor's own system.
 if (detectedOs) osTabs.find((b) => b.dataset.os === detectedOs)?.click();
 

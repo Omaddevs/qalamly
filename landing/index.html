@@ -473,7 +473,8 @@
       <p class="lead" data-i18n="inst.lead">Plagin Microsoft'ning qöşimçalar dökoni orqali örnatiladi va avtomatik yangilanadi.</p>
     </div>
     <div class="install">
-      <div class="panel reveal">
+      <div class="panel reveal install-main">
+        <div class="install-steps">
         <div class="tabs" role="tablist" aria-label="Platforma">
           <button type="button" role="tab" aria-selected="true" data-os="win" id="os-win" aria-controls="steps-win">Windows</button>
           <button type="button" role="tab" aria-selected="false" data-os="mac" id="os-mac" aria-controls="steps-mac">Mac</button>
@@ -502,6 +503,76 @@
           <li data-i18n="inst.req2">Word 2019 va undan yangi versiyalar</li>
           <li data-i18n="inst.req3">Internet aloqasi</li>
         </ul>
+        </div>
+
+        <!-- A drawn Word window: the cursor shows where each step clicks (site.js, "install walkthrough"). -->
+        <div class="ws" id="ws" data-os="win" aria-hidden="true">
+          <div class="ws-win">
+            <div class="ws-bar">
+              <span class="ws-lights"><i></i><i></i><i></i></span>
+              <span class="ws-w">W</span>
+              <span class="ws-name"><span data-i18n="ws.doc">Hujjat1</span> — Word</span>
+              <span class="ws-url"><svg><use href="#i-lock"/></svg>word.cloud.microsoft</span>
+              <span class="ws-ctl"><i></i><i></i><i></i></span>
+            </div>
+            <div class="ws-tabs">
+              <span data-i18n="ws.file">Fayl</span>
+              <span class="ws-tab" data-tab="home" data-i18n="ws.home">Boş sahifa</span>
+              <span class="ws-tab" data-tab="ins" data-i18n="ws.insert">Qöşiş</span>
+              <span data-i18n="ws.design">Dizayn</span>
+              <span class="ws-x" data-i18n="ws.layout">Maket</span>
+              <span class="ws-x" data-i18n="ws.review">Taqriz</span>
+            </div>
+            <div class="ws-ribbon">
+              <div class="rb rb-home">
+                <span class="rg big"><i class="ri ri-paste"></i><small data-i18n="ws.paste">Qöyiş</small></span>
+                <span class="rg font"><span class="row"><span class="fbox">Calibri</span><span class="fbox s">11</span></span><span class="row"><b>B</b><i>I</i><u>U</u><span class="hl">A</span></span></span>
+                <span class="rg para"><i></i><i></i><i></i></span>
+                <span class="rg styles ws-x"><span>AaBbCc</span><span class="h">AaBb</span></span>
+              </div>
+              <div class="rb rb-ins">
+                <span class="rg big"><i class="ri ri-table"></i><small data-i18n="ws.table">Jadval</small></span>
+                <span class="rg big"><i class="ri ri-pic"></i><small data-i18n="ws.pics">Rasmlar</small></span>
+                <span class="rg big ws-x"><i class="ri ri-shape"></i><small data-i18n="ws.shapes">Şakllar</small></span>
+              </div>
+              <span class="ws-sp"></span>
+              <span class="rg big ws-addins" data-t="addins"><i class="ri ri-addins"><i></i><i></i><i></i><i></i></i><small data-i18n="ws.addins">Qöşimçalar</small></span>
+              <span class="rg big ws-qbtn" data-t="qbtn"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><small>qalamly</small></span>
+            </div>
+            <div class="ws-body">
+              <div class="ws-doc"><div class="ws-page"><i class="ws-caret"></i><p></p><p></p><p class="s"></p><p></p><p class="s"></p></div></div>
+              <aside class="ws-pane">
+                <div class="ws-ph"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><b>qalamly</b><span class="x"></span></div>
+                <div class="ws-bub" data-i18n="ws.hi">Salom! Bugun nima yozamiz?</div>
+                <div class="ws-chips"><span data-i18n="ws.c1">Tarjima</span><span data-i18n="ws.c2">Kirill → Lotin</span><span data-i18n="ws.c3">Xat yoz</span></div>
+                <div class="ws-in"></div>
+              </aside>
+            </div>
+            <div class="ws-start">
+              <b data-i18n="ws.hello">Xayrli kun</b>
+              <small data-i18n="ws.new">Yangi</small>
+              <div class="ws-tiles">
+                <span class="ws-tile ws-blank" data-t="blank"><i></i><small data-i18n="ws.blank">Boş hujjat</small></span>
+                <span class="ws-tile t2"><i></i><small data-i18n="ws.tpl1">Xat</small></span>
+                <span class="ws-tile t3 ws-x"><i></i><small data-i18n="ws.tpl2">Rezyume</small></span>
+              </div>
+            </div>
+            <div class="ws-store">
+              <div class="ws-dlg">
+                <div class="ws-dh"><b data-i18n="ws.store">Qöşimçalar</b><span class="x"></span></div>
+                <div class="ws-search" data-t="search"><svg><use href="#i-search"/></svg><span class="ws-q" id="ws-q"></span><i class="ws-caret"></i><span class="ph" data-i18n="ws.find">Qöşimçalarni qidiriş</span></div>
+                <div class="ws-res">
+                  <div class="ws-card ws-qcard"><span class="ws-logo"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></span><span class="ws-ct"><b>qalamly</b><small data-i18n="ws.desc">Tarjima · Kirill ↔ Lotin · AI</small><span class="ws-stars">★★★★★</span></span><span class="ws-add" data-t="add"><span data-i18n="ws.add">Qöşiş</span><svg><use href="#i-check"/></svg></span></div>
+                  <div class="ws-card ghost"><span class="ws-logo"></span><span class="ws-ct"><i></i><i class="s"></i></span></div>
+                  <div class="ws-card ghost"><span class="ws-logo"></span><span class="ws-ct"><i></i><i class="s"></i></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="ws-ring"><span class="ws-num">01</span></div>
+            <svg class="ws-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg>
+            <div class="ws-toast"><svg><use href="#i-check"/></svg><span data-i18n="ws.done">Tayyor! qalamly lentada</span></div>
+          </div>
+        </div>
       </div>
 
       <div class="panel beta reveal" id="beta">
