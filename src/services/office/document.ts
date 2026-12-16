@@ -277,7 +277,7 @@ export function topLevelTables(tables: Word.TableCollection): Word.Table[] {
 }
 
 /** The numbered outline of the document, how many paragraphs and top-level tables it has. */
-export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number; tables: number; comments: number }> {
+export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number; paragraphTexts: string[]; tables: number; comments: number }> {
   ensureWord();
   return Word.run(async (context) => {
     const body = context.document.body;
@@ -314,7 +314,9 @@ export async function readDocumentOutline(max: number): Promise<{ text: string; 
         spaceAfter: p.spaceAfter,
       },
     })), max, tables, extras);
-    return { ...outline, paragraphs: ps.items.length, tables: tables.length, comments: extras.comments?.length ?? 0 };
+    return {
+      ...outline, paragraphs: ps.items.length, paragraphTexts: ps.items.map((p) => p.text ?? ""), tables: tables.length, comments: extras.comments?.length ?? 0,
+    };
   });
 }
 

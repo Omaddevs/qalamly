@@ -106,6 +106,8 @@ class ActionFailure extends Error {
 export interface ApplyOptions {
   /** Paragraph count of the outline the answer was based on: index targets need the same document. */
   outlineParagraphs?: number;
+  /** Paragraph texts of that outline: with them, paragraph numbers are found again after the document changed. */
+  outlineTexts?: readonly string[];
   /** Top-level table count of that outline: table numbers need the same tables. */
   outlineTables?: number;
   /** Comment count of that outline: comment numbers need the same comments. */
@@ -117,6 +119,32 @@ export interface ApplyOptions {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Where each paragraph of an earlier outline is now, or -1 when it cannot be told.
+ * Paragraphs before the first difference keep their number, those after the last one move by
+ * the change in length; in the changed stretch a paragraph is found by its text when that text
+ * is there exactly once (or kept in place when the stretch kept its length: edited, not moved).
+ */
+export function mapParagraphs(before: readonly string[], now: readonly string[]): number[] {
+  let head = 0;
+  while (head < before.length && head < now.length && before[head] === now[head]) head++;
+  let tail = 0;
+  while (
+    tail < before.length - head && tail < now.length - head &&
+    before[before.length - 1 - tail] === now[now.length - 1 - tail]
+  ) tail++;
+  const shift = now.length - before.length;
+  const midEnd = before.length - tail;
+  const nowMid = now.slice(head, now.length - tail);
+  return before.map((text, i) => {
+    if (i < head) return i;
+    if (i >= midEnd) return i + shift;
+    if (!shift) return i;
+    const at = nowMid.indexOf(text);
+    return at >= 0 && nowMid.indexOf(text, at + 1) < 0 && text.trim() ? head + at : -1;
+  });
+}
 
 const PT_PER_CM = 72 / 2.54;
 const ALIGN = { left: "Left", center: "Centered", right: "Right", justify: "Justified" } as const;
@@ -343,12 +371,29 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     const doc = context.document;
     const body = doc.body;
     const outline = body.paragraphs;
-    outline.load("items/tableNestingLevel");
+    outline.load("items/text,items/tableNestingLevel");
     const allTables = body.tables;
     allTables.load("items/nestingLevel,items/rowCount,items/values");
     await context.sync();
     const snapshot = outline.items;
     const sameDocument = opts.outlineParagraphs === undefined || opts.outlineParagraphs === snapshot.length;
+    // Paragraph numbers of the outline the answer saw, found again in the document as it is now.
+    const where = opts.outlineTexts && opts.outlineTexts.length === (opts.outlineParagraphs ?? opts.outlineTexts.length)
+      ? mapParagraphs(opts.outlineTexts, snapshot.map((p) => p.text ?? ""))
+      : null;
+    /** Paragraph n of that outline, now; null when the document changed so that it cannot be told. */
+    const locate = (n: number): number | null => {
+      if (where) return n >= 0 && n < where.length ? (where[n] as number) : n;
+      return sameDocument ? n : null;
+    };
+    /** Paragraphs from..to of that outline, as they are now. */
+    const span = (from: number, to: number): Word.Paragraph[] => {
+      if (from < 0 || to < from) throw new ActionFailure("notFound");
+      const a = locate(from);
+      const b = locate(to);
+      if (a === null || b === null || a < 0 || b < 0 || b - a !== to - from) throw new ActionFailure("changed");
+      return snapshot.slice(a, b + 1);
+    };
     // Tables are numbered as the outline numbered them, before anything changes.
     const tableSnapshot = topLevelTables(allTables);
     const sameTables = opts.outlineTables === undefined || opts.outlineTables === tableSnapshot.length;
@@ -362,8 +407,7 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     };
     /** Paragraphs from..to of the outline the answer saw. */
     const paragraphsAt = (from: number, to: number): Word.Paragraph[] => {
-      if (!sameDocument) throw new ActionFailure("changed");
-      const ps = snapshot.slice(from, to + 1);
+      const ps = span(from, to);
       if (!ps.length || ps.length !== to - from + 1) throw new ActionFailure("notFound");
       return ps;
     };
@@ -417,8 +461,7 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     /** Paragraphs and ranges a target stands for, looked up now. */
     const resolve = async (t: Target): Promise<{ paragraphs: Word.Paragraph[]; ranges: (Word.Range | Word.Paragraph)[] }> => {
       if (t.type === "paragraphs") {
-        if (!sameDocument) throw new ActionFailure("changed");
-        const ps = snapshot.slice(t.from, t.to + 1);
+        const ps = span(t.from, t.to);
         if (!ps.length) throw new ActionFailure("notFound");
         return { paragraphs: ps, ranges: ps };
       }

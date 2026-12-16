@@ -44,6 +44,8 @@ interface Context {
   selection?: string;
   /** Paragraphs in the outline, to check later that the document is still the same. */
   paragraphs?: number;
+  /** Their texts, for the same check. */
+  paragraphTexts?: string[];
   /** Top-level tables in the outline, for the same check. */
   tables?: number;
   /** Comments in the outline, for the same check. */
@@ -62,7 +64,7 @@ async function readContext(mode: ChatContextMode, inWord: boolean, withImage = f
   const selection = sel.text.trim() ? sel.text : undefined;
   if (mode === "selection" && selection && !withImage) return { selection };
   const doc = await readDocumentOutline(MAX_DOCUMENT_CHARS);
-  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs, tables: doc.tables, comments: doc.comments } : {}), selection };
+  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs, paragraphTexts: doc.paragraphTexts, tables: doc.tables, comments: doc.comments } : {}), selection };
 }
 
 /** Pictures attached anywhere in the conversation, by name, for actions that insert them. */
@@ -179,7 +181,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       });
       setMessages((all) => all.map((m) => (m.id === reply.id ? {
         ...m, text: out.text,
-        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTables: ctx.tables, outlineComments: ctx.comments } : {}),
+        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTexts: ctx.paragraphTexts, outlineTables: ctx.tables, outlineComments: ctx.comments } : {}),
       } : m)));
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
@@ -223,7 +225,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
     setProblem(null);
     try {
       const results = await applyWordActions(m.actions, {
-        outlineParagraphs: m.outlineParagraphs, outlineTables: m.outlineTables, outlineComments: m.outlineComments,
+        outlineParagraphs: m.outlineParagraphs, outlineTexts: m.outlineTexts, outlineTables: m.outlineTables, outlineComments: m.outlineComments,
         images: conversationImages(messages), tocPlaceholder: t("chat.act.tocPlaceholder"),
       });
       setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, results } : x)));
