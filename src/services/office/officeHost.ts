@@ -68,3 +68,11 @@ export function meetsVersion(version: string | null, min: string = MIN_WORD_API)
   }
   return true;
 }
+
+/**
+ * Word for Mac: its task pane (WKWebView) does not save files from a download link, so a
+ * download button there would do nothing. Word on Windows and on the web save them.
+ */
+export function isWordForMac(): boolean {
+  return typeof Office !== "undefined" && String(Office.context?.platform ?? "") === "Mac";
+}

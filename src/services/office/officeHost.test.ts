@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highestContiguousVersion, initOffice, meetsVersion, WORD_API_VERSIONS } from "./officeHost";
+import { highestContiguousVersion, initOffice, isWordForMac, meetsVersion, WORD_API_VERSIONS } from "./officeHost";
 
 describe("highestContiguousVersion", () => {
   it("returns the highest version with no gaps below it", () => {
@@ -27,5 +27,27 @@ describe("meetsVersion", () => {
     expect(meetsVersion("1.2")).toBe(false);
     expect(meetsVersion("1.10", "1.9")).toBe(true);
     expect(meetsVersion(null)).toBe(false);
+  });
+});
+
+describe("isWordForMac", () => {
+  const g = globalThis as { Office?: unknown };
+  const withPlatform = (platform: string) => { g.Office = { context: { platform } }; };
+
+  it("is true only on Word for Mac", () => {
+    try {
+      withPlatform("Mac");
+      expect(isWordForMac()).toBe(true);
+      withPlatform("PC");
+      expect(isWordForMac()).toBe(false);
+      withPlatform("OfficeOnline");
+      expect(isWordForMac()).toBe(false);
+    } finally {
+      delete g.Office;
+    }
+  });
+
+  it("is false outside Office", () => {
+    expect(isWordForMac()).toBe(false);
   });
 });

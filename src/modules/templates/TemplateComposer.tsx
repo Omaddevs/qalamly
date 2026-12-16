@@ -12,6 +12,7 @@ import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiRequestError } from "../../services/ai/chatApi";
 import { planTemplate, writeTemplate, type TemplatePlan } from "../../services/ai/templateApi";
 import { insertDocxIntoDocument, openDocxAsNewDocument } from "../../services/office/document";
+import { isWordForMac } from "../../services/office/officeHost";
 import { MarkdownView } from "../chat/MarkdownView";
 import { blueprintOf, type DocLang } from "./blueprints";
 import type { TemplateInfo } from "./catalog";
@@ -221,6 +222,8 @@ export function TemplateComposer({ template, inWord, onBack, onOpenAccount }: {
     }
   };
 
+  /** Word for Mac cannot save a download from the pane: there the document is opened instead. */
+  const canDownload = !(inWord && isWordForMac());
   const canStart = connected && form.topic.trim().length >= 2;
   const total = plan ? plan.sections.length : 1;
 
@@ -392,9 +395,11 @@ export function TemplateComposer({ template, inWord, onBack, onOpenAccount }: {
                 </button>
               </>
             ) : null}
-            <button type="button" className={inWord ? "tr-chip tc-wide" : "tr-go"} onClick={() => void act("download")}>
-              <DownloadSimple size={inWord ? 14 : 18} weight="bold" />{t("tpl.download")}
-            </button>
+            {canDownload ? (
+              <button type="button" className={inWord ? "tr-chip tc-wide" : "tr-go"} onClick={() => void act("download")}>
+                <DownloadSimple size={inWord ? 14 : 18} weight="bold" />{t("tpl.download")}
+              </button>
+            ) : null}
             {note ? <div className="tl-notice ok" role="status"><CheckCircle size={16} weight="fill" /><span>{t(note === "opened" ? "tpl.opened" : "tpl.inserted")}</span></div> : null}
             {problemBox}
             {plan && bp.tocHeading ? <p className="tc-hint">{t("tpl.tocNote")}</p> : null}

@@ -242,9 +242,28 @@ export async function insertDocxIntoDocument(base64: string): Promise<void> {
     body.load("text");
     await context.sync();
     const empty = !body.text?.trim();
-    if (!empty) body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
-    body.insertFileFromBase64(base64, empty ? Word.InsertLocation.replace : Word.InsertLocation.end);
-    await context.sync();
+    let whole = false;
+    if (empty && apiAtLeast("1.5")) {
+      // An empty document takes the template whole: its styles (otherwise Word keeps its own
+      // Normal and Heading styles, so the font and spacing come out wrong), margins and footer.
+      try {
+        context.document.insertFileFromBase64(base64, Word.InsertLocation.replace, {
+          importStyles: true,
+          importParagraphSpacing: true,
+          importTheme: false,
+          importPageColor: false,
+        });
+        await context.sync();
+        whole = true;
+      } catch {
+        // Falls back to inserting the body below.
+      }
+    }
+    if (!whole) {
+      if (!empty) body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
+      body.insertFileFromBase64(base64, empty ? Word.InsertLocation.replace : Word.InsertLocation.end);
+      await context.sync();
+    }
 
     if (!apiAtLeast("1.5")) return;
     try {

@@ -324,7 +324,7 @@ export const TEMPLATE_SPECS: Record<TemplateId, TemplateSpec> = {
     what: "an official invitation (taklifnoma / приглашение) to an event",
     structure:
       "^^ **TAKLIFNOMA** (or ПРИГЛАШЕНИЕ / INVITATION)\n" +
-      "^^ a respectful address to the guest (\"Hurmatli [Full name]!\")\n" +
+      "^^ a respectful address to the guest (\"Hurmatli [F.I.Sh.]!\")\n" +
       "Paragraphs: what the event is, its purpose and programme highlights.\n" +
       "Bold lines **Date:**, **Time:**, **Venue:**, **Dress code:** where relevant, and a line asking to confirm attendance " +
       "with a contact.\n" +
@@ -336,7 +336,7 @@ export const TEMPLATE_SPECS: Record<TemplateId, TemplateSpec> = {
     what: "a congratulation letter (tabriknoma / поздравление) for an anniversary, a holiday or an achievement",
     structure:
       "^^ **TABRIKNOMA** (or ПОЗДРАВЛЕНИЕ / CONGRATULATIONS)\n" +
-      "^^ a respectful address (\"Hurmatli [Full name]!\")\n" +
+      "^^ a respectful address (\"Hurmatli [F.I.Sh.]!\")\n" +
       "2–3 warm paragraphs: the occasion, the person's merits with concrete words, sincere wishes.\n" +
       ">> right-aligned sender: position or collective, name.",
     words: "120 to 250 words",
@@ -378,7 +378,10 @@ const MARKDOWN_RULES =
 
 const PLACEHOLDERS =
   "Where the user did not give a personal or company detail (names, addresses, numbers, dates, amounts), put a clear " +
-  "placeholder in square brackets, e.g. [Full name], [Organisation], so the author can fill it in. Never invent such details.";
+  "placeholder in square brackets, so the author can fill it in. Never invent such details. Write every placeholder in " +
+  "the document's language, whatever language these instructions use for examples: in Uzbek [F.I.Sh.], [Tashkilot nomi], " +
+  "[manzil], [sana], [summa]; in Russian [Ф.И.О.], [Название организации], [адрес], [дата]; in English [Full name], " +
+  "[Organisation], [address], [date].";
 
 function context(spec: TemplateSpec, topic: string, details: string | undefined, lang: DocLang): string {
   return [
@@ -435,7 +438,9 @@ const KIND_TASK: Record<SectionKind, string> = {
   annotation: "Write a short summary of the whole document in one or two dense paragraphs.",
   intro:
     "Write the opening summary: what the business or project is, the opportunity, the offer, the key figures " +
-    "(investment, expected revenue, payback, as placeholders where the user gave none) and what is asked of the reader.",
+    "(investment, expected revenue, payback) and what is asked of the reader. State only the figures the user gave; a " +
+    "figure the later sections work out (prices, revenue, profit, payback) goes in as a placeholder, so the summary never " +
+    "contradicts them. Do not repeat a table that a later section of the plan presents.",
   chapter:
     "Write this section in full. If it has subsections, write each one under a \"## \" heading with exactly the " +
     "subsection title from the plan, in plan order, with no text before the first subsection. If it has none, write " +
@@ -468,6 +473,27 @@ function planText(plan: TemplatePlan): string {
   ].join("\n")).join("\n");
 }
 
+const TABLE_WORD: Record<DocLang, (n: string) => string> = {
+  uz: (n) => `${n}-jadval`,
+  ru: (n) => `Таблица ${n}`,
+  en: (n) => `Table ${n}`,
+};
+
+/**
+ * Sections are written one request each, so table numbers restart in every section unless the
+ * numbering is tied to the section: chapter k numbers its tables k.1, k.2, …; other sections
+ * caption theirs without a number.
+ */
+function tableNumbering(plan: TemplatePlan, index: number, lang: DocLang): string {
+  const s = plan.sections[index] as PlanSection;
+  if (s.kind === "appendix") return "";
+  if (s.kind !== "chapter") return "If this section has a table, its caption line carries no number: \"^^ **<caption>**\".";
+  const k = plan.sections.slice(0, index + 1).filter((x) => x.kind === "chapter").length;
+  const word = TABLE_WORD[lang];
+  return `Number the tables of this section ${word(`${k}.1`)}, ${word(`${k}.2`)} and so on, in their captions and in ` +
+    "references from the text; refer to tables of other sections only by section, never by a guessed number.";
+}
+
 export function sectionUser(id: TemplateId, topic: string, details: string | undefined, lang: DocLang, plan: TemplatePlan, index: number): string {
   const spec = TEMPLATE_SPECS[id] as LongSpec;
   const s = plan.sections[index] as PlanSection;
@@ -480,6 +506,7 @@ export function sectionUser(id: TemplateId, topic: string, details: string | und
       (s.subsections.length ? `\nIts subsections, in order:\n${s.subsections.map((x) => `- ${x}`).join("\n")}` : "") +
       (s.brief ? `\nIt must cover: ${s.brief}` : ""),
     KIND_TASK[s.kind],
+    tableNumbering(plan, index, lang),
     words ? `Length: about ${words} words. Reach it with substance, not padding.` : "",
     langRule(lang),
   ].filter(Boolean).join("\n\n");
