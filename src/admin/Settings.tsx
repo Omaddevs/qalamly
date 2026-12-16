@@ -1,9 +1,10 @@
-// Sozlamalar: each app's price and AI allowances, the cards buyers pay to, the server's features,
+// Sozlamalar: each app's price and AI allowances, the server's features (the cards buyers pay to
+// are on Toʻlovlar, PayCards.tsx),
 // and the admin password.
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
-import { admin, AdminError, PAY_METHODS, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type PayCard, type PayMethod, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
+import { admin, AdminError, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
 
@@ -11,11 +12,10 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
   const s = useLoad(() => admin.settings(), []);
   return (
     <div className="ad-page">
-      <PageHead title="Sozlamalar" sub="Narxlar, toʻlov kartalari, server holati va admin paroli" />
+      <PageHead title="Sozlamalar" sub="Narxlar, server holati va admin paroli (toʻlov kartalari — Toʻlovlar sahifasida)" />
       {s.error && !s.data ? <ErrorBox error={s.error} onRetry={s.reload} /> : !s.data ? <Skeleton h={260} /> : (
         <div className="ad-grid-2">
           <Plans initial={s.data.plans} defaults={s.data.defaultPlans} days={s.data.periodDays} />
-          <Cards initial={s.data.cards} />
           <Card title="Server holati">
             <ul className="ad-status">
               <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : "ANTHROPIC_API_KEY yoʻq"} />
@@ -105,47 +105,6 @@ function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPl
       <div className="ad-row-gap">
         <button className="ad-btn ad-btn-primary" disabled={!dirty || busy} onClick={save}>Saqlash</button>
         {dirty && <button className="ad-btn ad-btn-ghost" onClick={() => setPlans(saved)}>Bekor qilish</button>}
-      </div>
-    </Card>
-  );
-}
-
-const METHOD_LABEL: Record<PayMethod, string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
-
-function Cards({ initial }: { initial: Partial<Record<PayMethod, PayCard>> }) {
-  const blank = (): PayCard => ({ number: "", holder: "", enabled: false });
-  const fill = (c: Partial<Record<PayMethod, PayCard>>) =>
-    Object.fromEntries(PAY_METHODS.map((m) => [m, { ...blank(), ...c[m] }])) as Record<PayMethod, PayCard>;
-  const [cards, setCards] = useState(() => fill(initial));
-  const [saved, setSaved] = useState(() => fill(initial));
-  const { busy, run } = useAction();
-  const dirty = JSON.stringify(cards) !== JSON.stringify(saved);
-  const digits = (v: string) => v.replace(/\D/g, "");
-  const bad = PAY_METHODS.filter((m) => digits(cards[m].number) && digits(cards[m].number).length !== 16);
-  const set = (m: PayMethod, patch: Partial<PayCard>) => setCards((cur) => ({ ...cur, [m]: { ...cur[m], ...patch } }));
-  const save = async () => {
-    const out = await run(() => admin.saveCards(cards), "Kartalar saqlandi");
-    if (out) { setSaved(fill(out.cards)); setCards(fill(out.cards)); }
-  };
-  return (
-    <Card title="Toʻlov kartalari" sub="Foydalanuvchi shu kartalarga pul oʻtkazib, chekni yuboradi. Faqat yoqilgan va 16 raqamli kartalar koʻrinadi.">
-      {PAY_METHODS.map((m) => (
-        <div key={m} className="ad-plan-row">
-          <label className="ad-check">
-            <input type="checkbox" checked={cards[m].enabled} onChange={(e) => set(m, { enabled: e.target.checked })} />
-            <b>{METHOD_LABEL[m]}</b>
-          </label>
-          <div className="ad-form-row">
-            <Field label="Karta raqami"><input className="ad-input" inputMode="numeric" value={cards[m].number} placeholder="0000 0000 0000 0000"
-              onChange={(e) => set(m, { number: e.target.value })} /></Field>
-            <Field label="Egasi"><input className="ad-input" value={cards[m].holder} onChange={(e) => set(m, { holder: e.target.value })} /></Field>
-          </div>
-        </div>
-      ))}
-      {bad.length ? <div className="ad-form-error">Karta raqami 16 ta raqam boʻlsin: {bad.map((m) => METHOD_LABEL[m]).join(", ")}</div> : null}
-      <div className="ad-row-gap">
-        <button className="ad-btn ad-btn-primary" disabled={!dirty || busy || bad.length > 0} onClick={save}>Saqlash</button>
-        {dirty && <button className="ad-btn ad-btn-ghost" onClick={() => setCards(saved)}>Bekor qilish</button>}
       </div>
     </Card>
   );

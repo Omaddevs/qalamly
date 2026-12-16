@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle, FilePdf, Hourglass, Receipt, XCircle } from "@phosphor-icons/react";
 import { admin, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentStatus } from "./api";
 import { openUser } from "./nav";
+import { PayCards } from "./PayCards";
 import { dateTime, displayName, fmt } from "./format";
 import { Avatar, Empty, ErrorBox, Field, Modal, PageHead, Pager, RefreshButton, Segmented, Skeleton, useAction, useLoad } from "./ui";
 
@@ -30,6 +31,7 @@ export function PaymentsPage() {
       <PageHead title="Toʻlovlar" sub="Karta orqali oʻtkazmalar: chekni tekshiring va obunani yoqing">
         <RefreshButton onClick={list.reload} busy={list.busy} />
       </PageHead>
+      <PayCards />
       <Segmented value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[
         { value: "pending", label: "Kutilmoqda", count: counts.pending ?? 0 },
         { value: "approved", label: "Tasdiqlangan", count: counts.approved ?? 0 },
