@@ -5,6 +5,7 @@ import { subView, type SubscriptionRow, type SubscriptionView } from "../billing
 import { AppError } from "../errors.js";
 import { nowIso, type Db } from "../db.js";
 import { randomId } from "../lib/crypto.js";
+import { parseUa, type SignupMethod } from "../lib/client.js";
 
 export interface UserRow {
   id: string;
@@ -29,6 +30,29 @@ export interface UserRow {
   /** Access tokens issued before this Unix second are refused (admin's "sign out everywhere"). */
   tokens_after: number | null;
   last_seen_at: string | null;
+  /** 1 when the user turned history sync off. */
+  history_off: number;
+  /** How the account was made: google, telegram, password, or admin (made in the panel). */
+  signup_method: string | null;
+  signup_ip: string | null;
+  signup_os: string | null;
+  signup_browser: string | null;
+  /** The first Office app and platform the account used the add-in in, and the latest. */
+  first_app: string | null;
+  first_platform: string | null;
+  last_app: string | null;
+  last_platform: string | null;
+  office_version: string | null;
+  timezone: string | null;
+  lang: string | null;
+  country: string | null;
+}
+
+/** Where a new account comes from (lib/client.ts). */
+export interface SignupInfo {
+  method: SignupMethod;
+  ip?: string | null;
+  userAgent?: string | null;
 }
 
 /** What the add-in receives (AuthUser in src/services/auth/authService.ts). */
@@ -121,15 +145,21 @@ export class Users {
     return this.db.prepare("SELECT * FROM users WHERE google_sub = ?").get(sub) as UserRow | undefined;
   }
 
-  create(fields: Partial<Pick<UserRow, "email" | "phone" | "name" | "password_hash" | "google_sub" | "telegram_id" | "avatar_url">>): UserRow {
+  create(
+    fields: Partial<Pick<UserRow, "email" | "phone" | "name" | "password_hash" | "google_sub" | "telegram_id" | "avatar_url">>,
+    signup: SignupInfo,
+  ): UserRow {
     const now = nowIso();
     const id = randomId(12);
+    const ua = parseUa(signup.userAgent);
     this.db.prepare(`
-      INSERT INTO users (id, email, phone, name, password_hash, google_sub, telegram_id, avatar_url, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO users (id, email, phone, name, password_hash, google_sub, telegram_id, avatar_url, created_at, updated_at,
+                         signup_method, signup_ip, signup_os, signup_browser)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, fields.email ?? null, fields.phone ?? null, fields.name ?? null, fields.password_hash ?? null,
       fields.google_sub ?? null, fields.telegram_id ?? null, fields.avatar_url ?? null, now, now,
+      signup.method, signup.ip ?? null, ua.os, ua.browser,
     );
     return this.byId(id) as UserRow;
   }

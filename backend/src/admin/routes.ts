@@ -13,7 +13,7 @@ import { hashPassword } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
 import { AdminGate } from "./auth.js";
-import { adminUser, dayOf, listUsers, overview, USER_FILTERS, USER_SORTS } from "./stats.js";
+import { adminUser, dayOf, listUsers, overview, PLATFORM_KEYS, USER_FILTERS, USER_SORTS, userStats } from "./stats.js";
 
 const DAY_MS = 24 * 3600_000;
 
@@ -21,6 +21,8 @@ const listQuery = z.object({
   q: z.string().trim().max(120).default(""),
   filter: z.enum(USER_FILTERS).default("all"),
   method: z.enum(["", "google", "telegram", "password"]).default(""),
+  app: z.enum(["", "word", "excel"]).default(""),
+  platform: z.enum(["", ...PLATFORM_KEYS]).default(""),
   sort: z.enum(USER_SORTS).default("created"),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(25),
@@ -174,16 +176,25 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.get("/users", async (req) => listUsers(s.db, parseBody(listQuery, req.query)));
 
+      a.get("/users/stats", async (req) => {
+        const { days } = parseBody(z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }), req.query);
+        return userStats(s.db, days);
+      });
+
       a.get("/users.csv", async (req, reply: FastifyReply) => {
         const q = parseBody(listQuery.omit({ page: true, limit: true }), req.query);
         const rows = listUsers(s.db, { ...q, page: 1, limit: 100_000 }).items;
         const head = ["id", "name", "email", "phone", "plan", "word_until", "excel_until", "google", "telegram", "password",
-          "blocked", "daily_limit", "units_today", "units_30d", "requests_30d", "created_at", "last_seen_at", "note"];
+          "blocked", "daily_limit", "units_today", "units_30d", "requests_30d", "created_at", "last_seen_at", "note",
+          "signup_method", "first_app", "first_platform", "last_app", "last_platform", "office_version", "os", "browser",
+          "country", "timezone", "signup_ip"];
         const lines = rows.map((u) => [
           u.id, u.name, u.email, u.phone, u.plan, u.subscriptions.word?.active ? u.subscriptions.word.expiresAt : "",
           u.subscriptions.excel?.active ? u.subscriptions.excel.expiresAt : "", u.linked.google ? 1 : 0, u.linked.telegram ? 1 : 0,
           u.linked.password ? 1 : 0, u.blocked ? 1 : 0, u.dailyUnits, u.unitsToday, u.units30, u.requests30,
           u.createdAt, u.lastSeenAt, u.note,
+          u.signup.method, u.signup.app, u.signup.platform, u.env.app, u.env.platform, u.env.officeVersion, u.signup.os,
+          u.signup.browser, u.env.country, u.env.timezone, u.signup.ip,
         ].map(csvCell).join(","));
         audit(req, "users.export", null, { rows: rows.length, filter: q.filter, q: q.q || undefined });
         return reply
@@ -200,7 +211,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           [login.kind]: login.value,
           name: body.name || null,
           password_hash: body.password ? await hashPassword(body.password) : null,
-        });
+        }, { method: "admin" });
         const plans = s.settings.plans();
         for (const p of body.products) s.subs.extend(user.id, p, PERIOD_DAYS * body.months, plans[p].tiers[body.tier].monthlyUnits * body.months);
         audit(req, "user.create", user.id, {
@@ -229,6 +240,11 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           WHERE s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > ?
           ORDER BY s.created_at DESC LIMIT 50`).all(u.id, now);
         const log = s.db.prepare("SELECT id, at, action, detail, ip FROM admin_audit WHERE user_id = ? ORDER BY id DESC LIMIT 50").all(u.id);
+        const apps = s.db.prepare(`
+          SELECT product, SUM(requests) AS requests, SUM(units) AS units, MIN(day) AS firstDay, MAX(day) AS lastDay
+          FROM product_usage WHERE user_id = ? GROUP BY product`).all(u.id);
+        const history = s.db.prepare(`
+          SELECT app, kind, COUNT(*) AS n FROM history_items WHERE user_id = ? AND data IS NOT NULL GROUP BY app, kind`).all(u.id);
         return {
           user: view(u),
           quota: s.quota.state(u),
@@ -238,6 +254,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           usage,
           allTime,
           sessions,
+          apps,
+          history,
+          historyOn: !u.history_off,
+          canMessage: !!(s.telegram && u.telegram_id),
           audit: (log as { detail: string | null }[]).map((r) => ({ ...r, detail: r.detail ? JSON.parse(r.detail) : null })),
         };
       });
@@ -354,6 +374,22 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           .run(nowIso(), u.id, req.params.family);
         if (Number(res.changes) === 0) throw new AppError("NOT_FOUND", 404);
         audit(req, "user.session_end", u.id);
+        return { ok: true };
+      });
+
+      a.post<{ Params: { id: string } }>("/users/:id/message", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+        const u = userOr404(req.params.id);
+        const { text } = parseBody(z.object({ text: z.string().trim().min(1).max(3500) }), req.body);
+        if (!s.telegram) throw new AppError("TG_NOT_CONFIGURED", 503);
+        if (!u.telegram_id) throw new AppError("NO_TELEGRAM", 400);
+        const html = text.replace(/[&<>]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"));
+        try {
+          await s.telegram.sendMessage(u.telegram_id, `✉️ <b>Qalamly</b>\n\n${html}`);
+        } catch (err) {
+          req.log.warn({ err }, "admin: telegram message failed");
+          throw new AppError("TG_SEND_FAILED", 502);
+        }
+        audit(req, "user.message", u.id, { text });
         return { ok: true };
       });
 

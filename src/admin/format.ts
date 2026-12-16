@@ -72,6 +72,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.logout": "Hamma qurilmalardan chiqardi",
   "user.session_end": "Bitta sessiyani tugatdi",
   "user.reset_usage": "Bugungi limitni tikladi",
+  "user.message": "Telegramda xabar yubordi",
   "user.delete": "Hisobni oʻchirdi",
   "settings.limits": "Tarif limitlarini oʻzgartirdi",
   "settings.plans": "Obuna narxlarini oʻzgartirdi",
@@ -106,3 +107,39 @@ export function initials(name: string | null, fallback: string | null): string {
 }
 
 export const displayName = (u: { name: string | null; email: string | null; phone: string | null }) => u.name || u.email || u.phone || "Ismsiz";
+
+export const METHOD_LABEL: Record<string, string> = {
+  google: "Google", telegram: "Telegram", password: "Email / telefon", admin: "Admin yaratgan", "": "Nomaʼlum",
+};
+
+/** Office.PlatformType → what people call it. */
+export const PLATFORM_LABEL: Record<string, string> = {
+  PC: "Windows", Mac: "Mac", OfficeOnline: "Office Online (brauzer)", iOS: "iPad / iPhone", Android: "Android",
+  Universal: "Windows (Universal)", "": "Nomaʼlum",
+};
+
+export const APP_LABEL: Record<string, string> = { word: "Word", excel: "Excel", "": "Hali ishlatmagan" };
+
+const regionNames = (() => {
+  try {
+    return new Intl.DisplayNames(["uz"], { type: "region" });
+  } catch {
+    return null;
+  }
+})();
+
+/** "UZ" → "Oʻzbekiston". */
+export function countryName(cc: string | null | undefined): string {
+  if (!cc) return "Nomaʼlum";
+  try {
+    return regionNames?.of(cc) ?? cc;
+  } catch {
+    return cc;
+  }
+}
+
+/** "UZ" → 🇺🇿. */
+export function flag(cc: string | null | undefined): string {
+  if (!cc || !/^[A-Z]{2}$/.test(cc)) return "🌐";
+  return String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+}

@@ -136,3 +136,29 @@ export function DayBars({ data, unit, height = 140 }: { data: Point[]; unit: str
     </div>
   );
 }
+
+/** 24 bars, one per hour of the day. */
+export function HourBars({ values, unit, height = 120 }: { values: number[]; unit: string; height?: number }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = niceMax(Math.max(0, ...values));
+  const total = values.reduce((a, b) => a + b, 0);
+  if (!total) return <p className="ad-muted ad-pad">Bu davrda maʼlumot yoʻq</p>;
+  return (
+    <div className="ad-chart">
+      <div className="ad-daybars" style={{ height }} onPointerLeave={() => setHover(null)}>
+        {values.map((v, i) => (
+          <div key={i} className={`ad-daybar ${hover === i ? "on" : ""}`} onPointerEnter={() => setHover(i)}>
+            <div className="ad-daybar-fill" style={{ height: `${(v / max) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="ad-daybars-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+      {hover != null && (
+        <div className="ad-tip" style={{ left: `${((hover + 0.5) / values.length) * 100}%`, top: 0 }}>
+          <span>{String(hover).padStart(2, "0")}:00–{String(hover).padStart(2, "0")}:59</span>
+          <b>{fmt(values[hover] ?? 0)}</b> {unit}
+        </div>
+      )}
+    </div>
+  );
+}

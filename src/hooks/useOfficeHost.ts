@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { setClientApp } from "../services/api/app";
+import { setClientApp, setClientEnv } from "../services/api/app";
 import { initOffice, type HostInfo } from "../services/office/officeHost";
 
 export function useOfficeHost(): HostInfo | null {
@@ -8,6 +8,7 @@ export function useOfficeHost(): HostInfo | null {
     let alive = true;
     void initOffice().then((result) => {
       setClientApp(result.app);
+      setClientEnv({ platform: result.platform, version: result.version });
       if (alive) setInfo(result);
     });
     return () => {

@@ -140,7 +140,20 @@ export interface AdminUser {
   createdAt: string;
   updatedAt: string;
   lastSeenAt: string | null;
+  /** How and where the account was made; app and platform: the first the add-in ran in. */
+  signup: {
+    method: SignupMethod | null; ip: string | null; os: string | null; browser: string | null;
+    app: Product | null; platform: string | null;
+  };
+  /** Where the add-in ran last. */
+  env: {
+    app: Product | null; platform: string | null; officeVersion: string | null;
+    timezone: string | null; lang: string | null; country: string | null;
+  };
 }
+
+export type SignupMethod = "google" | "telegram" | "password" | "admin";
+export type Platform = "PC" | "Mac" | "OfficeOnline" | "iOS" | "Android";
 
 export interface ListedUser extends AdminUser {
   unitsToday: number;
@@ -164,6 +177,8 @@ export interface UserQuery {
   q: string;
   filter: UserFilter;
   method: Method;
+  app: "" | Product;
+  platform: "" | Platform;
   sort: UserSort;
   page: number;
   limit: number;
@@ -210,7 +225,32 @@ export interface UserDetail {
   usage: UsageDay[];
   allTime: { requests: number; units: number; inputTokens: number; outputTokens: number; days: number; firstDay: string | null; lastDay: string | null };
   sessions: SessionInfo[];
+  /** AI use in each app, all time. */
+  apps: { product: Product; requests: number; units: number; firstDay: string; lastDay: string }[];
+  /** Saved history items on the server, by app and kind (chat, tool …). */
+  history: { app: string; kind: string; n: number }[];
+  historyOn: boolean;
+  /** Linked to Telegram and a bot is set up: the panel can write to them. */
+  canMessage: boolean;
   audit: AuditEntry[];
+}
+
+export interface Counted {
+  key: string;
+  n: number;
+}
+
+export interface UserStats {
+  days: number;
+  totals: { users: number; today: number; period: number; prevPeriod: number; active24: number; paid: number; blocked: number; idle: number };
+  series: { day: string; signups: number }[];
+  methods: Counted[];
+  apps: Counted[];
+  platforms: Counted[];
+  os: Counted[];
+  countries: Counted[];
+  /** Signups by hour of the day, Tashkent time. */
+  byHour: number[];
 }
 
 export interface DayPoint {
@@ -267,6 +307,7 @@ export const admin = {
 
   overview: (days: number) => request<Overview>("GET", `/overview?days=${days}`),
 
+  userStats: (days: number) => request<UserStats>("GET", `/users/stats?days=${days}`),
   users: (q: UserQuery) => request<UserList>("GET", `/users?${qs({ ...q })}`),
   exportUsers: async (q: Omit<UserQuery, "page" | "limit">) => (await call("GET", `/users.csv?${qs({ ...q })}`)).blob(),
   createUser: (body: { login: string; password?: string; name?: string; products: Product[]; tier?: Tier; months?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
@@ -283,6 +324,7 @@ export const admin = {
   unblock: (id: string): One => request("DELETE", `/users/${enc(id)}/block`),
   logoutUser: (id: string) => request<{ ok: true }>("POST", `/users/${enc(id)}/logout`),
   endSession: (id: string, family: string) => request<{ ok: true }>("DELETE", `/users/${enc(id)}/sessions/${enc(family)}`),
+  message: (id: string, text: string) => request<{ ok: true }>("POST", `/users/${enc(id)}/message`, { text }),
   resetUsage: (id: string) => request<{ quota: UserDetail["quota"] }>("POST", `/users/${enc(id)}/reset-usage`),
   deleteUser: (id: string) => request<{ ok: true }>("DELETE", `/users/${enc(id)}`, { confirm: id }),
 

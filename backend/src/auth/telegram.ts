@@ -13,7 +13,7 @@ import { AppError } from "../errors.js";
 import { randomId, safeEqual, sixDigits } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
-import { AUTH_RATE_LIMIT, signIn } from "./routes.js";
+import { AUTH_RATE_LIMIT, clientOf, signIn } from "./routes.js";
 import { normalizePhone } from "./users.js";
 
 const REQUEST_TTL_MS = 10 * 60_000;
@@ -198,7 +198,7 @@ export class TelegramFlow {
         const existing = s.users.byLogin({ kind: "phone", value: r.phone });
         if (existing) return s.users.link(existing.id, { telegram_id: r.telegram_user_id });
         if (body.mode === "login") throw new AppError("ACCOUNT_NOT_FOUND", 404);
-        return s.users.create({ phone: r.phone, telegram_id: r.telegram_user_id, name: body.name || null });
+        return s.users.create({ phone: r.phone, telegram_id: r.telegram_user_id, name: body.name || null }, { method: "telegram", ...clientOf(req) });
       });
       return signIn(s, req, reply, user);
     });

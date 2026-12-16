@@ -2,7 +2,7 @@
 // events: "delta" pieces while it is written, then "done" (or "error"). An expired access
 // token is refreshed once from the refresh cookie and the request is retried.
 
-import { clientApp } from "../api/app";
+import { clientApp, clientEnvHeader } from "../api/app";
 import { getApiConfig } from "../api/config";
 import { authService, getAccessToken } from "../auth/authService";
 import type { Attachment } from "../../modules/chat/attachments";
@@ -102,6 +102,7 @@ export async function aiPost(
         Accept: opts.accept ?? "application/json",
         "X-Lang": opts.lang,
         "X-Qalam-App": clientApp(),
+        "X-Qalam-Client": clientEnvHeader(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),

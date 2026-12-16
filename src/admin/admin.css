@@ -500,3 +500,13 @@ textarea.ad-input { height: auto; padding: 10px 12px; resize: vertical; }
 .ad-paycard-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .ad-paycard-err { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(185, 28, 28, 0.6); color: #fff; font-size: 12.5px; }
 @media (max-width: 920px) { .ad-paycards-grid { grid-template-columns: 1fr; } }
+
+/* Foydalanuvchilar: where an account comes from */
+.ad-origin { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.ad-origin > span:first-child, .ad-flag { font-size: 17px; line-height: 1; }
+.ad-flag { margin-right: 6px; }
+.ad-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 18px; margin: 0; font-size: 13.5px; }
+.ad-facts dt { color: var(--ad-muted); }
+.ad-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ad-facts .mono, .ad-origin .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.ad-pad-sm { margin: 0; font-size: 13.5px; }

@@ -4,16 +4,16 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowCounterClockwise, ArrowLeft, Copy, Crown, DeviceMobile, Gauge, GoogleLogo, Key, LinkBreak, NotePencil, PencilSimple, Prohibit,
-  ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
+  ArrowCounterClockwise, ArrowLeft, ChatCircleText, Copy, Crown, DeviceMobile, DownloadSimple, Gauge, GoogleLogo, Key, LinkBreak, NotePencil,
+  PaperPlaneTilt, PencilSimple, Prohibit, ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
 } from "@phosphor-icons/react";
 import { admin, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type AdminUser, type AuditEntry, type Product, type ProductPlan, type Tier, type UserDetail } from "./api";
 import { PaymentStatusBadge } from "./Payments";
 import { DayBars } from "./charts";
-import { ACTION_LABEL, ago, compact, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, fmt } from "./format";
+import { ACTION_LABEL, ago, APP_LABEL, compact, countryName, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, flag, fmt, METHOD_LABEL, PLATFORM_LABEL } from "./format";
 import { Avatar, Card, ErrorBox, Field, Kpi, Modal, PlanBadge, RefreshButton, Skeleton, useAction, useLoad, useToast } from "./ui";
 
-type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete";
+type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete" | "message";
 const DAY_MS = 86_400_000;
 
 export function UserPage({ id }: { id: string }) {
@@ -42,6 +42,7 @@ export function UserPage({ id }: { id: string }) {
       {d.data && dialog === "edit" && <EditDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "password" && <PasswordDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "delete" && <DeleteDialog u={d.data.user} onClose={close} />}
+      {d.data && dialog === "message" && <MessageDialog u={d.data.user} onClose={close} onDone={done} />}
     </div>
   );
 }
@@ -95,6 +96,13 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
         <div className="ad-profile-actions">
           <button className="ad-btn ad-btn-primary" onClick={() => open("plan")}><Crown size={16} weight="bold" /> Obuna</button>
           <button className="ad-btn" onClick={() => open("edit")}><PencilSimple size={16} /> Tahrirlash</button>
+          <button className="ad-btn" onClick={() => open("message")} disabled={!d.canMessage}
+            title={d.canMessage ? "Telegram bot orqali xabar" : "Hisob Telegramga ulanmagan"}>
+            <ChatCircleText size={16} /> Xabar
+          </button>
+          <button className="ad-btn ad-btn-icon" onClick={() => exportJson(d)} title="Hamma maʼlumotni JSON qilib yuklab olish" aria-label="JSON yuklab olish">
+            <DownloadSimple size={16} />
+          </button>
           {u.blocked ? (
             <button className="ad-btn" disabled={act.busy} onClick={() => act.run(() => admin.unblock(u.id), "Blokdan chiqarildi").then((r) => r && reload())}>
               <ShieldCheck size={16} /> Blokdan chiqarish
@@ -181,6 +189,49 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
         </Card>
       </div>
 
+      <div className="ad-grid-2">
+        <Card title="Qayerdan" sub="Roʻyxatdan oʻtish va oxirgi qurilma">
+          <dl className="ad-facts">
+            <Fact k="Usul">{METHOD_LABEL[u.signup.method ?? ""]}</Fact>
+            <Fact k="Sana">{dateTime(u.createdAt)}</Fact>
+            <Fact k="Birinchi ilova">{u.signup.app ? APP_LABEL[u.signup.app] : <span className="ad-muted">hali ishlatmagan</span>}</Fact>
+            <Fact k="Platforma">{u.signup.platform ? PLATFORM_LABEL[u.signup.platform] ?? u.signup.platform : "—"}
+              {u.env.platform && u.env.platform !== u.signup.platform ? <span className="ad-muted"> → hozir {PLATFORM_LABEL[u.env.platform] ?? u.env.platform}</span> : null}</Fact>
+            <Fact k="Oxirgi ilova">{u.env.app ? APP_LABEL[u.env.app] : "—"}{u.env.officeVersion ? <span className="ad-muted"> · Office {u.env.officeVersion}</span> : null}</Fact>
+            <Fact k="Tizim">{[u.signup.os, u.signup.browser].filter(Boolean).join(" · ") || "—"}</Fact>
+            <Fact k="Davlat">{u.env.country ? <>{flag(u.env.country)} {countryName(u.env.country)}</> : "—"}
+              {u.env.timezone ? <span className="ad-muted"> · {u.env.timezone}</span> : null}</Fact>
+            <Fact k="Til">{u.env.lang ?? "—"}</Fact>
+            <Fact k="IP (roʻyxatda)">{u.signup.ip ? <span className="mono">{u.signup.ip}</span> : "—"}</Fact>
+          </dl>
+        </Card>
+
+        <Card title="Ilovalar" sub="Har bir ilovada AI, hamma vaqt">
+          {d.apps.length ? (
+            <table className="ad-table compact">
+              <thead><tr><th>Ilova</th><th className="num">Soʻrov</th><th className="num">Birlik</th><th>Birinchi</th><th>Oxirgi</th></tr></thead>
+              <tbody>
+                {d.apps.map((a) => (
+                  <tr key={a.product}>
+                    <td><b>{PRODUCT_LABEL[a.product] ?? a.product}</b></td>
+                    <td className="num">{fmt(a.requests)}</td>
+                    <td className="num">{fmt(a.units)}</td>
+                    <td className="ad-nowrap">{a.firstDay}</td>
+                    <td className="ad-nowrap">{a.lastDay}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="ad-muted ad-pad">Hali AI ishlatmagan.</p>}
+          <div className="ad-sub-title">Saqlangan tarix {d.historyOn ? "" : "(sinxronlash oʻchirilgan)"}</div>
+          {d.history.length ? (
+            <p className="ad-pad-sm">
+              {d.history.map((h) => `${APP_LABEL[h.app] ?? h.app}: ${fmt(h.n)} ${h.kind === "chat" ? "chat" : "natija"}`).join(" · ")}
+            </p>
+          ) : <p className="ad-muted ad-pad-sm">Serverda tarix yoʻq.</p>}
+        </Card>
+      </div>
+
       {d.payments.length > 0 && (
         <Card title="Toʻlovlar" sub={`${d.payments.length} ta`} right={
           <button className="ad-btn ad-btn-sm" onClick={() => (window.location.hash = "payments")}>Hammasi</button>
@@ -242,6 +293,24 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
       </section>
     </>
   );
+}
+
+function Fact({ k, children }: { k: string; children: ReactNode }) {
+  return (
+    <>
+      <dt>{k}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
+/** Everything the panel knows about this account, as a JSON file. */
+function exportJson(d: UserDetail) {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ...d }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: `qalamly-user-${d.user.id}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function LoginRow({ on, label, detail, canUnlink, onUnlink, busy }: { on: boolean; label: string; detail: string; canUnlink: boolean; onUnlink: () => void; busy: boolean }) {
@@ -537,6 +606,28 @@ function PasswordDialog({ u, onClose, onDone }: DialogProps & { u: AdminUser }) 
         </div>
       </Field>
       <label className="ad-check"><input type="checkbox" checked={signOut} onChange={(e) => setSignOut(e.target.checked)} /> Hamma qurilmalardan chiqarish</label>
+    </Modal>
+  );
+}
+
+function MessageDialog({ u, onClose, onDone }: DialogProps & { u: AdminUser }) {
+  const [text, setText] = useState("");
+  const { busy, run } = useAction();
+  const send = async () => {
+    if (await run(() => admin.message(u.id, text.trim()), "Xabar yuborildi")) onDone();
+  };
+  return (
+    <Modal title={`${displayName(u)} — Telegram xabar`} onClose={onClose} footer={
+      <>
+        <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
+        <button className="ad-btn ad-btn-primary" disabled={busy || !text.trim()} onClick={send}><PaperPlaneTilt size={16} /> Yuborish</button>
+      </>
+    }>
+      <p className="ad-muted">Qalamly boti orqali foydalanuvchining Telegramiga boradi. Matn jurnalga yoziladi.</p>
+      <Field label="Xabar" hint={`${text.length} / 3500`}>
+        <textarea className="ad-input" rows={6} value={text} onChange={(e) => setText(e.target.value)} maxLength={3500} autoFocus
+          placeholder="Masalan: Toʻlovingiz tasdiqlandi, Word obunangiz 1 oyga uzaytirildi." />
+      </Field>
     </Modal>
   );
 }

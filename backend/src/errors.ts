@@ -142,6 +142,16 @@ const MESSAGES = {
   LOGIN_TAKEN: {
     uz: "Bu {login} boshqa hisobda bor.", en: "This {login} belongs to another account.", ru: "Этот {login} уже у другого аккаунта.",
   },
+  NO_TELEGRAM: {
+    uz: "Bu hisob Telegramga ulanmagan: xabar yuborib boʻlmaydi.",
+    en: "This account is not linked to Telegram, so no message can be sent.",
+    ru: "Аккаунт не привязан к Telegram: сообщение отправить нельзя.",
+  },
+  TG_SEND_FAILED: {
+    uz: "Telegram xabarni qabul qilmadi (foydalanuvchi botni toʻxtatgan boʻlishi mumkin).",
+    en: "Telegram did not accept the message (the user may have stopped the bot).",
+    ru: "Telegram не принял сообщение (возможно, пользователь остановил бота).",
+  },
   LAST_LOGIN_METHOD: {
     uz: "Bu hisobga kirishning yagona yoʻli — uni olib tashlab boʻlmaydi.",
     en: "This is the account's only way to sign in; it can't be removed.",

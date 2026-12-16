@@ -189,6 +189,34 @@ const MIGRATIONS: string[] = [
   // History sync is on for everyone unless the user turns it off: history_off replaces
   // history_sync (which stays, unused). Everyone starts on, also those who had not turned it on.
   `ALTER TABLE users ADD COLUMN history_off INTEGER NOT NULL DEFAULT 0;`,
+  // Where each account comes from, for the admin panel: how it signed up, from which IP and OS
+  // (the signup request), the first Office app and platform it used, and the latest of them.
+  // Accounts that existed before get the method from their links and IP / OS from their oldest session.
+  `ALTER TABLE users ADD COLUMN signup_method TEXT;
+   ALTER TABLE users ADD COLUMN signup_ip TEXT;
+   ALTER TABLE users ADD COLUMN signup_os TEXT;
+   ALTER TABLE users ADD COLUMN signup_browser TEXT;
+   ALTER TABLE users ADD COLUMN first_app TEXT;
+   ALTER TABLE users ADD COLUMN first_platform TEXT;
+   ALTER TABLE users ADD COLUMN last_app TEXT;
+   ALTER TABLE users ADD COLUMN last_platform TEXT;
+   ALTER TABLE users ADD COLUMN office_version TEXT;
+   ALTER TABLE users ADD COLUMN timezone TEXT;
+   ALTER TABLE users ADD COLUMN lang TEXT;
+   ALTER TABLE users ADD COLUMN country TEXT;
+   UPDATE users SET signup_method = CASE
+     WHEN google_sub IS NOT NULL THEN 'google' WHEN telegram_id IS NOT NULL THEN 'telegram' ELSE 'password' END;
+   UPDATE users SET
+     signup_ip = (SELECT ip FROM sessions s WHERE s.user_id = users.id ORDER BY created_at LIMIT 1),
+     signup_os = (SELECT CASE
+       WHEN user_agent LIKE '%Windows%' THEN 'Windows'
+       WHEN user_agent LIKE '%iPhone%' OR user_agent LIKE '%iPad%' THEN 'iOS'
+       WHEN user_agent LIKE '%Android%' THEN 'Android'
+       WHEN user_agent LIKE '%Mac OS X%' OR user_agent LIKE '%Macintosh%' THEN 'macOS'
+       WHEN user_agent LIKE '%Linux%' THEN 'Linux' END
+       FROM sessions s WHERE s.user_id = users.id ORDER BY created_at LIMIT 1);
+   UPDATE users SET first_app = (SELECT product FROM product_usage p WHERE p.user_id = users.id ORDER BY day LIMIT 1);
+   UPDATE users SET last_app = (SELECT product FROM product_usage p WHERE p.user_id = users.id ORDER BY day DESC LIMIT 1);`,
 ];
 
 export function migrate(db: Db): void {

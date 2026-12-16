@@ -60,7 +60,7 @@ export async function authRoutes(app: FastifyInstance, s: Services) {
       [login.kind]: login.value,
       name: body.name || null,
       password_hash: await hashPassword(body.password),
-    });
+    }, { method: "password", ...clientOf(req) });
     req.log.info({ userId: user.id }, "account created");
     return signIn(s, req, reply, user);
   });

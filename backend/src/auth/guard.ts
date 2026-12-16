@@ -3,6 +3,7 @@
 import type { FastifyRequest } from "fastify";
 import { nowIso } from "../db.js";
 import { AppError } from "../errors.js";
+import { clientEnv } from "../lib/client.js";
 import type { Services } from "../services.js";
 import type { UserRow } from "./users.js";
 
@@ -20,8 +21,20 @@ export async function requireUser(s: Services, req: FastifyRequest): Promise<Use
   // The admin ended every session: tokens issued before that no longer count.
   if (user.tokens_after != null && issuedAt < user.tokens_after) throw new AppError("UNAUTHORIZED", 401);
   assertNotBlocked(user);
-  if (!user.last_seen_at || Date.now() - Date.parse(user.last_seen_at) > SEEN_EVERY_MS) {
-    s.db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(nowIso(), user.id);
+  const env = clientEnv(req);
+  const firstUse = !!env.app && !user.first_app;
+  if (firstUse || !user.last_seen_at || Date.now() - Date.parse(user.last_seen_at) > SEEN_EVERY_MS) {
+    // Where the add-in runs: kept only when the request says (older add-ins send nothing).
+    s.db.prepare(`
+      UPDATE users SET last_seen_at = :now,
+        first_app = COALESCE(first_app, :app), first_platform = COALESCE(first_platform, :platform),
+        last_app = COALESCE(:app, last_app), last_platform = COALESCE(:platform, last_platform),
+        office_version = COALESCE(:version, office_version), timezone = COALESCE(:tz, timezone),
+        lang = COALESCE(:lang, lang), country = COALESCE(:country, country)
+      WHERE id = :id`).run({
+      now: nowIso(), id: user.id, app: env.app, platform: env.platform, version: env.version,
+      tz: env.timezone, lang: env.lang, country: env.country,
+    });
   }
   return user;
 }

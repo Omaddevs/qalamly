@@ -10,7 +10,7 @@ import { isoIn, nowIso } from "../db.js";
 import { AppError, errorMessage, langOf, type ErrorCode, type Lang } from "../errors.js";
 import { randomId } from "../lib/crypto.js";
 import type { Services } from "../services.js";
-import { signIn } from "./routes.js";
+import { clientOf, signIn } from "./routes.js";
 import type { UserRow } from "./users.js";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -132,7 +132,7 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
 
     try {
       const profile = await fetchProfile(s, req, req.query.code, row.code_verifier, clientId, clientSecret, redirectUri);
-      const user = matchUser(s, profile, row.mode);
+      const user = matchUser(s, profile, row.mode, req);
       const session = await signIn(s, req, reply, user);
       return dialogPage(reply, session, lang, parent);
     } catch (err) {
@@ -170,12 +170,12 @@ async function fetchProfile(
 }
 
 /** Find the account for a Google profile (by Google id, then verified e-mail), or create one on sign-up. */
-function matchUser(s: Services, p: GoogleProfile, mode: string): UserRow {
+function matchUser(s: Services, p: GoogleProfile, mode: string, req: FastifyRequest): UserRow {
   const email = p.email && p.email_verified ? p.email.toLowerCase() : null;
   const byGoogle = s.users.byGoogle(p.sub);
   if (byGoogle) return byGoogle;
   const byEmail = email ? s.users.byLogin({ kind: "email", value: email }) : undefined;
   if (byEmail) return s.users.link(byEmail.id, { google_sub: p.sub, avatar_url: p.picture ?? null, name: p.name ?? null });
   if (mode !== "signup") throw new AppError("ACCOUNT_NOT_FOUND", 404);
-  return s.users.create({ email, google_sub: p.sub, name: p.name ?? null, avatar_url: p.picture ?? null });
+  return s.users.create({ email, google_sub: p.sub, name: p.name ?? null, avatar_url: p.picture ?? null }, { method: "google", ...clientOf(req) });
 }

@@ -75,6 +75,55 @@ describe("accounts", () => {
     expect(one.methods).toEqual(["password"]);
   });
 
+  it("knows where an account comes from: signup method, OS, Office app and platform, country", async () => {
+    const { body } = await register(t.app);
+    const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+    // An older add-in sends no X-Qalam-Client: nothing is guessed.
+    await t.app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
+    expect((await get(`/admin/users/${body.user.id}`)).json().user.signup).toMatchObject({ method: "password", app: null });
+    await t.app.inject({
+      method: "GET", url: "/me",
+      headers: {
+        authorization: `Bearer ${body.accessToken}`, "user-agent": ua, "x-qalam-app": "excel",
+        "x-qalam-client": "platform=Mac; version=16.92; tz=Asia/Tashkent; lang=uz-UZ",
+      },
+    });
+    const one = (await get(`/admin/users/${body.user.id}`)).json();
+    expect(one.user.signup).toMatchObject({ method: "password", app: "excel", platform: "Mac" });
+    expect(one.user.env).toMatchObject({ app: "excel", platform: "Mac", officeVersion: "16.92", timezone: "Asia/Tashkent", country: "UZ" });
+    expect(one.canMessage).toBe(false);
+
+    const made = (await send("POST", "/admin/users", { login: "90 222 33 44" })).json();
+    expect((await get(`/admin/users/${made.user.id}`)).json().user.signup.method).toBe("admin");
+
+    const stats = (await get("/admin/users/stats?days=7")).json();
+    expect(stats.totals).toMatchObject({ users: 2, today: 2, period: 2 });
+    expect(stats.series).toHaveLength(7);
+    expect(stats.byHour.reduce((a: number, b: number) => a + b, 0)).toBe(2);
+    expect(stats.methods).toEqual(expect.arrayContaining([{ key: "password", n: 1 }, { key: "admin", n: 1 }]));
+    expect(stats.apps).toEqual(expect.arrayContaining([{ key: "excel", n: 1 }]));
+    expect(stats.countries).toEqual(expect.arrayContaining([{ key: "UZ", n: 1 }]));
+
+    const excel = (await get("/admin/users?app=excel")).json();
+    expect(excel.items.map((u: { id: string }) => u.id)).toEqual([body.user.id]);
+    expect((await get("/admin/users?platform=Mac")).json().total).toBe(1);
+    expect((await get("/admin/users?app=word")).json().total).toBe(0);
+  });
+
+  it("sends a Telegram message only to accounts linked to Telegram, and logs it", async () => {
+    const { body } = await register(t.app);
+    const none = await send("POST", `/admin/users/${body.user.id}/message`, { text: "Salom" });
+    expect(none.json().error.code).toBe("NO_TELEGRAM");
+    t.s.db.prepare("UPDATE users SET telegram_id = '777' WHERE id = ?").run(body.user.id);
+    expect((await get(`/admin/users/${body.user.id}`)).json().canMessage).toBe(true);
+    const ok = await send("POST", `/admin/users/${body.user.id}/message`, { text: "Obunangiz <b>tayyor</b>" });
+    expect(ok.statusCode).toBe(200);
+    expect(t.tg.sent.at(-1)).toMatchObject({ chatId: "777" });
+    expect(t.tg.sent.at(-1)?.text).toContain("Obunangiz &lt;b&gt;tayyor&lt;/b&gt;");
+    const log = (await get(`/admin/users/${body.user.id}`)).json().audit;
+    expect(log[0]).toMatchObject({ action: "user.message", detail: { text: "Obunangiz <b>tayyor</b>" } });
+  });
+
   it("gives an app's subscription by hand, sets it and ends it", async () => {
     const { body } = await register(t.app);
     const res = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "add", product: "excel", tier: "standard", months: 2 });

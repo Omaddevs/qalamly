@@ -145,6 +145,8 @@ export function overview(db: Db, days: number) {
   };
 }
 
+export const PLATFORM_KEYS = ["PC", "Mac", "OfficeOnline", "iOS", "Android"] as const;
+
 export const USER_FILTERS = ["all", "paid", "free", "blocked", "active", "new", "custom", "idle"] as const;
 export const USER_SORTS = ["created", "seen", "usage", "name", "expires"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
@@ -154,6 +156,9 @@ export interface ListQuery {
   q: string;
   filter: UserFilter;
   method: "" | "google" | "telegram" | "password";
+  /** Uses this app: its first app, or any AI use in it. */
+  app: "" | "word" | "excel";
+  platform: "" | (typeof PLATFORM_KEYS)[number];
   sort: UserSort;
   page: number;
   limit: number;
@@ -198,6 +203,14 @@ export function listUsers(db: Db, query: ListQuery) {
   if (query.method === "google") where.push("u.google_sub IS NOT NULL");
   if (query.method === "telegram") where.push("u.telegram_id IS NOT NULL");
   if (query.method === "password") where.push("u.password_hash IS NOT NULL");
+  if (query.app) {
+    params.app = query.app;
+    where.push("(u.first_app = :app OR u.last_app = :app OR EXISTS (SELECT 1 FROM product_usage pu WHERE pu.user_id = u.id AND pu.product = :app))");
+  }
+  if (query.platform) {
+    params.platform = query.platform;
+    where.push("(u.first_platform = :platform OR u.last_platform = :platform)");
+  }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
   const order: Record<UserSort, string> = {
@@ -269,5 +282,72 @@ export function adminUser(u: UserRow, subs: SubscriptionRow[]) {
     createdAt: u.created_at,
     updatedAt: u.updated_at,
     lastSeenAt: u.last_seen_at,
+    signup: {
+      method: u.signup_method, ip: u.signup_ip, os: u.signup_os, browser: u.signup_browser,
+      app: u.first_app, platform: u.first_platform,
+    },
+    env: {
+      app: u.last_app, platform: u.last_platform, officeVersion: u.office_version,
+      timezone: u.timezone, lang: u.lang, country: u.country,
+    },
+  };
+}
+
+/** Tashkent is UTC+5 all year: signup hours are shown in its time. */
+const TASHKENT_MS = 5 * 3600_000;
+
+/** The Foydalanuvchilar page's figures: who signed up, when, how and from where. */
+export function userStats(db: Db, days: number) {
+  const from = dayOf(Date.now() - (days - 1) * DAY_MS);
+  const prevFrom = dayOf(Date.now() - (2 * days - 1) * DAY_MS);
+  const t = today();
+  const totals = db.prepare(`
+    SELECT COUNT(*) AS users,
+      SUM(substr(created_at, 1, 10) = :t) AS today,
+      SUM(substr(created_at, 1, 10) >= :from) AS period,
+      SUM(substr(created_at, 1, 10) >= :prevFrom AND substr(created_at, 1, 10) < :from) AS prev,
+      SUM(last_seen_at >= :d1) AS active24,
+      SUM(${PAID_SQL}) AS paid,
+      SUM(blocked_at IS NOT NULL) AS blocked,
+      SUM(last_seen_at IS NULL OR last_seen_at < :d30) AS idle
+    FROM users u`).get({
+    t, from, prevFrom, now: nowIso(),
+    d1: new Date(Date.now() - DAY_MS).toISOString(),
+    d30: new Date(Date.now() - 30 * DAY_MS).toISOString(),
+  }) as Record<string, number | null>;
+
+  const inPeriod = "substr(created_at, 1, 10) >= ?";
+  const group = (col: string) => (db.prepare(`
+    SELECT COALESCE(${col}, '') AS key, COUNT(*) AS n FROM users WHERE ${inPeriod} GROUP BY key ORDER BY n DESC`)
+    .all(from) as { key: string; n: number }[]);
+
+  const signups = new Map((db.prepare(`SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users WHERE ${inPeriod} GROUP BY day`)
+    .all(from) as { day: string; n: number }[]).map((r) => [r.day, r.n]));
+  const series: { day: string; signups: number }[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const day = dayOf(Date.now() - i * DAY_MS);
+    series.push({ day, signups: signups.get(day) ?? 0 });
+  }
+
+  const byHour = Array.from({ length: 24 }, () => 0);
+  for (const r of db.prepare(`SELECT created_at FROM users WHERE ${inPeriod}`).all(from) as { created_at: string }[]) {
+    const h = new Date(Date.parse(r.created_at) + TASHKENT_MS).getUTCHours();
+    byHour[h] = (byHour[h] ?? 0) + 1;
+  }
+
+  const n = (k: string) => Number(totals[k] ?? 0);
+  return {
+    days,
+    totals: {
+      users: n("users"), today: n("today"), period: n("period"), prevPeriod: n("prev"),
+      active24: n("active24"), paid: n("paid"), blocked: n("blocked"), idle: n("idle"),
+    },
+    series,
+    methods: group("signup_method"),
+    apps: group("first_app"),
+    platforms: group("first_platform"),
+    os: group("signup_os"),
+    countries: group("country"),
+    byHour,
   };
 }

@@ -46,7 +46,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Lang", "X-Qalam-App", "Accept"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Lang", "X-Qalam-App", "X-Qalam-Client", "Accept"],
     maxAge: 600,
   });
   await app.register(cookie);

@@ -1,4 +1,4 @@
-import { clientApp } from "./app";
+import { clientApp, clientEnvHeader } from "./app";
 import { getApiConfig, type ApiConfigResult } from "./config";
 
 export type ApiErrorKind = "not_configured" | "network" | "timeout" | "http" | "invalid_response";
@@ -50,7 +50,7 @@ export class ApiClient {
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 30_000);
     options.signal?.addEventListener("abort", () => controller.abort(), { once: true });
 
-    const headers: Record<string, string> = { Accept: "application/json", "X-Qalam-App": clientApp() };
+    const headers: Record<string, string> = { Accept: "application/json", "X-Qalam-App": clientApp(), "X-Qalam-Client": clientEnvHeader() };
     if (options.body !== undefined) headers["Content-Type"] = "application/json";
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
     if (options.lang) headers["X-Lang"] = options.lang;
