@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import type { Ai, AiText, ChatInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import { keepIssues } from "../src/ai/spellcheck.js";
 import type { TemplatePlan } from "../src/ai/templates.js";
 import type { WordAction } from "../src/ai/wordTools.js";
 import type { TelegramApi, TelegramUpdate } from "../src/auth/telegram.js";
@@ -44,6 +45,12 @@ export class FakeAi implements Ai {
   async templatePlan(input: TemplateInput) {
     const out = this.done("templatePlan", input);
     return { plan: this.plan, usage: out.usage };
+  }
+  /** Mistakes the next spelling check reports (before the server's own checks). */
+  spellIssues: unknown[] = [];
+  async spellcheck(input: { paragraphs: string[] }) {
+    const out = this.done("spellcheck", input);
+    return { issues: keepIssues(input.paragraphs, this.spellIssues), usage: out.usage };
   }
   async templateWrite(input: TemplateWriteInput, opts?: { onText?: (d: string) => void }) {
     const out = this.done("templateWrite", input);

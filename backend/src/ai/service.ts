@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 import {
-  asDocument, asSelection, CHAT_SYSTEM, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
+  asDocument, asSelection, CHAT_SYSTEM, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
   type Language, type WriterOperation,
 } from "./prompts.js";
 import {
@@ -16,6 +16,7 @@ import {
   type DocLang, type TemplateId, type TemplatePlan,
 } from "./templates.js";
 import { answerReadTool, condensedOutline, INLINE_DOCUMENT_CHARS, isReadTool, READ_TOOLS } from "./longDocument.js";
+import { keepIssues, SPELL_SCHEMA, type SpellIssue } from "./spellcheck.js";
 import { MAX_ACTIONS, parseToolCall, WORD_TOOLS, type WordAction } from "./wordTools.js";
 
 export interface Usage {
@@ -93,6 +94,8 @@ export interface Ai {
   translate(input: TranslateInput, opts?: { signal?: AbortSignal }): Promise<{ translations: string[]; usage: Usage }>;
   templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }): Promise<{ plan: TemplatePlan; usage: Usage }>;
   templateWrite(input: TemplateWriteInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
+  /** Uzbek mistakes in these paragraphs (spellcheck.ts). */
+  spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }): Promise<{ issues: SpellIssue[]; usage: Usage }>;
 }
 
 type Effort = "low" | "medium" | "high";
@@ -296,6 +299,32 @@ export class ClaudeAi implements Ai {
     }
     if (out.truncated || parsed.translations.length !== input.texts.length) throw new AppError("AI_BAD_OUTPUT", 502);
     return { translations: parsed.translations, usage: out.usage };
+  }
+
+  async spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }) {
+    // Only paragraphs with letters are worth reading; they keep their numbers.
+    const items = input.paragraphs.flatMap((text, n) => (/\p{L}/u.test(text) ? [{ n, text }] : []));
+    if (!items.length) return { issues: [], usage: { input: 0, output: 0 } };
+    const out = await this.run(
+      {
+        system: spellcheckSystem(),
+        messages: [{ role: "user", content: JSON.stringify({ paragraphs: items }) }],
+        effort: "medium",
+        json: SPELL_SCHEMA as unknown as Record<string, unknown>,
+      },
+      opts,
+    );
+    let raw: unknown[];
+    try {
+      const parsed = JSON.parse(out.text) as { issues?: unknown };
+      if (!Array.isArray(parsed.issues)) throw new Error("issues");
+      raw = parsed.issues;
+    } catch {
+      throw new AppError("AI_BAD_OUTPUT", 502);
+    }
+    if (out.truncated) throw new AppError("AI_BAD_OUTPUT", 502);
+    // "paragraph" is the number Claude was shown: n, the index in the request.
+    return { issues: keepIssues(input.paragraphs, raw), usage: out.usage };
   }
 
   async templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }) {

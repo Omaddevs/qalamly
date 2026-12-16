@@ -9,7 +9,7 @@ import { AppError } from "../errors.js";
 import { currentPlan, type UserRow } from "../auth/users.js";
 
 /** What a request is, for pricing it. */
-export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite";
+export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck";
 
 /** Units each kind of request takes from the daily allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
@@ -18,6 +18,7 @@ export const COST: Record<AiKind, number> = {
   chat: 2,
   templatePlan: 1,
   templateWrite: 3,
+  spellcheck: 1,
 };
 
 /** How size adds to the price of chat and translation. */
@@ -32,6 +33,8 @@ export const SIZE = {
   pdfDataChars: 1_000_000,
   /** Translation: 1 unit for each started block of this many characters. */
   translateChars: 2_000,
+  /** Spelling check: 1 unit for each started block of this many characters. */
+  spellcheckChars: 4_000,
   /** No single request costs more than this, so one big request never needs a whole day. */
   maxUnits: 30,
 } as const;
@@ -55,6 +58,12 @@ export function chatCost(body: ChatSize): number {
     }
   }
   return Math.min(SIZE.maxUnits, COST.chat + Math.floor(chars / SIZE.chatChars) + files);
+}
+
+/** Units for checking the spelling of these paragraphs. */
+export function spellcheckCost(texts: string[]): number {
+  const chars = texts.reduce((n, t) => n + t.length, 0);
+  return Math.min(SIZE.maxUnits, Math.max(COST.spellcheck, Math.ceil(chars / SIZE.spellcheckChars)));
 }
 
 /** Units for translating these texts. */

@@ -8,6 +8,7 @@
 //                          (word: true lets Claude propose Word actions, see wordTools.ts)
 //   POST /ai/write         { operation, text?, instructions? }        → { text, truncated }
 //   POST /translate        { texts: string[], source, target }        → { translations }
+//   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
 //                                   → text/event-stream: delta* then done { text, truncated } | error
@@ -19,7 +20,7 @@ import { requireUser } from "../auth/guard.js";
 import type { UserRow } from "../auth/users.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
-import { chatCost, COST, translateCost } from "../me/quota.js";
+import { chatCost, COST, spellcheckCost, translateCost } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
@@ -35,6 +36,9 @@ export const LIMITS = {
   instructionChars: 2_000,
   translateItems: 100,
   translateChars: 5_000,
+  /** One spelling-check request: the add-in sends a long document in batches. */
+  spellcheckItems: 200,
+  spellcheckChars: 8_000,
   topicChars: 500,
   /** Files attached to chat messages. */
   attachments: 10,
@@ -93,6 +97,11 @@ const translateBody = z.object({
     .refine((t) => t.reduce((n, s) => n + s.length, 0) <= LIMITS.translateChars, `at most ${LIMITS.translateChars} characters in total`),
   source: z.enum([...LANGUAGES, "auto"]),
   target: z.enum(LANGUAGES),
+});
+
+const spellcheckBody = z.object({
+  paragraphs: z.array(z.string()).min(1).max(LIMITS.spellcheckItems)
+    .refine((t) => t.reduce((n, s) => n + s.length, 0) <= LIMITS.spellcheckChars, `at most ${LIMITS.spellcheckChars} characters in total`),
 });
 
 /** Chat requests may carry files (base64): room for them and the conversation. */
@@ -228,6 +237,17 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const signal = abortOnClose(reply);
     const out = await metered(req, COST.write, (ai) => ai.write(body, { signal }));
     return { text: out.text, truncated: out.truncated };
+  });
+
+  app.post("/ai/spellcheck", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(spellcheckBody, req.body);
+    if (!body.paragraphs.some((p) => /\p{L}/u.test(p))) {
+      await requireUser(s, req);
+      return { issues: [] };
+    }
+    const signal = abortOnClose(reply);
+    const out = await metered(req, spellcheckCost(body.paragraphs), (ai) => ai.spellcheck(body, { signal }));
+    return { issues: out.issues };
   });
 
   app.post("/translate", { config: AI_RATE_LIMIT }, async (req, reply) => {

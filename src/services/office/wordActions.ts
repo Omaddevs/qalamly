@@ -970,3 +970,38 @@ export async function reviewAllChanges(accept: boolean): Promise<void> {
 
 /** Whether Word can accept or reject tracked changes from the add-in. */
 export const canReviewChanges = () => supports("WordApi", "1.6");
+
+// ── Spelling check ────────────────────────────────────────────────────────────
+
+/** The text of every paragraph of the document body, in order (table cells included). */
+export async function readParagraphTexts(): Promise<string[]> {
+  return Word.run(async (context) => {
+    const ps = context.document.body.paragraphs;
+    ps.load("items/text");
+    await context.sync();
+    return ps.items.map((p) => p.text ?? "");
+  });
+}
+
+/**
+ * Select the first place `find` occurs in paragraph `paragraph` of an earlier reading of the document
+ * (`texts`), and scroll to it. Returns false when it is no longer there.
+ */
+export async function selectInParagraph(paragraph: number, find: string, texts: readonly string[]): Promise<boolean> {
+  return Word.run(async (context) => {
+    const ps = context.document.body.paragraphs;
+    ps.load("items/text");
+    await context.sync();
+    const now = mapParagraphs(texts, ps.items.map((p) => p.text ?? ""))[paragraph];
+    const p = now === undefined || now < 0 ? undefined : ps.items[now];
+    if (!p) return false;
+    const found = p.search(searchText(find), { matchCase: true });
+    found.load("items");
+    await context.sync();
+    const first = found.items[0];
+    if (!first) return false;
+    first.select("Select");
+    await context.sync();
+    return true;
+  });
+}

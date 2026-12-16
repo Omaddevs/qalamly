@@ -1,7 +1,7 @@
 import type { MessageKey } from "../i18n";
 
 /** Feature views reachable from the main navigation. */
-export const FEATURE_VIEWS = ["chat", "translate", "translit", "templates", "writer", "format"] as const;
+export const FEATURE_VIEWS = ["chat", "translate", "translit", "spell", "templates", "writer", "format"] as const;
 export type FeatureView = (typeof FEATURE_VIEWS)[number];
 
 /** All views, including the ones opened from the header. */

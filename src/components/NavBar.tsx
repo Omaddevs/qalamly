@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ChatCircleDots, Layout, MagicWand, Paragraph, TextAa, Translate } from "@phosphor-icons/react";
+import { ChatCircleDots, Layout, MagicWand, Paragraph, SealCheck, TextAa, Translate } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { FEATURE_VIEWS, viewLabelKey, type FeatureView, type View } from "../types/navigation";
 
@@ -8,6 +8,7 @@ const ICONS: Record<FeatureView, Icon> = {
   chat: ChatCircleDots,
   translate: Translate,
   translit: TextAa,
+  spell: SealCheck,
   templates: Layout,
   writer: MagicWand,
   format: Paragraph,
