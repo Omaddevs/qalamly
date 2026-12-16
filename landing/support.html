@@ -49,7 +49,7 @@
       <li>Qidiruvga <code>qalamly</code> deb yozing va <b>Qöşiş</b> (Add) ni bosing.</li>
       <li>Lentada paydo bölgan <b>qalamly</b> tugmasi panelni oçadi.</li>
     </ol>
-    <p>Talablar: Microsoft 365, Word 2019 yoki undan yangi versiya, internet aloqasi.</p>
+    <p>Talablar: Microsoft 365, Word 2021 yoki undan yangi versiya (yoki brauzerdagi Word), internet aloqasi. Word 2016 va 2019 da işlamaydi.</p>
 
     <h3 id="manifest">Beta: manifest faylini qölda qöşiş</h3>
     <p>Plagin Microsoft dökonida eʼlon qilingunga qadar uni manifest fayli orqali qöşiş mumkin. Avval faylni yuklab oling:</p>
@@ -77,6 +77,7 @@
 
     <h3>Muammolarni hal qiliş</h3>
     <ul>
+      <li><b>„Shared Folder" röyxati böş yoki panelda „Word versiyangiz eski" yozuvi.</b> <b>Fayl → Hisob → Word haqida</b> (File → Account → About Word) dagi versiyani tekşiring. Word 2016 va 2019 plagin panelini eski Internet Explorer / Edge dvigatelida oçadi, qalamly unda işlamaydi. Microsoft 365 yoki Word 2021+ örnating, yoki <b>office.com</b> dagi bepul Word'dan foydalaning.</li>
       <li><b>Panel böş yoki oçilmayapti.</b> Internet aloqasini tekşiring, Word'ni yopib qayta oching. Yordam bermasa, Office keşini tozalang: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> papkasini öçirib, Word'ni qayta oching.</li>
       <li><b>„Server bilan aloqa yöq".</b> Bir oz kutib, „Qayta uriniş" tugmasini bosing. Korporativ tarmoqda firewall plagin manzilini blokirovka qilayotgan bölişi mumkin.</li>
       <li><b>„Kunlik limit tugadi".</b> Bepul tarifdagi AI sörovlar soni ertaga (UTC böyiça yarim tunda) tiklanadi.</li>
@@ -97,7 +98,7 @@
       <li>Введите в поиске <code>qalamly</code> и нажмите <b>Добавить</b> (Add).</li>
       <li>Кнопка <b>qalamly</b> на ленте открывает панель.</li>
     </ol>
-    <p>Требования: Microsoft 365, Word 2019 или новее, подключение к интернету.</p>
+    <p>Требования: Microsoft 365, Word 2021 или новее (или Word в браузере), подключение к интернету. В Word 2016 и 2019 не работает.</p>
     <h3 id="manifest-ru">Бета: добавление файла манифеста вручную</h3>
     <p>Пока надстройка не опубликована в магазине Microsoft, её можно добавить через файл манифеста. Сначала скачайте файл:</p>
     <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Скачать файл манифеста</a></p>
@@ -123,6 +124,7 @@
     <p>В Windows этот способ сложнее — рекомендуем попробовать через Word в браузере.</p>
     <h3>Решение проблем</h3>
     <ul>
+      <li><b>Список «Shared Folder» пуст или в панели «Версия Word устарела».</b> Проверьте версию: <b>Файл → Учётная запись → О программе Word</b>. Word 2016 и 2019 открывают панель надстройки на старом движке Internet Explorer / Edge, qalamly в нём не работает. Установите Microsoft 365 или Word 2021+, либо используйте бесплатный Word на <b>office.com</b>.</li>
       <li><b>Панель пустая или не открывается.</b> Проверьте интернет, закройте и снова откройте Word. Если не помогло, очистите кэш Office: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, затем перезапустите Word.</li>
       <li><b>«Нет связи с сервером».</b> Подождите немного и нажмите «Повторить». В корпоративной сети адрес надстройки может блокировать файрвол.</li>
       <li><b>«Дневной лимит исчерпан».</b> Число AI-запросов на бесплатном тарифе обновится завтра (в полночь по UTC).</li>
@@ -142,7 +144,7 @@
       <li>Search for <code>qalamly</code> and click <b>Add</b>.</li>
       <li>The <b>qalamly</b> button on the ribbon opens the pane.</li>
     </ol>
-    <p>Requirements: Microsoft 365, Word 2019 or later, an internet connection.</p>
+    <p>Requirements: Microsoft 365, Word 2021 or later (or Word on the web), an internet connection. Word 2016 and 2019 aren't supported.</p>
     <h3 id="manifest-en">Beta: adding the manifest file by hand</h3>
     <p>Until the add-in is listed in Microsoft's store, you can add it with its manifest file. Download the file first:</p>
     <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Download the manifest file</a></p>
@@ -168,6 +170,7 @@
     <p>This is more involved on Windows — we recommend trying Word on the web instead.</p>
     <h3>Troubleshooting</h3>
     <ul>
+      <li><b>The Shared Folder list is empty, or the pane says “Your Word is too old”.</b> Check the version under <b>File → Account → About Word</b>. Word 2016 and 2019 open the add-in pane in the old Internet Explorer / Edge engine, which qalamly can't run in. Install Microsoft 365 or Word 2021+, or use the free Word at <b>office.com</b>.</li>
       <li><b>The pane is blank or won't open.</b> Check your connection, then close and reopen Word. If that doesn't help, clear the Office cache: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, then restart Word.</li>
       <li><b>“Can't reach the server.”</b> Wait a moment and click Retry. On a company network, a firewall may be blocking the add-in's address.</li>
       <li><b>“Daily limit reached.”</b> Free-plan AI requests reset tomorrow (midnight UTC).</li>
