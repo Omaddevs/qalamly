@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Yordam markazi — qalamly</title>
-  <meta name="description" content="qalamly plaginini Word'ga örnatiş, beta manifestini qöşiş va muammolarni hal qiliş böyiça qöllanma.">
+  <meta name="description" content="qalamly plaginini Word va Excel'ga örnatiş, beta manifestini qöşiş va muammolarni hal qiliş böyiça qöllanma.">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="assets/fonts.css?v=2">
   <link rel="stylesheet" href="assets/site.css?v=2">
@@ -43,45 +43,50 @@
   <!-- ─────────── O'zbekça ─────────── -->
   <article data-lang="uz" class="on" lang="uz">
     <h3>Plaginni örnatiş</h3>
+    <p>qalamly'ning Word va Excel uçun alohida plaginlari bor — qaysi ilovada işlasangiz, şunisini qöşing.</p>
     <ol>
-      <li>Word'ni oching (Windows, Mac yoki <b>office.com</b> dagi brauzer versiyasi).</li>
+      <li>Word yoki Excel'ni oching (Windows, Mac yoki <b>office.com</b> dagi brauzer versiyasi).</li>
       <li><b>Boş sahifa</b> → <b>Qöşimçalar</b> (Add-ins). Eski versiyalarda: <b>Qöşiş</b> → <b>Qöşimçalarni oliş</b> (Get Add-ins).</li>
       <li>Qidiruvga <code>qalamly</code> deb yozing va <b>Qöşiş</b> (Add) ni bosing.</li>
       <li>Lentada paydo bölgan <b>qalamly</b> tugmasi panelni oçadi.</li>
     </ol>
-    <p>Talablar: Microsoft 365, Word 2021 yoki undan yangi versiya (yoki brauzerdagi Word), internet aloqasi. Word 2016 va 2019 da işlamaydi.</p>
+    <p>Talablar: Microsoft 365, Word yoki Excel 2021 va undan yangi versiya (yoki brauzerdagi Word / Excel), internet aloqasi. 2016 va 2019 versiyalarda işlamaydi.</p>
 
     <h3 id="manifest">Beta: manifest faylini qölda qöşiş</h3>
-    <p>Plagin Microsoft dökonida eʼlon qilingunga qadar uni manifest fayli orqali qöşiş mumkin. Avval faylni yuklab oling:</p>
-    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Manifest faylini yuklab oliş</a></p>
-    <p><b>Brauzerdagi Word (eng oson usul)</b></p>
+    <p>Plagin Microsoft dökonida eʼlon qilingunga qadar uni manifest fayli orqali qöşiş mumkin. Word va Excel uçun fayllar alohida — keraklisini yuklab oling:</p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Word uçun manifest</a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Excel uçun manifest</a></p>
+    <p><b>Brauzerdagi Word yoki Excel (eng oson usul)</b></p>
     <ol>
-      <li><a href="https://word.new" target="_blank" rel="noopener"><b>word.new</b></a> ni oching (yoki <b>office.com</b> → Word → yangi hujjat).</li>
+      <li><a href="https://word.new" target="_blank" rel="noopener"><b>word.new</b></a> yoki <a href="https://excel.new" target="_blank" rel="noopener"><b>excel.new</b></a> ni oching (yoki <b>office.com</b> → Word / Excel → yangi fayl).</li>
       <li><b>Boş sahifa</b> → <b>Qöşimçalar</b> → <b>Köproq qöşimçalar</b> (More Add-ins) → <b>Mening qöşimçalarim</b> (My Add-ins).</li>
-      <li>Öng yuqoridagi <b>Manage My Add-ins ▾</b> → <b>Qöşimçani yuklaş</b> (Upload My Add-in) → <b>Browse…</b> → yuklab olingan faylni tanlang → <b>Yuklaş</b> (Upload). „Your administrator has not installed…" degan sariq yozuv xato emas — unga eʼtibor bermang.</li>
+      <li>Öng yuqoridagi <b>Manage My Add-ins ▾</b> → <b>Qöşimçani yuklaş</b> (Upload My Add-in) → <b>Browse…</b> → şu ilovaning manifest faylini tanlang → <b>Yuklaş</b> (Upload). „Your administrator has not installed…" degan sariq yozuv xato emas — unga eʼtibor bermang.</li>
     </ol>
     <p><b>Mac</b></p>
     <ol>
-      <li>Finder'da <b>Go → Go to Folder…</b> ni tanlang va kiriting: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (<code>wef</code> papkasi bölmasa, uni yarating).</li>
-      <li>Manifest faylini şu papkaga nusxalang.</li>
-      <li>Word'ni qayta oching: <b>Qöşiş</b> → <b>Qöşimçalar</b> → <b>Mening qöşimçalarim</b> ostida <b>qalamly</b> paydo böladi.</li>
+      <li>Finder'da <b>Go → Go to Folder…</b> ni tanlang va kiriting — Word uçun: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code>, Excel uçun: <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> (<code>wef</code> papkasi bölmasa, uni yarating).</li>
+      <li>Şu ilovaning manifest faylini papkaga nusxalang.</li>
+      <li>Ilovani qayta oching: <b>Qöşiş</b> → <b>Qöşimçalar</b> → <b>Mening qöşimçalarim</b> ostida <b>qalamly</b> paydo böladi.</li>
     </ol>
     <p><b>Windows</b></p>
     <ol>
-      <li>Kompyuteringizda papka yarating (masalan, <code>C:\qalam</code>), manifestni unga köçiring va papkani tarmoqda ulaşing (Properties → Sharing → Share).</li>
-      <li>Word'da: <b>Fayl → Parametrlar → Işonç markazi → Işonç markazi sozlamalari → Işonçli qöşimçalar kataloglari</b> (Trusted Add-in Catalogs).</li>
+      <li>Kompyuteringizda papka yarating (masalan, <code>C:\qalam</code>), manifestni (yoki ikkalasini) unga köçiring va papkani tarmoqda ulaşing (Properties → Sharing → Share).</li>
+      <li>Word yoki Excel'da: <b>Fayl → Parametrlar → Işonç markazi → Işonç markazi sozlamalari → Işonçli qöşimçalar kataloglari</b> (Trusted Add-in Catalogs).</li>
       <li>Papkaning tarmoq manzilini kiriting (masalan, <code>\\KOMPYUTER\qalam</code>), <b>Katalog qöşiş</b> ni bosing va <b>Menyuda körsatiş</b> belgisini qöying.</li>
-      <li>Word'ni qayta oching: <b>Qöşiş</b> → <b>Mening qöşimçalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qöşiş</b>.</li>
+      <li>Ilovani qayta oching: <b>Qöşiş</b> → <b>Mening qöşimçalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qöşiş</b>.</li>
     </ol>
-    <p>Windows'da bu usul murakkabroq — brauzerdagi Word orqali sinab köriş tavsiya etiladi.</p>
+    <p>Windows'da bu usul murakkabroq — brauzerdagi Word yoki Excel orqali sinab köriş tavsiya etiladi.</p>
+
+    <h3>Obuna va tölov</h3>
+    <p>Har bir ilovada kuniga maʼlum miqdorda bepul AI sörov beriladi. Köproq kerak bölsa — oylik obuna oling. Word va Excel obunalari alohida: har biri 30 kunga AI birliklar qöşadi. Obuna plagin içidagi <b>Hisob</b> → <b>Obunalar</b> bölimidan karta orqali tölanadi; tölov tekşirilgaç (odatda bir neça soatda) obuna yoqiladi.</p>
 
     <h3>Muammolarni hal qiliş</h3>
     <ul>
-      <li><b>„Shared Folder" röyxati böş yoki panelda „Word versiyangiz eski" yozuvi.</b> <b>Fayl → Hisob → Word haqida</b> (File → Account → About Word) dagi versiyani tekşiring. Word 2016 va 2019 plagin panelini eski Internet Explorer / Edge dvigatelida oçadi, qalamly unda işlamaydi. Microsoft 365 yoki Word 2021+ örnating, yoki <b>office.com</b> dagi bepul Word'dan foydalaning.</li>
-      <li><b>Panel böş yoki oçilmayapti.</b> Internet aloqasini tekşiring, Word'ni yopib qayta oching. Yordam bermasa, Office keşini tozalang: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> papkasini öçirib, Word'ni qayta oching.</li>
+      <li><b>„Shared Folder" röyxati böş yoki panelda „versiyangiz eski" yozuvi.</b> <b>Fayl → Hisob → Word / Excel haqida</b> (File → Account → About) dagi versiyani tekşiring. 2016 va 2019 versiyalar plagin panelini eski Internet Explorer / Edge dvigatelida oçadi, qalamly unda işlamaydi. Microsoft 365 yoki 2021+ versiyani örnating, yoki <b>office.com</b> dagi bepul Word / Excel'dan foydalaning.</li>
+      <li><b>Panel böş yoki oçilmayapti.</b> Internet aloqasini tekşiring, ilovani yopib qayta oching. Yordam bermasa, Office keşini tozalang: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (Excel uçun <code>com.microsoft.Excel</code>) papkasini öçirib, ilovani qayta oching.</li>
       <li><b>„Server bilan aloqa yöq".</b> Bir oz kutib, „Qayta uriniş" tugmasini bosing. Korporativ tarmoqda firewall plagin manzilini blokirovka qilayotgan bölişi mumkin.</li>
-      <li><b>„Kunlik limit tugadi".</b> Bepul tarifdagi AI sörovlar soni ertaga (UTC böyiça yarim tunda) tiklanadi.</li>
-      <li><b>Lotinga öğiriş bir neça harfni notöğri qildi.</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan qaytaring va bizga misolni yuboring — qoidalarni yaxşilaymiz.</li>
+      <li><b>„Kunlik limit tugadi".</b> Bepul AI sörovlar ertaga (UTC böyiça yarim tunda) tiklanadi. Kutmaslik uçun şu ilovaga oylik obuna oling.</li>
+      <li><b>Excel'dagi özgarişni qaytariş.</b> Excel plagin özgarişlarini <kbd>Ctrl</kbd>+<kbd>Z</kbd> bilan qaytarmaydi — chatdagi har bir amal yonidagi <b>Bekor qiliş</b> tugmasini bosing.</li>
+      <li><b>Lotinga öğiriş bir neça harfni notöğri qildi.</b> Word'da <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan, Excel'da <b>Bekor qiliş</b> tugmasi bilan qaytaring va bizga misolni yuboring — qoidalarni yaxşilaymiz.</li>
     </ul>
 
     <h3>Biz bilan boğlaniş</h3>
@@ -92,43 +97,47 @@
   <!-- ─────────── Русский ─────────── -->
   <article data-lang="ru" lang="ru">
     <h3>Установка надстройки</h3>
+    <p>У qalamly отдельные надстройки для Word и Excel — добавьте ту, в которой работаете.</p>
     <ol>
-      <li>Откройте Word (Windows, Mac или версию в браузере на <b>office.com</b>).</li>
+      <li>Откройте Word или Excel (Windows, Mac или версию в браузере на <b>office.com</b>).</li>
       <li><b>Главная</b> → <b>Надстройки</b> (Add-ins). В старых версиях: <b>Вставка</b> → <b>Получить надстройки</b> (Get Add-ins).</li>
       <li>Введите в поиске <code>qalamly</code> и нажмите <b>Добавить</b> (Add).</li>
       <li>Кнопка <b>qalamly</b> на ленте открывает панель.</li>
     </ol>
-    <p>Требования: Microsoft 365, Word 2021 или новее (или Word в браузере), подключение к интернету. В Word 2016 и 2019 не работает.</p>
+    <p>Требования: Microsoft 365, Word или Excel 2021 и новее (или Word / Excel в браузере), подключение к интернету. В версиях 2016 и 2019 не работает.</p>
     <h3 id="manifest-ru">Бета: добавление файла манифеста вручную</h3>
-    <p>Пока надстройка не опубликована в магазине Microsoft, её можно добавить через файл манифеста. Сначала скачайте файл:</p>
-    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Скачать файл манифеста</a></p>
-    <p><b>Word в браузере (самый простой способ)</b></p>
+    <p>Пока надстройка не опубликована в магазине Microsoft, её можно добавить через файл манифеста. Для Word и Excel файлы разные — скачайте нужный:</p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Манифест для Word</a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Манифест для Excel</a></p>
+    <p><b>Word или Excel в браузере (самый простой способ)</b></p>
     <ol>
-      <li>Откройте документ Word на <b>office.com</b>.</li>
+      <li>Откройте <a href="https://word.new" target="_blank" rel="noopener"><b>word.new</b></a> или <a href="https://excel.new" target="_blank" rel="noopener"><b>excel.new</b></a> (или <b>office.com</b> → Word / Excel → новый файл).</li>
       <li><b>Главная</b> → <b>Надстройки</b> → <b>Другие надстройки</b> (More Add-ins) → <b>Мои надстройки</b> (My Add-ins).</li>
-      <li>Справа вверху <b>Manage My Add-ins ▾</b> → <b>Загрузить надстройку</b> (Upload My Add-in) → <b>Browse…</b> → выберите скачанный файл → <b>Загрузить</b> (Upload). Жёлтая надпись «Your administrator has not installed…» — не ошибка, на неё можно не обращать внимания.</li>
+      <li>Справа вверху <b>Manage My Add-ins ▾</b> → <b>Загрузить надстройку</b> (Upload My Add-in) → <b>Browse…</b> → выберите манифест этого приложения → <b>Загрузить</b> (Upload). Жёлтая надпись «Your administrator has not installed…» — не ошибка, на неё можно не обращать внимания.</li>
     </ol>
     <p><b>Mac</b></p>
     <ol>
-      <li>В Finder выберите <b>Переход → Переход к папке…</b> и введите: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (если папки <code>wef</code> нет, создайте её).</li>
-      <li>Скопируйте файл манифеста в эту папку.</li>
-      <li>Перезапустите Word: <b>Вставка</b> → <b>Надстройки</b> → в разделе <b>Мои надстройки</b> появится <b>qalamly</b>.</li>
+      <li>В Finder выберите <b>Переход → Переход к папке…</b> и введите — для Word: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code>, для Excel: <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> (если папки <code>wef</code> нет, создайте её).</li>
+      <li>Скопируйте в эту папку манифест этого приложения.</li>
+      <li>Перезапустите приложение: <b>Вставка</b> → <b>Надстройки</b> → в разделе <b>Мои надстройки</b> появится <b>qalamly</b>.</li>
     </ol>
     <p><b>Windows</b></p>
     <ol>
-      <li>Создайте папку (например, <code>C:\qalam</code>), скопируйте в неё манифест и откройте к ней общий доступ (Свойства → Доступ → Общий доступ).</li>
-      <li>В Word: <b>Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Доверенные каталоги надстроек</b>.</li>
+      <li>Создайте папку (например, <code>C:\qalam</code>), скопируйте в неё манифест (или оба) и откройте к ней общий доступ (Свойства → Доступ → Общий доступ).</li>
+      <li>В Word или Excel: <b>Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Доверенные каталоги надстроек</b>.</li>
       <li>Введите сетевой путь к папке (например, <code>\\КОМПЬЮТЕР\qalam</code>), нажмите <b>Добавить каталог</b> и отметьте <b>Показывать в меню</b>.</li>
-      <li>Перезапустите Word: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
+      <li>Перезапустите приложение: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
     </ol>
-    <p>В Windows этот способ сложнее — рекомендуем попробовать через Word в браузере.</p>
+    <p>В Windows этот способ сложнее — рекомендуем попробовать через Word или Excel в браузере.</p>
+    <h3>Подписка и оплата</h3>
+    <p>В каждом приложении есть бесплатные AI-запросы на день. Если нужно больше — оформите месячную подписку. Подписки на Word и Excel отдельные: каждая добавляет AI-единицы на 30 дней. Оплата картой в самой надстройке: <b>Аккаунт</b> → <b>Подписки</b>; после проверки платежа (обычно за несколько часов) подписка включается.</p>
     <h3>Решение проблем</h3>
     <ul>
-      <li><b>Список «Shared Folder» пуст или в панели «Версия Word устарела».</b> Проверьте версию: <b>Файл → Учётная запись → О программе Word</b>. Word 2016 и 2019 открывают панель надстройки на старом движке Internet Explorer / Edge, qalamly в нём не работает. Установите Microsoft 365 или Word 2021+, либо используйте бесплатный Word на <b>office.com</b>.</li>
-      <li><b>Панель пустая или не открывается.</b> Проверьте интернет, закройте и снова откройте Word. Если не помогло, очистите кэш Office: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, затем перезапустите Word.</li>
+      <li><b>Список «Shared Folder» пуст или в панели «версия устарела».</b> Проверьте версию: <b>Файл → Учётная запись → О программе</b> Word / Excel. Версии 2016 и 2019 открывают панель надстройки на старом движке Internet Explorer / Edge, qalamly в нём не работает. Установите Microsoft 365 или версию 2021+, либо используйте бесплатный Word / Excel на <b>office.com</b>.</li>
+      <li><b>Панель пустая или не открывается.</b> Проверьте интернет, закройте и снова откройте приложение. Если не помогло, очистите кэш Office: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (для Excel — <code>com.microsoft.Excel</code>), затем перезапустите приложение.</li>
       <li><b>«Нет связи с сервером».</b> Подождите немного и нажмите «Повторить». В корпоративной сети адрес надстройки может блокировать файрвол.</li>
-      <li><b>«Дневной лимит исчерпан».</b> Число AI-запросов на бесплатном тарифе обновится завтра (в полночь по UTC).</li>
-      <li><b>Транслитерация ошиблась в нескольких буквах.</b> Отмените через <kbd>Ctrl</kbd>+<kbd>Z</kbd> (на Mac — <kbd>⌘</kbd>+<kbd>Z</kbd>) и пришлите нам пример — мы улучшим правила.</li>
+      <li><b>«Дневной лимит исчерпан».</b> Бесплатные AI-запросы обновятся завтра (в полночь по UTC). Чтобы не ждать, оформите месячную подписку на это приложение.</li>
+      <li><b>Как отменить изменение в Excel.</b> Изменения надстройки в Excel не отменяются через <kbd>Ctrl</kbd>+<kbd>Z</kbd> — нажмите кнопку <b>Отменить</b> рядом с действием в чате.</li>
+      <li><b>Транслитерация ошиблась в нескольких буквах.</b> Отмените в Word через <kbd>Ctrl</kbd>+<kbd>Z</kbd> (на Mac — <kbd>⌘</kbd>+<kbd>Z</kbd>), в Excel — кнопкой <b>Отменить</b>, и пришлите нам пример — мы улучшим правила.</li>
     </ul>
     <h3>Связаться с нами</h3>
     <p>Пишите с вопросами, предложениями или об ошибках — обычно отвечаем в течение 24 часов.</p>
@@ -138,43 +147,47 @@
   <!-- ─────────── English ─────────── -->
   <article data-lang="en" lang="en">
     <h3>Installing the add-in</h3>
+    <p>qalamly has separate add-ins for Word and Excel — add the one for the app you work in.</p>
     <ol>
-      <li>Open Word (Windows, Mac or the web version at <b>office.com</b>).</li>
+      <li>Open Word or Excel (Windows, Mac or the web version at <b>office.com</b>).</li>
       <li><b>Home</b> → <b>Add-ins</b>. In older versions: <b>Insert</b> → <b>Get Add-ins</b>.</li>
       <li>Search for <code>qalamly</code> and click <b>Add</b>.</li>
       <li>The <b>qalamly</b> button on the ribbon opens the pane.</li>
     </ol>
-    <p>Requirements: Microsoft 365, Word 2021 or later (or Word on the web), an internet connection. Word 2016 and 2019 aren't supported.</p>
+    <p>Requirements: Microsoft 365, Word or Excel 2021 or later (or Word / Excel on the web), an internet connection. Versions 2016 and 2019 aren't supported.</p>
     <h3 id="manifest-en">Beta: adding the manifest file by hand</h3>
-    <p>Until the add-in is listed in Microsoft's store, you can add it with its manifest file. Download the file first:</p>
-    <p><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink)"><svg><use href="#i-down"/></svg>Download the manifest file</a></p>
-    <p><b>Word on the web (easiest)</b></p>
+    <p>Until the add-in is listed in Microsoft's store, you can add it with its manifest file. Word and Excel have separate files — download the one you need:</p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Manifest for Word</a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Manifest for Excel</a></p>
+    <p><b>Word or Excel on the web (easiest)</b></p>
     <ol>
-      <li>Open a Word document at <b>office.com</b>.</li>
+      <li>Open <a href="https://word.new" target="_blank" rel="noopener"><b>word.new</b></a> or <a href="https://excel.new" target="_blank" rel="noopener"><b>excel.new</b></a> (or <b>office.com</b> → Word / Excel → new file).</li>
       <li><b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>My Add-ins</b>.</li>
-      <li>Top right: <b>Manage My Add-ins ▾</b> → <b>Upload My Add-in</b> → <b>Browse…</b> → choose the downloaded file → <b>Upload</b>. The yellow “Your administrator has not installed…” note is not an error — you can ignore it.</li>
+      <li>Top right: <b>Manage My Add-ins ▾</b> → <b>Upload My Add-in</b> → <b>Browse…</b> → choose that app's manifest file → <b>Upload</b>. The yellow “Your administrator has not installed…” note is not an error — you can ignore it.</li>
     </ol>
     <p><b>Mac</b></p>
     <ol>
-      <li>In Finder choose <b>Go → Go to Folder…</b> and enter: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> (create the <code>wef</code> folder if it doesn't exist).</li>
-      <li>Copy the manifest file into that folder.</li>
-      <li>Restart Word: <b>Insert</b> → <b>Add-ins</b> → <b>qalamly</b> appears under <b>My Add-ins</b>.</li>
+      <li>In Finder choose <b>Go → Go to Folder…</b> and enter — for Word: <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code>, for Excel: <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> (create the <code>wef</code> folder if it doesn't exist).</li>
+      <li>Copy that app's manifest file into the folder.</li>
+      <li>Restart the app: <b>Insert</b> → <b>Add-ins</b> → <b>qalamly</b> appears under <b>My Add-ins</b>.</li>
     </ol>
     <p><b>Windows</b></p>
     <ol>
-      <li>Create a folder (for example <code>C:\qalam</code>), copy the manifest into it and share the folder (Properties → Sharing → Share).</li>
-      <li>In Word: <b>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</b>.</li>
+      <li>Create a folder (for example <code>C:\qalam</code>), copy the manifest (or both) into it and share the folder (Properties → Sharing → Share).</li>
+      <li>In Word or Excel: <b>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</b>.</li>
       <li>Enter the folder's network path (for example <code>\\COMPUTER\qalam</code>), click <b>Add catalog</b> and tick <b>Show in Menu</b>.</li>
-      <li>Restart Word: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
+      <li>Restart the app: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
     </ol>
-    <p>This is more involved on Windows — we recommend trying Word on the web instead.</p>
+    <p>This is more involved on Windows — we recommend trying Word or Excel on the web instead.</p>
+    <h3>Subscription and payment</h3>
+    <p>Each app comes with free AI requests every day. If you need more, take a monthly subscription. Word and Excel are subscribed to separately: each subscription adds AI units for 30 days. Pay by card inside the add-in under <b>Account</b> → <b>Subscriptions</b>; the subscription turns on once the payment is checked (usually within a few hours).</p>
     <h3>Troubleshooting</h3>
     <ul>
-      <li><b>The Shared Folder list is empty, or the pane says “Your Word is too old”.</b> Check the version under <b>File → Account → About Word</b>. Word 2016 and 2019 open the add-in pane in the old Internet Explorer / Edge engine, which qalamly can't run in. Install Microsoft 365 or Word 2021+, or use the free Word at <b>office.com</b>.</li>
-      <li><b>The pane is blank or won't open.</b> Check your connection, then close and reopen Word. If that doesn't help, clear the Office cache: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>, then restart Word.</li>
+      <li><b>The Shared Folder list is empty, or the pane says your version is too old.</b> Check the version under <b>File → Account → About</b> Word / Excel. Versions 2016 and 2019 open the add-in pane in the old Internet Explorer / Edge engine, which qalamly can't run in. Install Microsoft 365 or a 2021+ version, or use the free Word / Excel at <b>office.com</b>.</li>
+      <li><b>The pane is blank or won't open.</b> Check your connection, then close and reopen the app. If that doesn't help, clear the Office cache: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (<code>com.microsoft.Excel</code> for Excel), then restart the app.</li>
       <li><b>“Can't reach the server.”</b> Wait a moment and click Retry. On a company network, a firewall may be blocking the add-in's address.</li>
-      <li><b>“Daily limit reached.”</b> Free-plan AI requests reset tomorrow (midnight UTC).</li>
-      <li><b>Transliteration got a few letters wrong.</b> Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on Mac) and send us the example — we'll improve the rules.</li>
+      <li><b>“Daily limit reached.”</b> Free AI requests reset tomorrow (midnight UTC). To keep going now, take a monthly subscription for that app.</li>
+      <li><b>Undoing a change in Excel.</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> doesn't undo the add-in's changes in Excel — click the <b>Undo</b> button next to the action in the chat.</li>
+      <li><b>Transliteration got a few letters wrong.</b> Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on Mac) in Word, or the <b>Undo</b> button in Excel, and send us the example — we'll improve the rules.</li>
     </ul>
     <h3>Contact us</h3>
     <p>Questions, ideas or bugs — we usually reply within 24 hours.</p>
@@ -186,6 +199,6 @@
   <span data-i18n="ft.rights">© qalamly. Barça huquqlar himoyalangan.</span>
   <span><a href="./" data-i18n="doc.back">Boş sahifa</a><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a><a href="terms.html" data-i18n="ft.terms">Foydalaniş şartlari</a></span>
 </div></div></footer>
-<script src="assets/site.js?v=2" defer></script>
+<script src="assets/site.js?v=4" defer></script>
 </body>
 </html>
