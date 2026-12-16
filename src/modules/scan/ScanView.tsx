@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
+import { historyApp, useActivityLog } from "../../services/history/useHistory";
 import { useBackend } from "../../hooks/useBackend";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
@@ -25,6 +26,7 @@ const previewText = (s: string) => s.replace(/^\s*(\^\^|>>)\s?/gm, "");
 export function ScanView({ inWord, onBack, onOpenAccount }: { inWord: boolean; onBack: () => void; onOpenAccount?: () => void }) {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const log = useActivityLog(historyApp(inWord));
   const { connected } = useBackend();
   const describe = useDescribeProblem();
   const [files, setFiles] = useState<ScanFile[]>([]);
@@ -86,6 +88,7 @@ export function ScanView({ inWord, onBack, onOpenAccount }: { inWord: boolean; o
       const out = await scanDocument({ files, lang: locale, signal: ctrl.signal, onText: setText });
       setText(out.text);
       setTruncated(out.truncated);
+      log({ kind: "scan", label: files.map((f) => f.name).join(", "), output: out.text });
       setStage("done");
     } catch (err) {
       if (!ctrl.signal.aborted) setProblem(describe(err));

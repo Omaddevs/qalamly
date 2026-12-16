@@ -9,7 +9,7 @@ import { qalamTheme } from "../styles/theme";
 import type { View } from "../types/navigation";
 
 // Smoke test: every view renders without throwing, in every locale (server-side render, no Word needed).
-const VIEWS: View[] = ["chat", "translate", "translit", "templates", "writer", "format", "settings", "account"];
+const VIEWS: View[] = ["chat", "translate", "translit", "templates", "writer", "format", "history", "settings", "account"];
 const LOCALES: Locale[] = ["uz", "en", "ru"];
 
 function render(view: View, locale: Locale) {

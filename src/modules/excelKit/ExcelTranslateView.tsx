@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowRight, CheckCircle, CircleNotch, Stop, Translate, WarningCircle } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
+import { useActivityLog } from "../../services/history/useHistory";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
 import { batchItems, translateTexts } from "../../services/ai/textApi";
 import { readTextCells, writeTextCells, type CellScope, type TextCell } from "../../services/office/excelReview";
@@ -14,6 +15,7 @@ export function ExcelTranslateView({ onOpenAccount }: { onOpenAccount?: () => vo
   const x = useXk();
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const log = useActivityLog("excel");
   const describe = useDescribeProblem();
   const [scope, setScope] = useState<CellScope>("selection");
   const [source, setSource] = useState<SourceLanguage>("auto");
@@ -72,6 +74,11 @@ export function ExcelTranslateView({ onOpenAccount }: { onOpenAccount?: () => vo
       const written = changes.filter((_, i) => ok[i]);
       setUndo(written.map((c) => ({ ...c, text: c.next, next: c.text })));
       setNote({ ok: true, text: x("tr.done", { count: written.length }) });
+      const lang = (c: SourceLanguage) => (c === "auto" ? t("tr.autoShort") : t(languageLabelKey(c)));
+      if (written.length) log({
+        kind: "cellsTranslate", label: `${lang(source)} → ${lang(target)} · ${t("hist.label.cells", { count: written.length })}`,
+        output: written.map((c) => `${c.text} → ${c.next}`).join("\n"),
+      });
     } catch {
       setNote({ ok: false, text: x("err.excel") });
     } finally {

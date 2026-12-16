@@ -1,6 +1,7 @@
 // Files attached to a chat message. Images and PDFs go to the AI as they are (images are
 // scaled down when large); Word, Excel, PowerPoint and text files are read here into text,
-// so only their words travel. Nothing is stored: files live in the conversation only.
+// so only their words travel. Nothing is sent to be stored: files live in the conversation, which
+// is kept only on this device (services/history).
 
 export type Attachment =
   | { kind: "image"; name: string; mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }

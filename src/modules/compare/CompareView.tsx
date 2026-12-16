@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowsLeftRight, CircleNotch, FileText, GitDiff, Paperclip, Sparkle, Stop, X } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
+import { historyApp, useActivityLog } from "../../services/history/useHistory";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
 import { compareVersions } from "../../services/ai/compareApi";
@@ -26,6 +27,7 @@ interface Current {
 export function CompareView({ inWord = false, onOpenAccount }: { inWord?: boolean; onOpenAccount?: () => void }) {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const log = useActivityLog(historyApp(inWord));
   const describe = useDescribeProblem();
   const [a, setA] = useState<Side>(inWord ? { kind: "current" } : { kind: "none" });
   const [b, setB] = useState<Side>({ kind: "none" });
@@ -106,6 +108,7 @@ export function CompareView({ inWord = false, onOpenAccount }: { inWord?: boolea
     try {
       const out = await compareVersions({ a: aAtt, b: bAtt, lang: locale, signal: ctrl.signal, onText: setSummary });
       setSummary(out.text);
+      log({ kind: "compare", label: `${aAtt.name} ↔ ${bAtt.name}`, output: out.text });
     } catch (err) {
       if (!ctrl.signal.aborted) setAiProblem(describe(err));
     } finally {

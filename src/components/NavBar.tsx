@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ChatCircleDots, Function as FunctionIcon, Layout, MagicWand, Paragraph, SealCheck, TextAa, Translate } from "@phosphor-icons/react";
+import { ChatCircleDots, ClockCounterClockwise, Function as FunctionIcon, Layout, MagicWand, Paragraph, SealCheck, TextAa, Translate } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { FEATURE_VIEWS, viewLabelKey, type FeatureView, type View } from "../types/navigation";
 
@@ -13,6 +13,7 @@ const ICONS: Record<FeatureView, Icon> = {
   writer: MagicWand,
   format: Paragraph,
   formulas: FunctionIcon,
+  history: ClockCounterClockwise,
 };
 
 export function NavBar({ active, onSelect, views = FEATURE_VIEWS }: { active: View; onSelect: (view: FeatureView) => void; views?: readonly FeatureView[] }) {

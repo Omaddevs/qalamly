@@ -8,6 +8,8 @@ export interface ChatMessage {
   text: string;
   /** Files sent with a user message; they travel with it for the rest of the conversation. */
   attachments?: Attachment[];
+  /** Files too large to keep in the history: only their names are left (services/history). */
+  droppedFiles?: string[];
   /** Document actions the answer proposes (chat in Word). */
   actions?: WordAction[];
   /** Paragraph count of the outline the answer saw: actions naming paragraphs need the same document. */

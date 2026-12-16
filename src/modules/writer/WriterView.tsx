@@ -11,6 +11,7 @@ import { useBackend } from "../../hooks/useBackend";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
 import { useAuth } from "../../hooks/useAuth";
+import { historyApp, useActivityLog } from "../../services/history/useHistory";
 import { writeText } from "../../services/ai/textApi";
 import { insertBlocksAfterSelection, readDocumentText, readSelectionText, replaceSelectionText } from "../../services/office/document";
 import { copyRich } from "../chat/clipboard";
@@ -36,6 +37,7 @@ export function WriterView({ inWord = false, onOpenAccount }: { inWord?: boolean
   const { t, locale } = useI18n();
   const { connected } = useBackend();
   const { user } = useAuth();
+  const log = useActivityLog(historyApp(inWord));
   const describe = useDescribeProblem();
   const [busy, setBusy] = useState(false);
   const [output, setOutput] = useState("");
@@ -86,6 +88,10 @@ export function WriterView({ inWord = false, onOpenAccount }: { inWord?: boolean
     try {
       const res = await writeText({ operation, text, instructions, lang: locale, signal: ctrl.signal });
       setOutput(res.text);
+      log({
+        kind: "writer", label: t(operationLabelKey(operation)) + (needsInput ? ` · ${t(scope === "selection" ? "common.selection" : "common.document")}` : ""),
+        input: isGenerate ? instructions.trim() : [instructions.trim(), text].filter(Boolean).join("\n\n"), output: res.text,
+      });
       setTruncated(res.truncated);
       setUsedScope(needsInput ? scope : null);
     } catch (err) {

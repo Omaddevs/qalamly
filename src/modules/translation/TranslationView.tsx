@@ -8,6 +8,7 @@ import { useBackend } from "../../hooks/useBackend";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
 import { useAuth } from "../../hooks/useAuth";
+import { historyApp, useActivityLog } from "../../services/history/useHistory";
 import { batchItems, translateTexts, TRANSLATE_CHARS } from "../../services/ai/textApi";
 import { insertBlocksAfterSelection, readSelectionText, replaceSelectionText, rewriteParagraphs } from "../../services/office/document";
 import { copyRich } from "../chat/clipboard";
@@ -38,6 +39,7 @@ export function TranslationView({ inWord = false, onOpenAccount }: { inWord?: bo
   const { t, locale } = useI18n();
   const { connected } = useBackend();
   const { user } = useAuth();
+  const log = useActivityLog(historyApp(inWord));
   const describe = useDescribeProblem();
   const [busy, setBusy] = useState(false);
   const [output, setOutput] = useState("");
@@ -101,7 +103,9 @@ export function TranslationView({ inWord = false, onOpenAccount }: { inWord?: bo
         const lines = text.replace(/\r\n?/g, "\n").split("\n");
         const out: string[] = [];
         for (const batch of batchItems(lines, (l) => l.length)) out.push(...(await call(batch)));
-        setOutput(out.join("\n"));
+        const result = out.join("\n");
+        setOutput(result);
+        log({ kind: "translate", label: `${name(source)} → ${name(target)}`, input: text, output: result });
       } else {
         setProgress({ done: 0, total: 1 });
         const changed = await rewriteParagraphs(
@@ -113,6 +117,7 @@ export function TranslationView({ inWord = false, onOpenAccount }: { inWord?: bo
           (done, total) => setProgress({ done, total }),
         );
         setDocDone(changed);
+        if (changed) log({ kind: "translate", label: `${name(source)} → ${name(target)} · ${t("hist.label.doc")}`, output: t("tr.docDone", { n: changed }), summary: true });
       }
     } catch (err) {
       if (!ctrl.signal.aborted) setProblem(describe(err));

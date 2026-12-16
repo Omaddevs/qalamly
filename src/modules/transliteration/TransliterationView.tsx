@@ -14,6 +14,7 @@ import {
 import { convert, detectScript, SCRIPTS, type Script } from "./alifbo";
 import { planReplacements, type FromScript } from "./plan";
 import { useAutoConvert } from "../../hooks/useAutoConvert";
+import { useActivityLog } from "../../services/history/useHistory";
 
 type Busy = null | "load" | "selection" | "document" | "insert";
 type Notice = { tone: "ok" | "info" | "error"; text: string };
@@ -69,6 +70,7 @@ async function copyText(text: string): Promise<boolean> {
 export function TransliterationView({ host }: { host: HostInfo | null }) {
   const { t } = useI18n();
   const inWord = !!host?.inOffice;
+  const log = useActivityLog(host?.app === "word" ? "word" : "web");
   const [busy, setBusy] = useState<Busy>(null);
   const [confirmDoc, setConfirmDoc] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -120,6 +122,11 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
     }
   };
   const planner = (pieces: readonly string[]) => planReplacements(pieces, from, to);
+  const direction = () => `${scriptName(from)} → ${scriptName(to)}`;
+  /** A change made in place goes into the history as a note of what was done. */
+  const logInPlace = (n: number | null, where: "common.selection" | "common.document") => {
+    if (n) log({ kind: "translit", label: `${direction()} · ${t(where)}`, output: t("tl.done", { n }), summary: true });
+  };
   const changedNotice = (n: number): Notice =>
     n > 0 ? { tone: "ok", text: t("tl.done", { n }) } : { tone: "info", text: t("tl.noneChanged") };
 
@@ -131,14 +138,20 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
   });
   const applySelection = () => run("selection", async () => {
     const n = await rewriteSelection(planner);
+    logInPlace(n, "common.selection");
     return n === null ? { tone: "info", text: t("tl.noSelection") } : changedNotice(n);
   });
   const applyDocument = () => {
     setConfirmDoc(false);
-    void run("document", async () => changedNotice(await rewriteDocument(planner, (done, total) => setProgress({ done, total }))));
+    void run("document", async () => {
+      const n = await rewriteDocument(planner, (done, total) => setProgress({ done, total }));
+      logInPlace(n, "common.document");
+      return changedNotice(n);
+    });
   };
   const insertResult = () => run("insert", async () => {
     await insertAfterSelection(output);
+    log({ kind: "translit", label: `${scriptName(effectiveFrom)} → ${scriptName(to)}`, input: text, output });
     return { tone: "ok", text: t("tl.inserted") };
   });
 

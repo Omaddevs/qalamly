@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
+import { useActivityLog } from "../../services/history/useHistory";
 import { AiProblem, useDescribeProblem, type Problem } from "../../components/AiProblem";
 import { MarkdownView } from "../chat/MarkdownView";
 import { askFormula } from "../../services/ai/formulaApi";
@@ -124,6 +125,7 @@ function AiFormula({ sel, onOpenAccount, onDone }: {
   const x = useXk();
   const { locale } = useI18n();
   const { user } = useAuth();
+  const log = useActivityLog("excel");
   const describe = useDescribeProblem();
   const [mode, setMode] = useState<"write" | "explain">("write");
   const [request, setRequest] = useState("");
@@ -164,6 +166,8 @@ function AiFormula({ sel, onOpenAccount, onDone }: {
         context: ctx?.text,
       });
       setAnswer({ ...out, sheet: target.sheet, cell: target.cell });
+      const asked = mode === "write" ? request.trim() : current?.formula ?? "";
+      log({ kind: "formula", label: `${target.sheet}!${target.cell}`, input: asked, output: out.formula || asked, note: out.explanation });
     } catch (err) {
       if (!ctrl.signal.aborted) setProblem(describe(err));
     } finally {

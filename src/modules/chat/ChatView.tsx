@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Body1, Button, makeStyles, mergeClasses, Tooltip } from "@fluentui/react-components";
-import { Check, CircleNotch, Copy, FilePlus, MagicWand, ShieldCheck, SignIn, Stop, TextAa, Trash, WarningCircle } from "@phosphor-icons/react";
+import { CaretRight, ChatCircleText, Check, CircleNotch, ClockCounterClockwise, Copy, FilePlus, MagicWand, NotePencil, ShieldCheck, SignIn, Stop, TextAa, WarningCircle } from "@phosphor-icons/react";
 import { useI18n } from "../../i18n";
 import { useBackend } from "../../hooks/useBackend";
 import { useAuth } from "../../hooks/useAuth";
@@ -20,6 +20,11 @@ import { AttachmentIcon, Composer } from "./Composer";
 import { AttachmentError, dataSize, MAX_ATTACHMENTS, MAX_DATA_CHARS, readAttachment, type Attachment } from "./attachments";
 import { EXCEL_SUGGESTIONS, SUGGESTIONS } from "./suggestions";
 import type { ChatContextMode, ChatMessage } from "./types";
+import {
+  currentChatId, getChat, keepLive, listChats, liveMessages, newHistoryId, saveChat, setCurrentChat, type ChatRecord,
+} from "../../services/history/store";
+import { historyApp, useHistoryList, useHistoryOwner } from "../../services/history/useHistory";
+import { relativeTime } from "../history/time";
 
 /** Matches the server's limits (backend/src/ai/routes.ts). */
 const MAX_TURNS = 20;
@@ -33,8 +38,15 @@ const useStyles = makeStyles({
   user: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: "#f4fcdb" },
   assistant: { alignSelf: "flex-start", maxWidth: "95%", backgroundColor: "#fff", border: "1px solid #e6e8ec" },
   bubbleActions: { display: "flex", alignItems: "center", gap: "2px", marginTop: "4px" },
-  clear: { alignSelf: "flex-end" },
 });
+
+/** Messages as they come back from the history: no half-written answer, and changes kept in a
+ *  document long ago are not offered for accepting or rejecting any more (it may be another document). */
+function restored(messages: readonly ChatMessage[], fromStore: boolean): ChatMessage[] {
+  return messages
+    .filter((m) => m.role === "user" || m.text.trim() || m.actions?.length || m.excelActions?.length)
+    .map((m) => (fromStore && m.review === "open" ? { ...m, review: undefined, reviewOnlyOurs: undefined } : m));
+}
 
 type Note = "copied" | "inserted" | "truncated";
 
@@ -96,7 +108,9 @@ function actionsNote(m: ChatMessage): string {
   return `\n\n(Proposed document actions: ${tools}; ${state}.)`;
 }
 
-export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { inWord?: boolean; inExcel?: boolean; onOpenAccount?: () => void }) {
+export function ChatView({ inWord = false, inExcel = false, onOpenAccount, onOpenHistory }: {
+  inWord?: boolean; inExcel?: boolean; onOpenAccount?: () => void; onOpenHistory?: () => void;
+}) {
   const s = useStyles();
   const { t, locale } = useI18n();
   const { connected } = useBackend();
@@ -104,7 +118,17 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const owner = useHistoryOwner();
+  const app = historyApp(inWord, inExcel);
+  // The conversation open for this account and app: still here after a visit to another section.
+  const [chatId, setChatId] = useState<string | null>(() => currentChatId(owner, app));
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const id = currentChatId(owner, app);
+    const kept = id ? liveMessages(id) : null;
+    return kept ? restored(kept, false) : [];
+  });
+  /** The messages as last loaded: unchanged, they are not saved again (which would move the chat up the list). */
+  const loadedRef = useRef<ChatMessage[] | null>(messages);
   const [input, setInput] = useState("");
   const [context, setContext] = useState<ChatContextMode>("selection");
   const [busy, setBusy] = useState(false);
@@ -114,6 +138,43 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
   const [notes, setNotes] = useState<Record<string, Note | undefined>>({});
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Open the account's current conversation (also after signing in), from this session or the history.
+  useEffect(() => {
+    const id = currentChatId(owner, app);
+    setChatId(id);
+    if (!id) {
+      loadedRef.current = [];
+      setMessages([]);
+      return;
+    }
+    const kept = liveMessages(id);
+    if (kept) {
+      const msgs = restored(kept, false);
+      loadedRef.current = msgs;
+      setMessages(msgs);
+      return;
+    }
+    let alive = true;
+    void getChat(id).then((rec) => {
+      if (!alive) return;
+      const msgs = rec && rec.owner === owner ? restored(rec.messages, true) : [];
+      if (!rec) setCurrentChat(owner, app, null);
+      loadedRef.current = msgs;
+      setMessages(msgs);
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [owner, app]);
+
+  // Keep the conversation: on screen for this session, and in the history once each answer is in.
+  useEffect(() => {
+    if (!chatId || !messages.length) return;
+    keepLive(chatId, messages);
+    if (busy || loadedRef.current === messages) return;
+    void saveChat({ id: chatId, owner, app, messages, fallbackTitle: t("hist.untitled") }).catch(() => undefined);
+  }, [messages, busy, chatId, owner, app, t]);
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [messages]);
@@ -168,6 +229,13 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
     const userMsg: ChatMessage = { id: newId(), role: "user", text, ...(attached.length ? { attachments: attached } : {}) };
     const reply: ChatMessage = { id: newId(), role: "assistant", text: "" };
     const history = [...messages, userMsg];
+    const id = chatId ?? newHistoryId("c");
+    if (!chatId) {
+      setChatId(id);
+      setCurrentChat(owner, app, id);
+    }
+    // The question is in the history straight away, even if the answer never comes.
+    void saveChat({ id, owner, app, messages: history, fallbackTitle: t("hist.untitled") }).catch(() => undefined);
     setMessages([...history, reply]);
     setInput("");
     setFiles([]);
@@ -219,9 +287,14 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
   };
 
   const stop = () => abortRef.current?.abort();
-  const clear = () => {
+  /** A new conversation; the one on screen stays in the history. */
+  const newChat = () => {
     stop();
+    setChatId(null);
+    setCurrentChat(owner, app, null);
+    loadedRef.current = [];
     setMessages([]);
+    setInput("");
     setFiles([]);
     setNotes({});
     setProblem(null);
@@ -315,9 +388,16 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
       <div className="qa-chat">
         <div className="qa-chat-body">
           <div className={s.messages} role="log" aria-live="polite">
-            <Button className={s.clear} size="small" appearance="subtle" icon={<Trash size={16} />} onClick={clear}>
-              {t("chat.clear")}
-            </Button>
+            <div className="chat-bar">
+              {onOpenHistory ? (
+                <Button size="small" appearance="subtle" icon={<ClockCounterClockwise size={16} />} onClick={onOpenHistory}>
+                  {t("hist.open")}
+                </Button>
+              ) : <span />}
+              <Button size="small" appearance="subtle" icon={<NotePencil size={16} />} onClick={newChat}>
+                {t("hist.newChat")}
+              </Button>
+            </div>
             {messages.map((m, i) => {
               const streaming = busy && m.role === "assistant" && i === messages.length - 1;
               return (
@@ -325,6 +405,11 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
                   {m.attachments?.length ? (
                     <ul className="chat-files">
                       {m.attachments.map((a, k) => <li key={k}><AttachmentIcon a={a} size={13} /><span title={a.name}>{a.name}</span></li>)}
+                    </ul>
+                  ) : null}
+                  {m.droppedFiles?.length ? (
+                    <ul className="chat-files dropped">
+                      {m.droppedFiles.map((name, k) => <li key={k} title={t("hist.fileDropped")}><span>{name}</span></li>)}
                     </ul>
                   ) : null}
                   {m.text || (m.role === "user" && m.attachments?.length) ? (m.role === "assistant" ? <MarkdownView text={m.text} /> : m.text ? <Body1 className="chat-user-text">{m.text}</Body1> : null) : (
@@ -397,10 +482,45 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount }: { i
           <li><MagicWand size={15} weight="duotone" />{t(inExcel ? "chat.x.trust" : "chat.trust.word")}</li>
           <li><TextAa size={15} weight="duotone" />{t("chat.trust.alphabet")}</li>
         </ul>
+        {user ? <RecentChats owner={owner} app={app} onOpen={(id) => {
+          setCurrentChat(owner, app, id);
+          setChatId(id);
+          void getChat(id).then((rec) => {
+            const msgs = rec ? restored(liveMessages(id) ?? rec.messages, !liveMessages(id)) : [];
+            loadedRef.current = msgs;
+            setMessages(msgs);
+          });
+        }} onOpenHistory={onOpenHistory} /> : null}
       </ChatHero>
       <div className="qa-chat-body">
         <ConnectionAlert />
       </div>
+    </div>
+  );
+}
+
+/** The last few conversations under the hero, to pick one up again. */
+function RecentChats({ owner, app, onOpen, onOpenHistory }: { owner: string; app: ChatRecord["app"]; onOpen: (id: string) => void; onOpenHistory?: () => void }) {
+  const { t, locale } = useI18n();
+  const { items } = useHistoryList(() => listChats(owner, app), [owner, app]);
+  if (!items.length) return null;
+  return (
+    <div className="hx-recent">
+      <div className="hx-recent-head">
+        <span>{t("hist.recent")}</span>
+        {onOpenHistory ? <button type="button" className="hx-recent-all" onClick={onOpenHistory}>{t("hist.all")}<CaretRight size={12} weight="bold" /></button> : null}
+      </div>
+      <ul>
+        {items.slice(0, 3).map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => onOpen(c.id)}>
+              <ChatCircleText size={15} weight="duotone" />
+              <span className="hx-recent-title">{c.title}</span>
+              <span className="hx-recent-time">{relativeTime(c.updatedAt, locale)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
