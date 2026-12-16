@@ -1544,6 +1544,8 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
 .chat-acts-apply { display: inline-flex; align-items: center; gap: 6px; }
 .chat-acts-foot { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
 .chat-acts-hint { font-weight: 400; color: var(--muted); }
+.chat-acts-review { display: flex; gap: 8px; margin-top: 8px; }
+.chat-acts-review .btn { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Kirill ↔ Lotin: Word actions */
 .tl-confirm {

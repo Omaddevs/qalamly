@@ -1,6 +1,6 @@
 // Word actions the chat can propose. Claude calls these tools; the server checks each call and
 // collects it, and the add-in runs the collected actions in the user's document (Office.js) once
-// the user confirms. Nothing here touches a document: the tools only describe changes.
+// the answer ends, as tracked changes. Nothing here touches a document: the tools only describe changes.
 //
 // Paragraph numbers refer to the outline the add-in sends as the document ("[12] H1: …").
 

@@ -46,7 +46,7 @@ export interface ChatInput {
 }
 
 export interface ChatText extends AiText {
-  /** Document actions to run in Word once the user confirms (only with `word`). */
+  /** Document actions the add-in makes in Word, as tracked changes, once the answer ends (only with `word`). */
   actions: WordAction[];
 }
 
@@ -210,7 +210,7 @@ export class ClaudeAi implements Ai {
     }
 
     // In Word Claude may call the document tools. Each call is checked and queued, Claude is told
-    // so, and it goes on until it answers in text. The add-in runs the queue when the user confirms.
+    // so, and it goes on until it answers in text. The add-in runs the queue as tracked changes after the answer.
     const actions: WordAction[] = [];
     const usage: Usage = { input: 0, output: 0 };
     /** Pictures insert_image may name: the ones attached in the conversation. */
@@ -261,7 +261,7 @@ export class ClaudeAi implements Ai {
           actions.push(res.action);
           return {
             type: "tool_result", tool_use_id: c.id,
-            content: `Queued as action ${actions.length}. It runs in the user's document when they press Apply.`,
+            content: `Queued as action ${actions.length}. It runs in the user's document as a tracked change when your answer ends.`,
           };
         }),
       });

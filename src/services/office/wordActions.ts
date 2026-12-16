@@ -116,6 +116,16 @@ export interface ApplyOptions {
   images?: Readonly<Record<string, string>>;
   /** Placeholder text of a new table of contents, shown until Word updates it. */
   tocPlaceholder: string;
+  /** Make the changes as tracked changes (Word shows them marked, to accept or reject), where Word allows it. */
+  track?: boolean;
+}
+
+export interface ApplyOutcome {
+  results: ActionResult[];
+  /** The changes were tracked. */
+  tracked: boolean;
+  /** They are the document's only tracked changes, so accepting or rejecting all of them touches nothing else. */
+  onlyOurs: boolean;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -366,10 +376,25 @@ async function makeList(context: Word.RequestContext, paragraphs: Word.Paragraph
 
 // ── Running the actions ───────────────────────────────────────────────────────
 
-export async function applyWordActions(actions: readonly WordAction[], opts: ApplyOptions): Promise<ActionResult[]> {
+export async function applyWordActions(actions: readonly WordAction[], opts: ApplyOptions): Promise<ApplyOutcome> {
   return guardWrite(() => Word.run(async (context) => {
     const doc = context.document;
     const body = doc.body;
+
+    // Tracked: switch Word's change tracking on for these changes and back to what it was after.
+    const tracked = !!opts.track && supports("WordApi", "1.4");
+    let modeBefore: Word.ChangeTrackingMode | `${Word.ChangeTrackingMode}` = "Off";
+    let changesBefore = -1;
+    if (tracked) {
+      doc.load("changeTrackingMode");
+      const before = supports("WordApi", "1.6") ? body.getTrackedChanges() : null;
+      before?.load("items");
+      await context.sync();
+      modeBefore = doc.changeTrackingMode;
+      changesBefore = before ? before.items.length : -1;
+      doc.changeTrackingMode = "TrackAll";
+      await context.sync();
+    }
     const outline = body.paragraphs;
     outline.load("items/text,items/tableNestingLevel");
     const allTables = body.tables;
@@ -912,14 +937,36 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     };
 
     const results: ActionResult[] = [];
-    for (const a of actions) {
-      try {
-        const count = await run(a);
-        results.push(count === undefined ? { ok: true } : { ok: true, count });
-      } catch (err) {
-        results.push({ ok: false, error: err instanceof ActionFailure ? err.code : "failed" });
+    try {
+      for (const a of actions) {
+        try {
+          const count = await run(a);
+          results.push(count === undefined ? { ok: true } : { ok: true, count });
+        } catch (err) {
+          results.push({ ok: false, error: err instanceof ActionFailure ? err.code : "failed" });
+        }
+      }
+    } finally {
+      // A track_changes action decides the mode itself.
+      if (tracked && !actions.some((a) => a.tool === "track_changes")) {
+        doc.changeTrackingMode = modeBefore as Word.ChangeTrackingMode;
+        await context.sync().catch(() => undefined);
       }
     }
-    return results;
+    return { results, tracked, onlyOurs: tracked && changesBefore === 0 };
   }));
 }
+
+/** Accept or reject every tracked change in the document (WordApi 1.6). */
+export async function reviewAllChanges(accept: boolean): Promise<void> {
+  if (!supports("WordApi", "1.6")) throw new ActionFailure("unsupported");
+  await guardWrite(() => Word.run(async (context) => {
+    const changes = context.document.body.getTrackedChanges();
+    if (accept) changes.acceptAll();
+    else changes.rejectAll();
+    await context.sync();
+  }));
+}
+
+/** Whether Word can accept or reject tracked changes from the add-in. */
+export const canReviewChanges = () => supports("WordApi", "1.6");

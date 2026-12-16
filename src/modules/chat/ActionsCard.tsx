@@ -1,11 +1,11 @@
 import { useState } from "react";
 import {
-  ArrowsClockwise, ArrowsOut, BoundingBox, Checks, ImageSquare, LinkSimple, ListNumbers, Note, TextT, ChatCircleText, CheckCircle, CircleNotch, Eraser, FileText, Layout, ListBullets, MagicWand,
+  ArrowsClockwise, ArrowsOut, Check, X, BoundingBox, Checks, ImageSquare, LinkSimple, ListNumbers, Note, TextT, ChatCircleText, CheckCircle, CircleNotch, Eraser, FileText, Layout, ListBullets, MagicWand,
   Columns, PencilSimpleLine, Rows, Scissors, SquaresFour, Table, TextAa, TextHOne, Trash, WarningCircle,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
-import type { ActionResult, Target, WordAction } from "../../services/office/wordActions";
+import { canReviewChanges, type ActionResult, type Target, type WordAction } from "../../services/office/wordActions";
 
 type T = ReturnType<typeof useI18n>["t"];
 
@@ -75,24 +75,35 @@ function resultText(t: T, r: ActionResult): string {
   return t(`chat.act.err.${r.error ?? "failed"}` as MessageKey);
 }
 
-/** The document changes an answer proposes, with the Apply button and, after it, the result of each one. */
-export function ActionsCard({ actions, results, inWord, onApply }: {
+/**
+ * The document changes of an answer. They are made as soon as the answer ends, as tracked changes:
+ * the card shows the result of each one and lets the user accept or reject them. The Apply button
+ * is only there when they were not made (outside Word, or the answer was stopped).
+ */
+export function ActionsCard({ actions, results, inWord, applying, review, reviewOnlyOurs, onApply, onReview }: {
   actions: readonly WordAction[];
   results?: readonly ActionResult[];
   inWord: boolean;
+  /** The answer is still being written or its changes are being made. */
+  applying?: boolean;
+  review?: "open" | "accepted" | "rejected";
+  reviewOnlyOurs?: boolean;
   onApply: () => Promise<void>;
+  onReview: (accept: boolean) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const ok = results?.filter((r) => r.ok).length ?? 0;
-  const apply = async () => {
+  const run = async (job: () => Promise<void>) => {
     setBusy(true);
     try {
-      await onApply();
+      await job();
     } finally {
       setBusy(false);
     }
   };
+  const apply = () => run(onApply);
+  const working = busy || !!applying;
   return (
     <div className="chat-acts">
       <div className="chat-acts-head"><MagicWand size={14} weight="fill" />{t("chat.act.title", { count: actions.length })}</div>
@@ -114,13 +125,31 @@ export function ActionsCard({ actions, results, inWord, onApply }: {
       {results ? (
         <div className="chat-acts-foot">
           <span>{t("chat.act.applied", { ok, total: actions.length })}</span>
-          <span className="chat-acts-hint">{t("chat.act.undo")}</span>
+          {review === "accepted" ? <span className="chat-acts-hint">{t("chat.act.accepted")}</span>
+            : review === "rejected" ? <span className="chat-acts-hint">{t("chat.act.rejected")}</span>
+            : review === "open" && reviewOnlyOurs && canReviewChanges() ? (
+              <>
+                <span className="chat-acts-hint">{t("chat.act.tracked")}</span>
+                <div className="chat-acts-review">
+                  <button type="button" className="btn primary sm" disabled={busy} onClick={() => void run(() => onReview(true))}>
+                    <Check size={14} weight="bold" />{t("chat.act.accept")}
+                  </button>
+                  <button type="button" className="btn sm" disabled={busy} onClick={() => void run(() => onReview(false))}>
+                    <X size={14} weight="bold" />{t("chat.act.reject")}
+                  </button>
+                </div>
+              </>
+            )
+            : review === "open" ? <span className="chat-acts-hint">{t("chat.act.trackedInWord")}</span>
+            : <span className="chat-acts-hint">{t("chat.act.undo")}</span>}
         </div>
+      ) : applying ? (
+        <div className="chat-acts-foot"><span className="chat-acts-hint"><CircleNotch size={12} weight="bold" className="au-spin" /> {t("chat.act.applying")}</span></div>
       ) : (
-        <button type="button" className="btn primary sm chat-acts-apply" disabled={!inWord || busy} onClick={() => void apply()}
+        <button type="button" className="btn primary sm chat-acts-apply" disabled={!inWord || working} onClick={() => void apply()}
           title={inWord ? undefined : t("tl.notInWord")}>
-          {busy ? <CircleNotch size={14} weight="bold" className="au-spin" /> : <CheckCircle size={14} weight="fill" />}
-          {busy ? t("chat.act.applying") : t("chat.act.apply")}
+          {working ? <CircleNotch size={14} weight="bold" className="au-spin" /> : <CheckCircle size={14} weight="fill" />}
+          {working ? t("chat.act.applying") : t("chat.act.apply")}
         </button>
       )}
     </div>

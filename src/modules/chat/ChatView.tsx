@@ -7,7 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { ConnectionAlert } from "../../components/ConnectionAlert";
 import { AiRequestError, streamChat } from "../../services/ai/chatApi";
 import { readDocumentOutline, readSelectionText } from "../../services/office/document";
-import { applyWordActions, insertMarkdown } from "../../services/office/wordActions";
+import { applyWordActions, insertMarkdown, reviewAllChanges } from "../../services/office/wordActions";
 import { copyRich } from "./clipboard";
 import { ActionsCard } from "./ActionsCard";
 import { MarkdownView } from "./MarkdownView";
@@ -78,7 +78,9 @@ function conversationImages(messages: readonly ChatMessage[]): Record<string, st
 function actionsNote(m: ChatMessage): string {
   if (!m.actions?.length) return "";
   const tools = m.actions.map((a) => a.tool).join(", ");
-  const state = m.results ? `applied by the user (${m.results.filter((r) => r.ok).length} of ${m.results.length} succeeded)` : "not applied";
+  const done = m.results ? `applied (${m.results.filter((r) => r.ok).length} of ${m.results.length} succeeded)` : "not applied";
+  const state = m.review === "accepted" ? `${done}, accepted by the user`
+    : m.review === "rejected" ? `${done}, then rejected by the user (the document is back as it was)` : done;
   return `\n\n(Proposed document actions: ${tools}; ${state}.)`;
 }
 
@@ -179,10 +181,13 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
         messages: turns, document: ctx.document, selection: ctx.selection, word: inWord,
         lang: locale, signal: ctrl.signal, onDelta: setReply,
       });
-      setMessages((all) => all.map((m) => (m.id === reply.id ? {
-        ...m, text: out.text,
+      const answer: ChatMessage = {
+        ...reply, text: out.text,
         ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTexts: ctx.paragraphTexts, outlineTables: ctx.tables, outlineComments: ctx.comments } : {}),
-      } : m)));
+      };
+      setMessages((all) => all.map((m) => (m.id === reply.id ? answer : m)));
+      // The changes go straight into the document, marked as tracked changes to accept or reject.
+      if (answer.actions?.length && inWord && !ctrl.signal.aborted) await apply(answer, history);
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
       if (ctrl.signal.aborted) return;
@@ -220,15 +225,26 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       setProblem({ kind: "error", text: t("chat.err.insert") });
     }
   };
-  const apply = async (m: ChatMessage) => {
+  const apply = async (m: ChatMessage, conversation: readonly ChatMessage[] = messages) => {
     if (!m.actions?.length) return;
-    setProblem(null);
     try {
-      const results = await applyWordActions(m.actions, {
+      const out = await applyWordActions(m.actions, {
         outlineParagraphs: m.outlineParagraphs, outlineTexts: m.outlineTexts, outlineTables: m.outlineTables, outlineComments: m.outlineComments,
-        images: conversationImages(messages), tocPlaceholder: t("chat.act.tocPlaceholder"),
+        images: conversationImages(conversation), tocPlaceholder: t("chat.act.tocPlaceholder"), track: true,
       });
-      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, results } : x)));
+      const changed = out.results.some((r) => r.ok);
+      setMessages((all) => all.map((x) => (x.id === m.id ? {
+        ...x, results: out.results,
+        ...(out.tracked && changed ? { review: "open" as const, reviewOnlyOurs: out.onlyOurs } : {}),
+      } : x)));
+    } catch {
+      setProblem({ kind: "error", text: t("chat.act.err.failed") });
+    }
+  };
+  const review = async (m: ChatMessage, accept: boolean) => {
+    try {
+      await reviewAllChanges(accept);
+      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, review: accept ? "accepted" : "rejected" } : x)));
     } catch {
       setProblem({ kind: "error", text: t("chat.act.err.failed") });
     }
@@ -279,7 +295,9 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
                     m.actions?.length ? null : <span className="chat-thinking"><CircleNotch size={14} className="au-spin" />{t("chat.thinking")}</span>
                   )}
                   {m.actions?.length ? (
-                    <ActionsCard actions={m.actions} results={m.results} inWord={inWord} onApply={() => apply(m)} />
+                    <ActionsCard actions={m.actions} results={m.results} inWord={inWord} applying={streaming}
+                      review={m.review} reviewOnlyOurs={m.reviewOnlyOurs}
+                      onApply={() => apply(m)} onReview={(accept) => review(m, accept)} />
                   ) : null}
                   {m.role === "assistant" && streaming ? (
                     <div className={s.bubbleActions}>
@@ -292,11 +310,13 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
                           {notes[m.id] === "copied" ? <Check size={17} /> : <Copy size={17} />}
                         </button>
                       </Tooltip>
-                      <Tooltip content={inWord ? t("common.insert") : t("tl.notInWord")} relationship="label">
-                        <button type="button" className="icon-btn" disabled={!inWord} onClick={() => void insert(m)}>
-                          {notes[m.id] === "inserted" ? <Check size={17} /> : <FilePlus size={17} />}
-                        </button>
-                      </Tooltip>
+                      {m.actions?.length ? null : (
+                        <Tooltip content={inWord ? t("common.insert") : t("tl.notInWord")} relationship="label">
+                          <button type="button" className="icon-btn" disabled={!inWord} onClick={() => void insert(m)}>
+                            {notes[m.id] === "inserted" ? <Check size={17} /> : <FilePlus size={17} />}
+                          </button>
+                        </Tooltip>
+                      )}
                       {notes[m.id] === "truncated" ? <span className="chat-note">{t("chat.truncated")}</span> : null}
                     </div>
                   ) : null}

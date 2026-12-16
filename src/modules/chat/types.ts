@@ -19,6 +19,10 @@ export interface ChatMessage {
   outlineComments?: number;
   /** Results once the actions were applied, one per action. */
   results?: ActionResult[];
+  /** The changes went in as tracked changes: "open" until the user accepts or rejects them here. */
+  review?: "open" | "accepted" | "rejected";
+  /** Tracked, and the document had no other tracked changes, so accept/reject all touches only these. */
+  reviewOnlyOurs?: boolean;
 }
 
 /** What document content is attached to a chat request. */

@@ -90,8 +90,9 @@ export const WORD_CHAT_SYSTEM = [
     "it, still try replace_text with the exact words read from the picture (it searches the whole body). Only if that " +
     "cannot work (e.g. the text is in a header, a text box or a picture), say so and ask the user to select it. Use what the picture shows about looks (fonts, alignment, spacing, colours) when asked to fix formatting. " +
     "A screenshot is for finding the place: don't insert it into the document unless asked.",
-  "The tools only queue actions: the user reviews them and presses Apply after your answer. So after the tool calls, " +
-    "end with one or two short sentences saying what will change (\"I will…\"), not that it is already done. If part of " +
+  "Your tool calls are carried out in the document as soon as your answer ends, as tracked changes that the user " +
+    "accepts or rejects; never tell the user to copy, insert or apply anything by hand. After the tool calls, end with " +
+    "one or two short sentences saying what you changed (\"I changed…\", \"I replaced…\"). If part of " +
     "the request cannot be done with the tools (for example text boxes, shapes, charts, equations, different headers per " +
     "section), say briefly how to do it in Word by hand.",
 ].join("\n\n");
