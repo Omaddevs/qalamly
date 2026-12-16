@@ -130,7 +130,26 @@ export type UndoStep =
   | { kind: "cells"; sheet: string; address: string; formulas: unknown[][]; numberFormat: unknown[][]; props?: Excel.SettableCellProperties[][] }
   | { kind: "deleteSheet"; name: string }
   | { kind: "renameSheet"; from: string; to: string }
-  | { kind: "sheetState"; name: string; visibility?: Excel.SheetVisibility | string; tabColor?: string; position?: number }
+  | {
+    kind: "sheetState"; name: string; visibility?: Excel.SheetVisibility | string; tabColor?: string; position?: number;
+    gridlines?: boolean; headings?: boolean;
+  }
+  /** Frozen panes as they were: the frozen top-left range, or null when nothing was frozen. */
+  | { kind: "freeze"; sheet: string; address: string | null }
+  /** Unmerge the range, then merge again the areas that were merged before. */
+  | { kind: "merge"; sheet: string; address: string; areas: string[] }
+  /** Column widths and hidden state, row heights and hidden state, as they were. */
+  | { kind: "rowsCols"; sheet: string; address: string; columns?: Excel.SettableColumnProperties[]; rows?: Excel.SettableRowProperties[] }
+  | { kind: "deleteCf"; sheet: string; address: string; id: string }
+  | {
+    kind: "validation"; sheet: string; address: string; rule: Excel.DataValidationRule | null; ignoreBlanks?: boolean;
+    prompt?: Excel.DataValidationPrompt; errorAlert?: Excel.DataValidationErrorAlert;
+  }
+  | { kind: "hyperlink"; sheet: string; address: string; link: Excel.RangeHyperlink | null }
+  /** Take inserted cells out again. */
+  | { kind: "deleteCells"; sheet: string; address: string; shift: "up" | "left" }
+  /** Move cells back where they came from (full addresses, with the sheet). */
+  | { kind: "moveBack"; from: string; to: string }
   | { kind: "deleteChart"; sheet: string; name: string }
   | { kind: "deletePivot"; name: string }
   | { kind: "unTable"; name: string }
@@ -349,6 +368,53 @@ export async function undoExcelActions(steps: readonly UndoStep[]): Promise<void
           if (s.visibility !== undefined) ws.visibility = s.visibility as Excel.SheetVisibility;
           if (s.tabColor !== undefined) ws.tabColor = s.tabColor;
           if (s.position !== undefined) ws.position = s.position;
+          if (s.gridlines !== undefined) ws.showGridlines = s.gridlines;
+          if (s.headings !== undefined) ws.showHeadings = s.headings;
+          break;
+        }
+        case "freeze": {
+          const ws = wb.worksheets.getItem(s.sheet);
+          ws.freezePanes.unfreeze();
+          if (s.address) ws.freezePanes.freezeAt(ws.getRange(s.address));
+          break;
+        }
+        case "merge": {
+          const ws = wb.worksheets.getItem(s.sheet);
+          ws.getRange(s.address).unmerge();
+          for (const area of s.areas) ws.getRange(area).merge(false);
+          break;
+        }
+        case "rowsCols": {
+          const range = wb.worksheets.getItem(s.sheet).getRange(s.address);
+          if (s.columns) range.setColumnProperties(s.columns);
+          if (s.rows) range.setRowProperties(s.rows);
+          break;
+        }
+        case "deleteCf": wb.worksheets.getItem(s.sheet).getRange(s.address).conditionalFormats.getItem(s.id).delete(); break;
+        case "validation": {
+          const dv = wb.worksheets.getItem(s.sheet).getRange(s.address).dataValidation;
+          dv.clear();
+          if (s.rule) {
+            dv.rule = s.rule;
+            if (s.ignoreBlanks !== undefined) dv.ignoreBlanks = s.ignoreBlanks;
+            if (s.prompt) dv.prompt = s.prompt;
+            if (s.errorAlert) dv.errorAlert = s.errorAlert;
+          }
+          break;
+        }
+        case "hyperlink": {
+          const cell = wb.worksheets.getItem(s.sheet).getRange(s.address);
+          if (s.link) cell.hyperlink = s.link;
+          else cell.clear("Hyperlinks");
+          break;
+        }
+        case "deleteCells":
+          wb.worksheets.getItem(s.sheet).getRange(s.address).delete(s.shift === "up" ? "Up" : "Left");
+          break;
+        case "moveBack": {
+          const [fs, fa] = splitRef(s.from);
+          const [ts, ta] = splitRef(s.to);
+          wb.worksheets.getItem(fs ?? "").getRange(fa).moveTo(wb.worksheets.getItem(ts ?? "").getRange(ta));
           break;
         }
         case "deleteChart": wb.worksheets.getItem(s.sheet).charts.getItem(s.name).delete(); break;
@@ -428,6 +494,29 @@ function setCfStyle(format: Excel.ConditionalRangeFormat, style: CfStyle | undef
   if (style.bold !== undefined) format.font.bold = style.bold;
 }
 
+/** Rows or columns whose size and hidden state are saved for undo, at most, in one action. */
+const UNDO_LINES = 20_000;
+
+/** Save column widths / hidden columns and row heights / hidden rows of a range before they change. */
+async function saveRowsCols(context: Excel.RequestContext, undo: UndoLog, range: Excel.Range, cols: boolean, rows: boolean) {
+  if (undo.broken || (!cols && !rows)) return;
+  range.load("address,rowCount,columnCount");
+  await context.sync();
+  if (!excelSupports("1.9") || (cols ? range.columnCount : 0) + (rows ? range.rowCount : 0) > UNDO_LINES) {
+    undo.broken = true;
+    return;
+  }
+  const c = cols ? range.getColumnProperties({ columnHidden: true, format: { columnWidth: true } }) : null;
+  const r = rows ? range.getRowProperties({ rowHidden: true, format: { rowHeight: true } }) : null;
+  await context.sync();
+  const [sheet, address] = splitRef(range.address);
+  undo.add({
+    kind: "rowsCols", sheet: sheet ?? "", address,
+    ...(c ? { columns: c.value.map((p) => ({ columnHidden: p.columnHidden, format: { columnWidth: p.format?.columnWidth } })) } : {}),
+    ...(r ? { rows: r.value.map((p) => ({ rowHidden: p.rowHidden, format: { rowHeight: p.format?.rowHeight } })) } : {}),
+  });
+}
+
 /** A structured-reference column name, with [ ] # ' escaped by an apostrophe. */
 const structured = (name: string) => name.replace(/([[\]#'])/g, "'$1");
 
@@ -440,6 +529,9 @@ const UNDOABLE = new Set<ExcelTool>([
   "write_cells", "fill_formula", "clear_range", "copy_range", "autofill", "sort_range", "remove_duplicates", "find_replace",
   "transliterate", "format_cells", "set_borders", "create_table", "create_chart", "create_pivot", "define_name",
   "add_comment", "insert_image", "select_range",
+  // These save what they need themselves and break undo in the cases they can't restore.
+  "insert_cells", "move_range", "merge_cells", "rows_columns", "conditional_format", "data_validation", "freeze_panes",
+  "set_hyperlink", "sheet_view",
 ]);
 const UNDOABLE_SHEET = new Set(["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"]);
 
@@ -476,10 +568,12 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "insert_cells": return async (context, _undo, opts) => {
+    case "insert_cells": return async (context, undo, opts) => {
       const { range } = await resolve(context, a.range, opts);
+      const [sheet, address] = splitRef(range.address);
       range.insert(a.shift === "down" ? "Down" : "Right");
       await context.sync();
+      undo.add({ kind: "deleteCells", sheet: sheet ?? "", address, shift: a.shift === "down" ? "up" : "left" });
     };
 
     case "delete_cells": return async (context, _undo, opts) => {
@@ -501,12 +595,28 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "move_range": return async (context, _undo, opts) => {
+    case "move_range": return async (context, undo, opts) => {
       need("1.11");
       const src = await resolve(context, a.source, opts);
       const dst = (await resolve(context, a.destination, opts)).range.getCell(0, 0);
+      src.range.load("address,rowCount,columnCount");
+      await context.sync();
+      // Where the cells land: the destination's old contents are saved, and the move goes back on undo.
+      // When source and destination overlap, moving back can't restore both, so undo is given up.
+      const target = dst.getResizedRange(src.range.rowCount - 1, src.range.columnCount - 1);
+      target.load("address");
+      await context.sync();
+      let apart = splitRef(target.address)[0] !== splitRef(src.range.address)[0];
+      if (!apart) {
+        const overlap = target.getIntersectionOrNullObject(src.range);
+        await context.sync();
+        apart = overlap.isNullObject;
+      }
+      if (apart) await undo.saveCells(context, target);
+      else undo.broken = true;
       src.range.moveTo(dst);
       await context.sync();
+      if (apart) undo.add({ kind: "moveBack", from: target.address, to: src.range.address });
     };
 
     case "autofill": return async (context, undo, opts) => {
@@ -682,8 +792,18 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "merge_cells": return async (context, _undo, opts) => {
+    case "merge_cells": return async (context, undo, opts) => {
       const { range } = await resolve(context, a.range, opts);
+      if (excelSupports("1.13")) {
+        // Merging keeps only the top-left value, so the cells are saved too.
+        await undo.saveCells(context, range);
+        const merged = range.getMergedAreasOrNullObject();
+        merged.load("areas/items/address");
+        await context.sync();
+        const [sheet, address] = splitRef(range.address);
+        const areas = merged.isNullObject ? [] : merged.areas.items.map((r) => splitRef(r.address)[1]);
+        undo.add({ kind: "merge", sheet: sheet ?? "", address, areas });
+      } else undo.broken = true;
       if (a.action === "unmerge") range.unmerge();
       else range.merge(a.action === "merge_across");
       if (a.center && a.action !== "unmerge") {
@@ -693,10 +813,14 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "rows_columns": return async (context, _undo, opts) => {
-      const { range } = await resolve(context, a.range, opts);
+    case "rows_columns": return async (context, undo, opts) => {
+      const r = await resolve(context, a.range, opts);
+      const { range } = r;
       range.load("isEntireRow,isEntireColumn");
       await context.sync();
+      const cols = a.column_width !== undefined || a.autofit === "columns" || a.autofit === "both" || (a.hidden !== undefined && range.isEntireColumn);
+      const rows = a.row_height !== undefined || a.autofit === "rows" || a.autofit === "both" || (a.hidden !== undefined && !range.isEntireColumn);
+      await saveRowsCols(context, undo, await clip(context, r), cols, rows);
       // Excel's column width unit is a character of the default font: about 5.25 pt each plus 3.75 pt padding.
       if (a.column_width !== undefined) range.format.columnWidth = a.column_width === 0 ? 0 : a.column_width * 5.25 + 3.75;
       if (a.row_height !== undefined) range.format.rowHeight = a.row_height;
@@ -710,15 +834,18 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "conditional_format": return async (context, _undo, opts) => {
+    case "conditional_format": return async (context, undo, opts) => {
       need("1.6");
       const range = await clip(context, await resolve(context, a.range, opts));
       const cfs = range.conditionalFormats;
+      // A new rule is undone by deleting it; clearing rules can't be undone.
+      let added: Excel.ConditionalFormat | null = null;
+      const add = (type: Excel.ConditionalFormatType) => (added = cfs.add(type));
       switch (a.type) {
-        case "clear": cfs.clearAll(); break;
+        case "clear": cfs.clearAll(); undo.broken = true; break;
         case "color_scale": {
           const c = a.colors ?? ["#F8696B", "#FFEB84", "#63BE7B"];
-          const cf = cfs.add(Excel.ConditionalFormatType.colorScale);
+          const cf = add(Excel.ConditionalFormatType.colorScale);
           const ends: Excel.ConditionalColorScaleCriteria = {
             minimum: { type: "LowestValue", color: c[0] }, maximum: { type: "HighestValue", color: c[c.length - 1] },
           };
@@ -726,17 +853,17 @@ function run(a: ExcelAction): Run {
           break;
         }
         case "data_bar": {
-          const cf = cfs.add(Excel.ConditionalFormatType.dataBar);
+          const cf = add(Excel.ConditionalFormatType.dataBar);
           cf.dataBar.positiveFormat.fillColor = a.color ?? "#638EC6";
           break;
         }
         case "icon_set": {
-          const cf = cfs.add(Excel.ConditionalFormatType.iconSet);
+          const cf = add(Excel.ConditionalFormatType.iconSet);
           cf.iconSet.style = (ICONS[a.icons ?? "three_traffic_lights"] ?? "ThreeTrafficLights1") as Excel.IconSet;
           break;
         }
         case "cell_value": {
-          const cf = cfs.add(Excel.ConditionalFormatType.cellValue);
+          const cf = add(Excel.ConditionalFormatType.cellValue);
           setCfStyle(cf.cellValue.format, a.style);
           cf.cellValue.rule = {
             formula1: ruleFormula(a.value) as string, ...(a.value2 !== undefined ? { formula2: ruleFormula(a.value2) } : {}),
@@ -745,37 +872,59 @@ function run(a: ExcelAction): Run {
           break;
         }
         case "text_contains": {
-          const cf = cfs.add(Excel.ConditionalFormatType.containsText);
+          const cf = add(Excel.ConditionalFormatType.containsText);
           setCfStyle(cf.textComparison.format, a.style);
           cf.textComparison.rule = { operator: "Contains", text: a.text as string };
           break;
         }
         case "top_bottom": {
-          const cf = cfs.add(Excel.ConditionalFormatType.topBottom);
+          const cf = add(Excel.ConditionalFormatType.topBottom);
           setCfStyle(cf.topBottom.format, a.style);
           cf.topBottom.rule = { rank: a.rank as number, type: a.bottom ? (a.percent ? "BottomPercent" : "BottomItems") : (a.percent ? "TopPercent" : "TopItems") };
           break;
         }
         case "formula": {
-          const cf = cfs.add(Excel.ConditionalFormatType.custom);
+          const cf = add(Excel.ConditionalFormatType.custom);
           setCfStyle(cf.custom.format, a.style);
           cf.custom.rule.formula = a.formula as string;
           break;
         }
         default: {
-          const cf = cfs.add(Excel.ConditionalFormatType.presetCriteria);
+          const cf = add(Excel.ConditionalFormatType.presetCriteria);
           setCfStyle(cf.preset.format, a.style);
           const criterion = ({ above_average: "AboveAverage", below_average: "BelowAverage", duplicates: "DuplicateValues", unique: "UniqueValues", blanks: "Blanks" } as const)[a.type];
           cf.preset.rule = { criterion };
         }
       }
+      const rule = added as Excel.ConditionalFormat | null;
+      if (rule) rule.load("id");
+      range.load("address");
       await context.sync();
+      if (rule) {
+        const [sheet, address] = splitRef(range.address);
+        undo.add({ kind: "deleteCf", sheet: sheet ?? "", address, id: rule.id });
+      }
     };
 
-    case "data_validation": return async (context, _undo, opts) => {
+    case "data_validation": return async (context, undo, opts) => {
       need("1.8");
       const range = await clip(context, await resolve(context, a.range, opts));
       const dv = range.dataValidation;
+      // The rule the range had is saved, when the whole range had one rule (or none).
+      dv.load("type,rule,ignoreBlanks,prompt,errorAlert");
+      range.load("address");
+      await context.sync();
+      if (dv.type === "Inconsistent" || dv.type === "MixedCriteria") undo.broken = true;
+      else {
+        const [sheet, address] = splitRef(range.address);
+        const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+        undo.add(dv.type === "None"
+          ? { kind: "validation", sheet: sheet ?? "", address, rule: null }
+          : {
+            kind: "validation", sheet: sheet ?? "", address, rule: plain(dv.rule), ignoreBlanks: dv.ignoreBlanks,
+            prompt: plain(dv.prompt), errorAlert: plain(dv.errorAlert),
+          });
+      }
       dv.clear();
       if (a.type !== "clear") {
         const basic = () => ({
@@ -803,9 +952,16 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "freeze_panes": return async (context, _undo, opts) => {
+    case "freeze_panes": return async (context, undo, opts) => {
       const ws = sheetOf(context, a.sheet, opts);
       const fp = ws.freezePanes;
+      if (excelSupports("1.7")) {
+        const was = fp.getLocationOrNullObject();
+        was.load("address");
+        ws.load("name");
+        await context.sync();
+        undo.add({ kind: "freeze", sheet: ws.name, address: was.isNullObject ? null : splitRef(was.address)[1] });
+      } else undo.broken = true;
       fp.unfreeze();
       if (a.rows && a.columns) fp.freezeAt(ws.getRangeByIndexes(0, 0, a.rows, a.columns));
       else if (a.rows) fp.freezeRows(a.rows);
@@ -1052,9 +1208,16 @@ function run(a: ExcelAction): Run {
       undo.add({ kind: "deleteComment", address: cell.address });
     };
 
-    case "set_hyperlink": return async (context, _undo, opts) => {
+    case "set_hyperlink": return async (context, undo, opts) => {
       need("1.7");
       const cell = (await resolve(context, a.cell, opts)).range.getCell(0, 0);
+      // The shown text may change too, so the cell is saved as well as its old link.
+      await undo.saveCells(context, cell);
+      cell.load("address,hyperlink");
+      await context.sync();
+      const [sheet, address] = splitRef(cell.address);
+      const old = cell.hyperlink;
+      undo.add({ kind: "hyperlink", sheet: sheet ?? "", address, link: old && (old.address || old.documentReference) ? JSON.parse(JSON.stringify(old)) : null });
       cell.hyperlink = {
         ...(a.url ? { address: a.url } : { documentReference: a.place }),
         ...(a.text ? { textToDisplay: a.text } : {}), ...(a.tooltip ? { screenTip: a.tooltip } : {}),
@@ -1111,9 +1274,12 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "sheet_view": return async (context, _undo, opts) => {
+    case "sheet_view": return async (context, undo, opts) => {
       need("1.8");
       const ws = sheetOf(context, a.sheet, opts);
+      ws.load("name,showGridlines,showHeadings");
+      await context.sync();
+      undo.add({ kind: "sheetState", name: ws.name, gridlines: ws.showGridlines, headings: ws.showHeadings });
       if (a.gridlines !== undefined) ws.showGridlines = a.gridlines;
       if (a.headings !== undefined) ws.showHeadings = a.headings;
       await context.sync();
