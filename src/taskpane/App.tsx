@@ -8,7 +8,7 @@ import { TranslationView } from "../modules/translation/TranslationView";
 import { TransliterationView } from "../modules/transliteration/TransliterationView";
 import { TemplatesView } from "../modules/templates/TemplatesView";
 import { WriterView } from "../modules/writer/WriterView";
-import { SpellView } from "../modules/spelling/SpellView";
+import { ReviewView } from "../modules/compare/ReviewView";
 import { FormattingView } from "../modules/formatting/FormattingView";
 import { SettingsView } from "../modules/settings/SettingsView";
 import { AccountView } from "../modules/account/AccountView";
@@ -21,7 +21,7 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
     case "translate": return <TranslationView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
     case "translit": return <TransliterationView host={host} />;
     case "templates": return <TemplatesView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
-    case "spell": return <SpellView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
+    case "spell": return <ReviewView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
     case "writer": return <WriterView inWord={!!host?.inOffice} onOpenAccount={navigate && (() => navigate("account"))} />;
     case "format": return <FormattingView inWord={!!host?.inOffice} />;
     case "settings": return <SettingsView host={host} />;

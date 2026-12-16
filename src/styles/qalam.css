@@ -1642,3 +1642,45 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
 .sc-files li button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .sc-files li button:hover { background: var(--hover); color: var(--ink); }
 .sc-files li.sc-reading { color: var(--muted); }
+
+/* ───────── Tekshiruv: modes, Solishtirish (compare) ───────── */
+.rv-modes { display: flex; gap: 4px; margin: 12px 14px 0; padding: 4px; border-radius: 14px; background: #f1f3f5; }
+.rv-modes button {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px;
+  border: 0; border-radius: 10px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.rv-modes button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+.cm-side { display: flex; flex-direction: column; gap: 6px; }
+.cm-chosen {
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 13px;
+}
+.cm-chosen > svg { flex: none; color: var(--brand-fg); }
+.cm-chosen > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cm-x { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.cm-x:hover { background: var(--hover); color: var(--ink); }
+.cm-pick {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px;
+  border: 1.5px dashed #cfd6c0; border-radius: 12px; background: #fbfcf8;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer;
+}
+.cm-pick:hover { border-color: var(--brand); background: #f4fcdb; }
+.cm-summary { font-size: 13.5px; }
+.cm-counts { display: flex; align-items: center; justify-content: space-between; }
+.cm-counts span i { margin-left: 8px; font-style: normal; font-size: 12px; font-weight: 700; }
+.cm-counts .add, .cm-item.added .cm-tag { color: #3f7a00; }
+.cm-counts .del, .cm-item.removed .cm-tag { color: #b3261e; }
+.cm-counts .chg, .cm-item.changed .cm-tag { color: #2954c7; }
+.cm-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cm-item { padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 10px; background: #fff; font-size: 13px; line-height: 1.5; }
+.cm-item.added { border-left-color: #8db310; background: #f7fbec; }
+.cm-item.removed { border-left-color: #e0574f; background: #fdf4f3; }
+.cm-item.changed { border-left-color: #3b6fe0; }
+.cm-item.link { cursor: pointer; }
+.cm-item.link:hover { box-shadow: var(--shadow-card); }
+.cm-item p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.cm-item.removed p { text-decoration: line-through; color: #8a3a35; }
+.cm-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.cm-item del { background: #fde6e4; color: #b3261e; text-decoration-thickness: 1.5px; }
+.cm-item ins { background: #e6f6c4; color: #2f5a00; text-decoration: none; border-radius: 3px; }
+.cm-same { margin: 0; font-size: 13px; color: var(--muted); }

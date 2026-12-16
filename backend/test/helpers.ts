@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
-import type { Ai, AiText, ChatInput, ScanInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import type { Ai, AiText, ChatInput, CompareInput, ScanInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
 import { keepIssues } from "../src/ai/spellcheck.js";
 import type { TemplatePlan } from "../src/ai/templates.js";
 import type { WordAction } from "../src/ai/wordTools.js";
@@ -45,6 +45,11 @@ export class FakeAi implements Ai {
   async templatePlan(input: TemplateInput) {
     const out = this.done("templatePlan", input);
     return { plan: this.plan, usage: out.usage };
+  }
+  async compare(input: CompareInput, opts?: { onText?: (d: string) => void }) {
+    const out = this.done("compare", input);
+    opts?.onText?.(out.text);
+    return out;
   }
   async scan(input: ScanInput, opts?: { onText?: (d: string) => void }) {
     const out = this.done("scan", input);

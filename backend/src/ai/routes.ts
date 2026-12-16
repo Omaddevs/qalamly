@@ -9,6 +9,7 @@
 //   POST /ai/write         { operation, text?, instructions? }        → { text, truncated }
 //   POST /translate        { texts: string[], source, target }        → { translations }
 //   POST /ai/scan/stream   { files: (image | pdf)[] }                 → text/event-stream: delta* then done { text, truncated }
+//   POST /ai/compare/stream { a, b: attachment, lang }                → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
@@ -21,7 +22,7 @@ import { requireUser } from "../auth/guard.js";
 import type { UserRow } from "../auth/users.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
-import { chatCost, COST, scanCost, spellcheckCost, translateCost } from "../me/quota.js";
+import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
@@ -105,6 +106,12 @@ const scanBody = z.object({
     .refine((f) => f.every((a) => a.kind !== "text"), "only images and PDFs")
     .refine((f) => f.reduce((n, a) => n + ("data" in a ? a.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large"),
 });
+
+const compareBody = z.object({
+  a: attachment,
+  b: attachment,
+  lang: z.enum(["uz", "ru", "en"]),
+}).refine((x) => [x.a, x.b].reduce((n, s) => n + ("data" in s ? s.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large");
 
 const spellcheckBody = z.object({
   paragraphs: z.array(z.string()).min(1).max(LIMITS.spellcheckItems)
@@ -250,6 +257,12 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const body = parseBody(scanBody, req.body);
     const files = body.files.filter((f): f is Exclude<typeof f, { kind: "text" }> => f.kind !== "text");
     return streamed(req, reply, scanCost(files), (ai, signal, onText) => ai.scan({ files }, { signal, onText }),
+      (res) => ({ text: res.text, truncated: res.truncated }));
+  });
+
+  app.post("/ai/compare/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const body = parseBody(compareBody, req.body);
+    return streamed(req, reply, compareCost([body.a, body.b]), (ai, signal, onText) => ai.compare(body, { signal, onText }),
       (res) => ({ text: res.text, truncated: res.truncated }));
   });
 

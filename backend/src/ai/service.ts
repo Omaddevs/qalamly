@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 import {
-  asDocument, asSelection, CHAT_SYSTEM, scanSystem, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
+  asDocument, asSelection, CHAT_SYSTEM, compareSystem, scanSystem, spellcheckSystem, translateSystem, WORD_CHAT_SYSTEM, writerSystem,
   type Language, type WriterOperation,
 } from "./prompts.js";
 import {
@@ -53,6 +53,13 @@ export interface ChatText extends AiText {
 
 export interface ScanInput {
   files: Extract<ChatAttachment, { kind: "image" | "pdf" }>[];
+}
+
+export interface CompareInput {
+  a: ChatAttachment;
+  b: ChatAttachment;
+  /** The interface language the answer is written in. */
+  lang: "uz" | "ru" | "en";
 }
 
 export interface WriteInput {
@@ -100,6 +107,8 @@ export interface Ai {
   templateWrite(input: TemplateWriteInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
   /** The document shown in these pictures and PDFs, as template Markdown. */
   scan(input: ScanInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
+  /** What differs between two versions of a document, explained (Markdown, in `lang`). */
+  compare(input: CompareInput, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<AiText>;
   /** Uzbek mistakes in these paragraphs (spellcheck.ts). */
   spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }): Promise<{ issues: SpellIssue[]; usage: Usage }>;
 }
@@ -305,6 +314,18 @@ export class ClaudeAi implements Ai {
     }
     if (out.truncated || parsed.translations.length !== input.texts.length) throw new AppError("AI_BAD_OUTPUT", 502);
     return { translations: parsed.translations, usage: out.usage };
+  }
+
+  compare(input: CompareInput, opts?: CallOpts) {
+    const LANG = { uz: "Uzbek (Latin)", ru: "Russian", en: "English" } as const;
+    const content: Anthropic.Beta.BetaContentBlockParam[] = [
+      { type: "text", text: "Version A:" },
+      attachmentBlock(input.a),
+      { type: "text", text: "Version B:" },
+      attachmentBlock(input.b),
+      { type: "text", text: `Compare B with A. Interface language: ${LANG[input.lang]}.` },
+    ];
+    return this.run({ system: compareSystem(), messages: [{ role: "user", content }], effort: "medium" }, opts);
   }
 
   scan(input: ScanInput, opts?: CallOpts) {

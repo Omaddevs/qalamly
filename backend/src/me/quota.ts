@@ -9,7 +9,7 @@ import { AppError } from "../errors.js";
 import { currentPlan, type UserRow } from "../auth/users.js";
 
 /** What a request is, for pricing it. */
-export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan";
+export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare";
 
 /** Units each kind of request takes from the daily allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
@@ -20,6 +20,7 @@ export const COST: Record<AiKind, number> = {
   templateWrite: 3,
   spellcheck: 1,
   scan: 2,
+  compare: 2,
 };
 
 /** How size adds to the price of chat and translation. */
@@ -65,6 +66,17 @@ export function chatCost(body: ChatSize): number {
 export function scanCost(files: { kind: "image" | "pdf"; data: string }[]): number {
   const extra = files.reduce((n, f) => n + (f.kind === "image" ? SIZE.image : Math.ceil(f.data.length / SIZE.pdfDataChars)), 0);
   return Math.min(SIZE.maxUnits, COST.scan + extra);
+}
+
+/** Units for comparing two versions: like chat, by their text and files. */
+export function compareCost(sides: ({ kind: "image" | "pdf"; data: string } | { kind: "text"; text: string })[]): number {
+  let chars = 0;
+  let files = 0;
+  for (const s of sides) {
+    if (s.kind === "text") chars += s.text.length;
+    else files += s.kind === "image" ? SIZE.image : Math.ceil(s.data.length / SIZE.pdfDataChars);
+  }
+  return Math.min(SIZE.maxUnits, COST.compare + Math.floor(chars / SIZE.chatChars) + files);
 }
 
 /** Units for checking the spelling of these paragraphs. */
