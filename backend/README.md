@@ -126,8 +126,9 @@ not instructions.
 
 ### Admin panel (`/admin`)
 
-The panel itself is `admin.html` of the add-in build (`https://localhost:3000/admin.html` in
-development, `addin.qalamly.uz/admin` in production). Sign-in is one password: the first one
+The panel itself is a small site of its own (`src/admin`, `vite.admin.config.ts`), served by the
+landing at `qalamly.uz/admin/` (`npm run admin:dev` → `https://localhost:3002/admin/` in
+development; its origin must be in `CORS_ORIGINS`). Sign-in is one password: the first one
 is `ADMIN_PASSWORD`, then it is changed in the panel (stored as a scrypt hash in `app_settings`;
 changing it ends every other admin session). The session is a 12-hour JWT in an httpOnly,
 SameSite=Strict cookie on `/admin`, signed with its own key; 10 wrong passwords in 15 minutes

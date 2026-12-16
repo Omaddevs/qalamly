@@ -12,7 +12,7 @@ import "./admin.css";
 import { AdminApp } from "./AdminApp";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("#root missing in admin.html");
+if (!root) throw new Error("#root missing in src/admin/index.html");
 createRoot(root).render(
   <StrictMode>
     <AdminApp />
