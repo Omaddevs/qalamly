@@ -28,7 +28,8 @@ import { DOC_LANGS, isLong, SECTION_KINDS, TEMPLATE_IDS } from "./templates.js";
 export const LIMITS = {
   chatMessages: 40,
   messageChars: 8_000,
-  documentChars: 60_000,
+  /** The whole outline of a Word document; long ones are shown to the AI in parts (longDocument.ts). */
+  documentChars: 1_000_000,
   selectionChars: 20_000,
   writeChars: 30_000,
   instructionChars: 2_000,
@@ -95,7 +96,7 @@ const translateBody = z.object({
 });
 
 /** Chat requests may carry files (base64): room for them and the conversation. */
-const CHAT_BODY_LIMIT = 34 * 1024 * 1024;
+const CHAT_BODY_LIMIT = 36 * 1024 * 1024;
 
 const templateBase = {
   template: z.enum(TEMPLATE_IDS),

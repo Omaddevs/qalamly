@@ -15,6 +15,7 @@ import {
   isLong, PLAN_SCHEMA, planSystem, planUser, sectionSystem, sectionUser, SECTION_KINDS, singleSystem, singleUser,
   type DocLang, type TemplateId, type TemplatePlan,
 } from "./templates.js";
+import { answerReadTool, condensedOutline, INLINE_DOCUMENT_CHARS, isReadTool, READ_TOOLS } from "./longDocument.js";
 import { MAX_ACTIONS, parseToolCall, WORD_TOOLS, type WordAction } from "./wordTools.js";
 
 export interface Usage {
@@ -100,8 +101,8 @@ const MAX_TOKENS = 16_000;
 /** Template documents and sections are long (Uzbek text takes many tokens): streaming allows more room. */
 const TEMPLATE_MAX_TOKENS = 64_000;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
-/** Rounds of tool calls in one chat answer before it must finish. */
-const MAX_TOOL_ROUNDS = 4;
+/** Rounds of tool calls in one chat answer before it must finish (reading a long document takes some). */
+const MAX_TOOL_ROUNDS = 8;
 const Translations = z.object({ translations: z.array(z.string()) });
 
 /** Turn SDK errors into the API's own errors; anything unexpected is logged by the caller. */
@@ -187,9 +188,15 @@ export class ClaudeAi implements Ai {
   }
 
   async chat(input: ChatInput, opts: CallOpts = {}): Promise<ChatText> {
+    // A long document: Claude sees a condensed view and reads the rest with tools (longDocument.ts).
+    const fullDoc = input.document ?? "";
+    const long = fullDoc.length > INLINE_DOCUMENT_CHARS;
+    const shownDoc = !long ? fullDoc
+      : input.word ? condensedOutline(fullDoc)
+      : `${fullDoc.slice(0, INLINE_DOCUMENT_CHARS)}\n(… the rest of the document is not shown)`;
     const messages: Anthropic.Beta.BetaMessageParam[] = input.messages.map((m, i) => {
       const last = i === input.messages.length - 1;
-      const context = last ? [input.document && asDocument(input.document), input.selection && asSelection(input.selection)] : [];
+      const context = last ? [shownDoc && asDocument(shownDoc), input.selection && asSelection(input.selection)] : [];
       const text = [...context, m.text].filter(Boolean).join("\n\n");
       if (m.role === "assistant" || !m.attachments?.length) return { role: m.role, content: text };
       // Files go first, then the question about them.
@@ -217,7 +224,7 @@ export class ClaudeAi implements Ai {
       if (wrote) opts.onText?.("\n\n");
       wrote = false;
       const msg = await this.call(
-        { system: WORD_CHAT_SYSTEM, messages, effort: "medium", tools: WORD_TOOLS, cache: true },
+        { system: WORD_CHAT_SYSTEM, messages, effort: "medium", tools: long ? [...WORD_TOOLS, ...READ_TOOLS] : WORD_TOOLS, cache: true },
         { signal: opts.signal, onText },
       );
       usage.input += msg.usage.input_tokens;
@@ -233,6 +240,10 @@ export class ClaudeAi implements Ai {
       messages.push({
         role: "user",
         content: calls.map((c): Anthropic.Beta.BetaToolResultBlockParam => {
+          if (long && isReadTool(c.name)) {
+            const read = answerReadTool(fullDoc, c.name, c.input);
+            return { type: "tool_result", tool_use_id: c.id, content: read.content, ...(read.ok ? {} : { is_error: true }) };
+          }
           const res = parseToolCall(c.name, c.input);
           if (!res.ok) return { type: "tool_result", tool_use_id: c.id, is_error: true, content: res.error };
           if (actions.length >= MAX_ACTIONS) {

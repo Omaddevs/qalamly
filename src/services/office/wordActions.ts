@@ -5,6 +5,7 @@
 
 import { parseTemplateMarkdown, spansText, type DocBlock, type Span } from "../../modules/templates/docx/blocks";
 import { guardWrite } from "./writeGuard";
+import { topLevelTables } from "./document";
 
 export type ParagraphStyle =
   | "Normal" | "Title" | "Subtitle" | "Heading1" | "Heading2" | "Heading3" | "Heading4" | "Quote" | "IntenseQuote"
@@ -32,18 +33,29 @@ export type WordAction =
   | { tool: "replace_text"; find: string; replace: string; match_case?: boolean; whole_word?: boolean }
   | { tool: "format_text"; target: Target; font?: FontSettings; paragraph?: ParagraphSettings }
   | { tool: "apply_style"; target: Target; style: ParagraphStyle }
-  | { tool: "format_tables"; which: "all" | "selection"; style?: string; header_row?: boolean; fit?: "window"; alignment?: "left" | "center" | "right" }
+  | { tool: "format_tables"; which: "all" | "selection" | "table"; table?: number; style?: string; header_row?: boolean; fit?: "window"; alignment?: "left" | "center" | "right" }
   | { tool: "page_setup"; orientation?: "portrait" | "landscape"; paper?: string; margins_cm?: { top: number; bottom: number; left: number; right: number } }
   | { tool: "header_footer"; header?: string; footer?: string; page_numbers?: "none" | "footer_center" | "footer_right" | "header_right" }
   | { tool: "insert_break"; kind: "page" | "section"; position: "cursor" | "end" }
   | { tool: "insert_toc"; position: "cursor" | "start"; title?: string }
   | { tool: "add_comment"; find: string; comment: string }
   | { tool: "clean_up"; empty_paragraphs?: boolean; double_spaces?: boolean; tabs_to_spaces?: boolean }
-  | { tool: "track_changes"; on: boolean };
+  | { tool: "track_changes"; on: boolean }
+  | { tool: "edit_table_cells"; table: number; cells: TableCellEdit[] }
+  | { tool: "edit_table_rows"; table: number; action: "insert" | "delete"; row: number; count?: number; position?: "before" | "after"; values?: string[][] }
+  | { tool: "edit_table_columns"; table: number; action: "insert" | "delete"; column: number; count?: number; position?: "before" | "after"; values?: string[][] }
+  | { tool: "merge_table_cells"; table: number; from_row: number; from_column: number; to_row: number; to_column: number }
+  | { tool: "delete_table"; table: number };
+
+/** Rows and columns count from 1, as the outline shows them. */
+export interface TableCellEdit {
+  row: number; column: number; text?: string; bold?: boolean; shading?: string; align?: "left" | "center" | "right";
+}
 
 const TOOLS = new Set<WordAction["tool"]>([
   "insert_content", "replace_text", "format_text", "apply_style", "format_tables", "page_setup",
   "header_footer", "insert_break", "insert_toc", "add_comment", "clean_up", "track_changes",
+  "edit_table_cells", "edit_table_rows", "edit_table_columns", "merge_table_cells", "delete_table",
 ]);
 
 /** Keep only well-formed actions of known kinds (the server checks them too). */
@@ -71,6 +83,8 @@ class ActionFailure extends Error {
 export interface ApplyOptions {
   /** Paragraph count of the outline the answer was based on: index targets need the same document. */
   outlineParagraphs?: number;
+  /** Top-level table count of that outline: table numbers need the same tables. */
+  outlineTables?: number;
   /** Placeholder text of a new table of contents, shown until Word updates it. */
   tocPlaceholder: string;
 }
@@ -285,9 +299,26 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     const body = doc.body;
     const outline = body.paragraphs;
     outline.load("items");
+    const allTables = body.tables;
+    allTables.load("items/nestingLevel,items/rowCount,items/values");
     await context.sync();
     const snapshot = outline.items;
     const sameDocument = opts.outlineParagraphs === undefined || opts.outlineParagraphs === snapshot.length;
+    // Tables are numbered as the outline numbered them, before anything changes.
+    const tableSnapshot = topLevelTables(allTables);
+    const sameTables = opts.outlineTables === undefined || opts.outlineTables === tableSnapshot.length;
+
+    /** Table number n (from 1), and its rows of cell texts as they were. */
+    const tableAt = (n: number): { table: Word.Table; values: string[][] } => {
+      if (!sameTables) throw new ActionFailure("changed");
+      const table = tableSnapshot[n - 1];
+      if (!table) throw new ActionFailure("notFound");
+      return { table, values: table.values ?? [] };
+    };
+    /** Check that a cell exists (rows and columns from 1). */
+    const cellExists = (values: string[][], row: number, column: number) => {
+      if (row < 1 || column < 1 || row > values.length || column > (values[row - 1]?.length ?? 0)) throw new ActionFailure("notFound");
+    };
 
     /** Paragraphs and ranges a target stands for, looked up now. */
     const resolve = async (t: Target): Promise<{ paragraphs: Word.Paragraph[]; ranges: (Word.Range | Word.Paragraph)[] }> => {
@@ -368,17 +399,17 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
         }
 
         case "format_tables": {
-          let tables: Word.TableCollection;
-          if (a.which === "selection") {
-            const sel = doc.getSelection();
-            tables = sel.tables;
+          let list: Word.Table[];
+          if (a.which === "table") {
+            list = [tableAt(a.table ?? 0).table];
           } else {
-            tables = body.tables;
+            const tables = a.which === "selection" ? doc.getSelection().tables : body.tables;
+            tables.load("items");
+            await context.sync();
+            list = tables.items;
           }
-          tables.load("items");
-          await context.sync();
-          if (!tables.items.length) throw new ActionFailure("notFound");
-          for (const t of tables.items) {
+          if (!list.length) throw new ActionFailure("notFound");
+          for (const t of list) {
             if (a.style) t.styleBuiltIn = a.style as Word.BuiltInStyleName;
             if (a.header_row !== undefined) {
               t.headerRowCount = a.header_row ? 1 : 0;
@@ -388,7 +419,7 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
             if (a.alignment) t.alignment = ALIGN[a.alignment];
           }
           await context.sync();
-          return tables.items.length;
+          return list.length;
         }
 
         case "page_setup": {
@@ -512,6 +543,70 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
         case "track_changes": {
           if (!supports("WordApi", "1.4")) throw new ActionFailure("unsupported");
           doc.changeTrackingMode = a.on ? "TrackAll" : "Off";
+          await context.sync();
+          return undefined;
+        }
+
+        case "edit_table_cells": {
+          const { table, values } = tableAt(a.table);
+          for (const c of a.cells) cellExists(values, c.row, c.column);
+          for (const c of a.cells) {
+            const cell = table.getCell(c.row - 1, c.column - 1);
+            if (c.text !== undefined) cell.value = c.text;
+            if (c.bold !== undefined) cell.body.font.bold = c.bold;
+            if (c.shading) cell.shadingColor = c.shading;
+            if (c.align) cell.horizontalAlignment = ALIGN[c.align];
+          }
+          await context.sync();
+          return a.cells.length;
+        }
+
+        case "edit_table_rows": {
+          const { table, values } = tableAt(a.table);
+          const count = a.values?.length || a.count || 1;
+          if (a.action === "delete") {
+            if (a.row < 1 || a.row + count - 1 > values.length) throw new ActionFailure("notFound");
+            if (count >= values.length) table.delete();
+            else table.deleteRows(a.row - 1, count);
+          } else {
+            if (a.row < 1 || a.row > values.length) throw new ActionFailure("notFound");
+            const rows = table.rows;
+            rows.load("items");
+            await context.sync();
+            rows.items[a.row - 1]?.insertRows(a.position === "before" ? "Before" : "After", count, a.values);
+          }
+          await context.sync();
+          return count;
+        }
+
+        case "edit_table_columns": {
+          const { table, values } = tableAt(a.table);
+          const cols = Math.max(0, ...values.map((r) => r.length));
+          const count = a.count || a.values?.[0]?.length || 1;
+          if (a.column < 1 || a.column > cols) throw new ActionFailure("notFound");
+          if (a.action === "delete") {
+            if (a.column + count - 1 > cols) throw new ActionFailure("notFound");
+            if (count >= cols) table.delete();
+            else table.deleteColumns(a.column - 1, count);
+          } else {
+            table.getCell(0, a.column - 1).insertColumns(a.position === "before" ? "Before" : "After", count, a.values);
+          }
+          await context.sync();
+          return count;
+        }
+
+        case "merge_table_cells": {
+          if (!supports("WordApi", "1.4")) throw new ActionFailure("unsupported");
+          const { table, values } = tableAt(a.table);
+          cellExists(values, a.from_row, a.from_column);
+          cellExists(values, a.to_row, a.to_column);
+          table.mergeCells(a.from_row - 1, a.from_column - 1, a.to_row - 1, a.to_column - 1);
+          await context.sync();
+          return undefined;
+        }
+
+        case "delete_table": {
+          tableAt(a.table).table.delete();
           await context.sync();
           return undefined;
         }

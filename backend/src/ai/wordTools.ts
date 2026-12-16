@@ -54,6 +54,11 @@ const paragraph = z.object({
 
 const margin = z.number().min(0).max(10);
 
+/** Tables are numbered T1, T2… in the outline; rows and columns count from 1. */
+const tableNo = z.number().int().min(1).max(1000);
+const rowCol = z.number().int().min(1).max(5000);
+const tableValues = z.array(z.array(z.string().max(2_000)).max(63)).min(1).max(500);
+
 /** The actions, as the add-in receives them. */
 export const WordAction = z.discriminatedUnion("tool", [
   z.object({ tool: z.literal("insert_content"), markdown: z.string().min(1).max(60_000), position }),
@@ -65,10 +70,10 @@ export const WordAction = z.discriminatedUnion("tool", [
     .refine((a) => a.font || a.paragraph, "give font or paragraph settings"),
   z.object({ tool: z.literal("apply_style"), target, style: z.enum(PARAGRAPH_STYLES) }),
   z.object({
-    tool: z.literal("format_tables"), which: z.enum(["all", "selection"]),
+    tool: z.literal("format_tables"), which: z.enum(["all", "selection", "table"]), table: tableNo.optional(),
     style: z.enum(TABLE_STYLES).optional(), header_row: z.boolean().optional(),
     fit: z.literal("window").optional(), alignment: z.enum(["left", "center", "right"]).optional(),
-  }),
+  }).refine((a) => a.which !== "table" || a.table !== undefined, "which: table needs the table number"),
   z.object({
     tool: z.literal("page_setup"),
     orientation: z.enum(["portrait", "landscape"]).optional(),
@@ -89,6 +94,26 @@ export const WordAction = z.discriminatedUnion("tool", [
     empty_paragraphs: z.boolean().optional(), double_spaces: z.boolean().optional(), tabs_to_spaces: z.boolean().optional(),
   }).refine((a) => a.empty_paragraphs || a.double_spaces || a.tabs_to_spaces, "choose at least one clean-up"),
   z.object({ tool: z.literal("track_changes"), on: z.boolean() }),
+  z.object({
+    tool: z.literal("edit_table_cells"), table: tableNo,
+    cells: z.array(z.object({
+      row: rowCol, column: rowCol, text: z.string().max(5_000).optional(), bold: z.boolean().optional(),
+      shading: z.string().regex(HEX).optional(), align: z.enum(["left", "center", "right"]).optional(),
+    }).strict().refine((c) => c.text !== undefined || c.bold !== undefined || c.shading || c.align, "give text, bold, shading or align"))
+      .min(1).max(500),
+  }),
+  z.object({
+    tool: z.literal("edit_table_rows"), table: tableNo, action: z.enum(["insert", "delete"]), row: rowCol,
+    count: z.number().int().min(1).max(500).optional(), position: z.enum(["before", "after"]).optional(), values: tableValues.optional(),
+  }),
+  z.object({
+    tool: z.literal("edit_table_columns"), table: tableNo, action: z.enum(["insert", "delete"]), column: rowCol,
+    count: z.number().int().min(1).max(63).optional(), position: z.enum(["before", "after"]).optional(), values: tableValues.optional(),
+  }),
+  z.object({
+    tool: z.literal("merge_table_cells"), table: tableNo, from_row: rowCol, from_column: rowCol, to_row: rowCol, to_column: rowCol,
+  }).refine((a) => a.to_row >= a.from_row && a.to_column >= a.from_column, "to_row/to_column must not be less than from_row/from_column"),
+  z.object({ tool: z.literal("delete_table"), table: tableNo }),
 ]);
 export type WordAction = z.infer<typeof WordAction>;
 export type WordToolName = WordAction["tool"];
@@ -119,6 +144,13 @@ const POSITION_SCHEMA = {
   type: "string",
   enum: ["cursor", "replace_selection", "start", "end"],
   description: "cursor: after the paragraph with the cursor. replace_selection: in place of the selected text. start/end: of the document.",
+} as const;
+
+const TABLE_NO = { type: "integer", description: "table number from the outline (T2 → 2)" } as const;
+const TABLE_VALUES = {
+  type: "array",
+  items: { type: "array", items: { type: "string" } },
+  description: "texts of the new cells: one array per new row, one string per column",
 } as const;
 
 type Tool = Anthropic.Beta.BetaTool;
@@ -169,9 +201,11 @@ export const WORD_TOOLS: Tool[] = [
     "Give paragraphs a built-in Word style: headings (so they appear in a table of contents), title, quote, bullet or numbered list, or Normal.",
     { target: TARGET_SCHEMA, style: { type: "string", enum: [...PARAGRAPH_STYLES] } }, ["target", "style"]),
   tool("format_tables",
-    "Format tables: a built-in table style, a repeating bold header row, full page width, table alignment.",
+    "Format tables: a built-in table style, a repeating bold header row, full page width, table alignment. " +
+      "which: all tables, the ones in the selection, or one table (give its number).",
     {
-      which: { type: "string", enum: ["all", "selection"] },
+      which: { type: "string", enum: ["all", "selection", "table"] },
+      table: { type: "integer", description: "which: table: the table number (T3 → 3)" },
       style: { type: "string", enum: [...TABLE_STYLES] },
       header_row: { type: "boolean" },
       fit: { type: "string", enum: ["window"], description: "window: stretch to the page width" },
@@ -205,6 +239,53 @@ export const WORD_TOOLS: Tool[] = [
   tool("clean_up", "Tidy the document: remove empty paragraphs, collapse double spaces, turn tabs into spaces.",
     { empty_paragraphs: { type: "boolean" }, double_spaces: { type: "boolean" }, tabs_to_spaces: { type: "boolean" } }, []),
   tool("track_changes", "Turn Word's Track Changes on or off.", { on: { type: "boolean" } }, ["on"]),
+  tool("edit_table_cells",
+    "Change cells of an existing table: replace a cell's text, make it bold or not, fill it with a colour, align it. " +
+      "Rows and columns count from 1 as in the outline (r2 is row 2).",
+    {
+      table: TABLE_NO,
+      cells: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            row: { type: "integer" }, column: { type: "integer" },
+            text: { type: "string", description: "new text of the whole cell" },
+            bold: { type: "boolean" },
+            shading: { type: "string", description: "fill colour #RRGGBB" },
+            align: { type: "string", enum: ["left", "center", "right"] },
+          },
+          required: ["row", "column"],
+          additionalProperties: false,
+        },
+      },
+    }, ["table", "cells"]),
+  tool("edit_table_rows",
+    "Insert rows next to a row of a table (optionally with their cell texts), or delete rows starting at a row.",
+    {
+      table: TABLE_NO,
+      action: { type: "string", enum: ["insert", "delete"] },
+      row: { type: "integer", description: "insert: the row to insert next to; delete: the first row to delete" },
+      count: { type: "integer", description: "how many rows (default 1; with values, one per values row)" },
+      position: { type: "string", enum: ["before", "after"], description: "insert: before or after that row (default after)" },
+      values: TABLE_VALUES,
+    }, ["table", "action", "row"]),
+  tool("edit_table_columns",
+    "Insert columns next to a column of a table (optionally with their cell texts), or delete columns starting at a column.",
+    {
+      table: TABLE_NO,
+      action: { type: "string", enum: ["insert", "delete"] },
+      column: { type: "integer", description: "insert: the column to insert next to; delete: the first column to delete" },
+      count: { type: "integer", description: "how many columns (default 1)" },
+      position: { type: "string", enum: ["before", "after"], description: "insert: before or after that column (default after)" },
+      values: { ...TABLE_VALUES, description: "texts of the new cells: one array per table row, one string per new column" },
+    }, ["table", "action", "column"]),
+  tool("merge_table_cells", "Merge a rectangle of cells of a table into one cell (from the top-left to the bottom-right cell).",
+    {
+      table: TABLE_NO, from_row: { type: "integer" }, from_column: { type: "integer" },
+      to_row: { type: "integer" }, to_column: { type: "integer" },
+    }, ["table", "from_row", "from_column", "to_row", "to_column"]),
+  tool("delete_table", "Delete a whole table.", { table: TABLE_NO }, ["table"]),
 ];
 
 /** Check a tool call. Returns the action, or a message for Claude saying what is wrong. */

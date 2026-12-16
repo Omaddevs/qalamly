@@ -24,6 +24,8 @@ export const COST: Record<AiKind, number> = {
 export const SIZE = {
   /** Chat: +1 unit for each full block of this many characters (messages, text files, document). */
   chatChars: 10_000,
+  /** Chat: a long document counts up to this many characters (the AI reads only the parts it needs). */
+  documentChars: 100_000,
   /** Chat: +1 unit for each image. */
   image: 1,
   /** Chat: +1 unit for each started block of this many base64 characters of PDF (about 750 KB). */
@@ -42,7 +44,7 @@ interface ChatSize {
 
 /** Units for a chat request. The whole conversation is sent each turn, so long ones cost more. */
 export function chatCost(body: ChatSize): number {
-  let chars = (body.document?.length ?? 0) + (body.selection?.length ?? 0);
+  let chars = Math.min(body.document?.length ?? 0, SIZE.documentChars) + (body.selection?.length ?? 0);
   let files = 0;
   for (const m of body.messages) {
     chars += m.text.length;

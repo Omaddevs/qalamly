@@ -20,7 +20,8 @@ import type { ChatContextMode, ChatMessage } from "./types";
 /** Matches the server's limits (backend/src/ai/routes.ts). */
 const MAX_TURNS = 20;
 const MAX_TURN_CHARS = 8000;
-const MAX_DOCUMENT_CHARS = 60_000;
+/** The whole outline goes to the server; it shows the AI a long document in parts. Matches the server's limit. */
+const MAX_DOCUMENT_CHARS = 1_000_000;
 
 const useStyles = makeStyles({
   messages: { display: "flex", flexDirection: "column", gap: "10px" },
@@ -43,6 +44,8 @@ interface Context {
   selection?: string;
   /** Paragraphs in the outline, to check later that the document is still the same. */
   paragraphs?: number;
+  /** Top-level tables in the outline, for the same check. */
+  tables?: number;
 }
 
 /**
@@ -57,7 +60,7 @@ async function readContext(mode: ChatContextMode, inWord: boolean, withImage = f
   const selection = sel.text.trim() ? sel.text : undefined;
   if (mode === "selection" && selection && !withImage) return { selection };
   const doc = await readDocumentOutline(MAX_DOCUMENT_CHARS);
-  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs } : {}), selection };
+  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs, tables: doc.tables } : {}), selection };
 }
 
 /** What an earlier answer did to the document, for the AI's memory of the conversation. */
@@ -167,7 +170,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       });
       setMessages((all) => all.map((m) => (m.id === reply.id ? {
         ...m, text: out.text,
-        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs } : {}),
+        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTables: ctx.tables } : {}),
       } : m)));
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
@@ -210,7 +213,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
     if (!m.actions?.length) return;
     setProblem(null);
     try {
-      const results = await applyWordActions(m.actions, { outlineParagraphs: m.outlineParagraphs, tocPlaceholder: t("chat.act.tocPlaceholder") });
+      const results = await applyWordActions(m.actions, { outlineParagraphs: m.outlineParagraphs, outlineTables: m.outlineTables, tocPlaceholder: t("chat.act.tocPlaceholder") });
       setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, results } : x)));
     } catch {
       setProblem({ kind: "error", text: t("chat.act.err.failed") });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   ArrowsClockwise, ChatCircleText, CheckCircle, CircleNotch, Eraser, FileText, Layout, ListBullets, MagicWand,
-  PencilSimpleLine, Rows, Scissors, Table, TextAa, TextHOne, WarningCircle,
+  Columns, PencilSimpleLine, Rows, Scissors, SquaresFour, Table, TextAa, TextHOne, Trash, WarningCircle,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
@@ -13,6 +13,7 @@ const ICON: Record<WordAction["tool"], Icon> = {
   insert_content: PencilSimpleLine, replace_text: ArrowsClockwise, format_text: TextAa, apply_style: TextHOne,
   format_tables: Table, page_setup: Layout, header_footer: Rows, insert_break: Scissors, insert_toc: ListBullets,
   add_comment: ChatCircleText, clean_up: Eraser, track_changes: FileText,
+  edit_table_cells: Table, edit_table_rows: Rows, edit_table_columns: Columns, merge_table_cells: SquaresFour, delete_table: Trash,
 };
 
 /** "Heading1" → "Heading 1". */
@@ -37,7 +38,7 @@ export function describeAction(t: T, a: WordAction): string {
     case "replace_text": return a.replace ? t("chat.act.replace", { find: quote(a.find), replace: quote(a.replace) }) : t("chat.act.delete", { find: quote(a.find) });
     case "format_text": return t("chat.act.format", { target: target(t, a.target) });
     case "apply_style": return t("chat.act.style", { style: styleName(a.style), target: target(t, a.target) });
-    case "format_tables": return t("chat.act.tables");
+    case "format_tables": return a.which === "table" ? t("chat.act.tableFormat", { n: a.table ?? "?" }) : t("chat.act.tables");
     case "page_setup": return t("chat.act.page");
     case "header_footer": return t(a.page_numbers && a.page_numbers !== "none" ? "chat.act.pageNumbers" : "chat.act.headerFooter");
     case "insert_break": return t(a.kind === "page" ? "chat.act.pageBreak" : "chat.act.sectionBreak");
@@ -45,6 +46,11 @@ export function describeAction(t: T, a: WordAction): string {
     case "add_comment": return t("chat.act.comment", { find: quote(a.find) });
     case "clean_up": return t("chat.act.cleanup");
     case "track_changes": return t(a.on ? "chat.act.trackOn" : "chat.act.trackOff");
+    case "edit_table_cells": return t("chat.act.tableCells", { n: a.table, count: a.cells.length });
+    case "edit_table_rows": return t(a.action === "insert" ? "chat.act.tableRowsInsert" : "chat.act.tableRowsDelete", { n: a.table });
+    case "edit_table_columns": return t(a.action === "insert" ? "chat.act.tableColsInsert" : "chat.act.tableColsDelete", { n: a.table });
+    case "merge_table_cells": return t("chat.act.tableMerge", { n: a.table });
+    case "delete_table": return t("chat.act.tableDelete", { n: a.table });
   }
 }
 

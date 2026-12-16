@@ -11,6 +11,8 @@ export interface ChatMessage {
   actions?: WordAction[];
   /** Paragraph count of the outline the answer saw: actions naming paragraphs need the same document. */
   outlineParagraphs?: number;
+  /** Top-level table count of that outline: actions naming tables need the same tables. */
+  outlineTables?: number;
   /** Results once the actions were applied, one per action. */
   results?: ActionResult[];
 }

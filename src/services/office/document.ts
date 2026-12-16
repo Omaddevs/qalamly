@@ -49,46 +49,235 @@ export async function readDocumentText(max: number): Promise<{ text: string; tru
   });
 }
 
+/** What a paragraph looks like. null: mixed within the paragraph. Sizes in points. */
+export interface ParagraphFormat {
+  font?: string | null;
+  size?: number | null;
+  bold?: boolean | null;
+  italic?: boolean | null;
+  underline?: boolean | null;
+  color?: string | null;
+  alignment?: string;
+  lineSpacing?: number;
+  firstLineIndent?: number;
+  leftIndent?: number;
+  spaceBefore?: number;
+  spaceAfter?: number;
+}
+
 export interface OutlineParagraph {
   text: string;
   style: string;
   list: boolean;
   table: boolean;
+  format?: ParagraphFormat;
+}
+
+/** A top-level table: cell texts row by row. */
+export interface OutlineTable {
+  values: string[][];
+  style?: string;
+  headerRows?: number;
+}
+
+/** Page and header/footer lines shown above the paragraphs. */
+export interface OutlineExtras {
+  page?: string;
+  header?: string;
+  footer?: string;
 }
 
 const OUTLINE_TAG: Record<string, string> = {
   Title: "Title: ", Subtitle: "Subtitle: ", Heading1: "H1: ", Heading2: "H2: ", Heading3: "H3: ", Heading4: "H4: ",
 };
 
+const CM_PER_PT = 2.54 / 72;
+const round = (n: number, step: number) => Math.round(n / step) * step;
+const num = (n: number) => String(Number(n.toFixed(2)));
+const ALIGN_NAME: Record<string, string> = { Left: "left", Centered: "center", Right: "right", Justified: "justify" };
+const flag = (on: boolean | null | undefined, yes: string, no: string) => (on === null ? `partly ${yes}` : on ? yes : no);
+
+/** Each formatting setting as a short word, keyed by setting, so two paragraphs can be compared setting by setting. */
+function formatWords(f: ParagraphFormat): [string, string][] {
+  const out: [string, string][] = [];
+  if (f.font !== undefined) out.push(["font", f.font || "mixed fonts"]);
+  if (f.size !== undefined) out.push(["size", f.size ? `${num(f.size)}pt` : "mixed sizes"]);
+  if (f.bold !== undefined) out.push(["bold", flag(f.bold, "bold", "not bold")]);
+  if (f.italic !== undefined) out.push(["italic", flag(f.italic, "italic", "not italic")]);
+  if (f.underline !== undefined) out.push(["underline", flag(f.underline, "underlined", "not underlined")]);
+  if (f.color !== undefined) out.push(["color", f.color ? `colour ${f.color}` : "mixed colours"]);
+  if (f.alignment) out.push(["align", ALIGN_NAME[f.alignment] ?? f.alignment.toLowerCase()]);
+  if (f.lineSpacing) out.push(["line", `line ${num(round(f.lineSpacing / 12, 0.05))}`]);
+  if (f.firstLineIndent !== undefined) {
+    const cm = round(f.firstLineIndent * CM_PER_PT, 0.05);
+    out.push(["first", cm < 0 ? `hanging ${num(-cm)}cm` : `first-line ${num(cm)}cm`]);
+  }
+  if (f.leftIndent !== undefined) out.push(["left", `left indent ${num(round(f.leftIndent * CM_PER_PT, 0.05))}cm`]);
+  if (f.spaceBefore !== undefined) out.push(["before", `before ${num(f.spaceBefore)}pt`]);
+  if (f.spaceAfter !== undefined) out.push(["after", `after ${num(f.spaceAfter)}pt`]);
+  return out;
+}
+
+/** The most common value of each setting among body paragraphs: the document's body text format. */
+function bodyFormat(paragraphs: readonly OutlineParagraph[]): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const p of paragraphs) {
+    if (!p.format || p.table || !p.text.trim() || OUTLINE_TAG[p.style]) continue;
+    for (const [k, v] of formatWords(p.format)) {
+      const c = counts.get(k) ?? new Map<string, number>();
+      c.set(v, (c.get(v) ?? 0) + 1);
+      counts.set(k, c);
+    }
+  }
+  const base = new Map<string, string>();
+  for (const [k, c] of counts) base.set(k, [...c].sort((a, b) => b[1] - a[1])[0]?.[0] as string);
+  return base;
+}
+
+const oneLine = (s: string) => s.replace(/[\r\n\v]+/g, " ").trimEnd();
+const cellText = (s: string) => s.replace(/\r/g, " / ").replace(/[\n\v\t]+/g, " ").trim().slice(0, 300);
+const styleLabel = (s: string) => s.replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/_/g, " - ");
+
 /**
- * The document as the chat sends it: one numbered line per paragraph ("[3] H1: Kirish"), so the
- * AI can name paragraphs by number. Lines past `max` characters are left out.
+ * The document as the chat sends it. A few lines about the page, then one numbered line per
+ * paragraph ("[3] H1: Kirish {Arial · 16pt}") so the AI can name paragraphs by number, with the
+ * formatting where it differs from the body text. Each top-level table is one block of rows
+ * ("[12-23] T1 table, …" then "  r1: a | b"). Lines past `max` characters are left out.
+ * `tables` are the top-level tables in document order; when they don't match the table
+ * paragraphs, table paragraphs are listed one by one instead.
  */
-export function formatOutline(paragraphs: readonly OutlineParagraph[], max: number): { text: string; truncated: boolean } {
+export function formatOutline(
+  paragraphs: readonly OutlineParagraph[], max: number, tables: readonly OutlineTable[] = [], extras: OutlineExtras = {},
+): { text: string; truncated: boolean } {
+  // Runs of table paragraphs, one per top-level table.
+  const runs: [number, number][] = [];
+  paragraphs.forEach((p, i) => {
+    if (!p.table) return;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i - 1) last[1] = i;
+    else runs.push([i, i]);
+  });
+  const asTables = tables.length > 0 && runs.length === tables.length;
+
+  const head: string[] = [];
+  if (extras.page) head.push(`Page: ${extras.page}`);
+  if (extras.header?.trim()) head.push(`Header: ${oneLine(extras.header).slice(0, 300)}`);
+  if (extras.footer?.trim()) head.push(`Footer: ${oneLine(extras.footer).slice(0, 300)}`);
+  const base = bodyFormat(paragraphs);
+  if (base.size) {
+    head.push(`Body text: ${[...base.values()].join(" · ")}`);
+    head.push("Paragraph formatting in {…} is given where it differs from the body text.");
+  }
+
   const lines: string[] = [];
   let size = 0;
-  for (let i = 0; i < paragraphs.length; i++) {
-    const p = paragraphs[i] as OutlineParagraph;
-    const tag = p.table ? "(table) " : p.list ? "• " : (OUTLINE_TAG[p.style] ?? "");
-    const line = `[${i}] ${tag}${p.text.replace(/[\r\n\v]+/g, " ").trimEnd()}`;
-    if (size + line.length + 1 > max) return { text: lines.join("\n"), truncated: true };
+  const add = (line: string) => {
+    if (size + line.length + 1 > max) return false;
     lines.push(line);
     size += line.length + 1;
+    return true;
+  };
+  for (const l of head) if (!add(l)) return { text: lines.join("\n"), truncated: true };
+
+  let tableNo = 0;
+  for (let i = 0; i < paragraphs.length; i++) {
+    const p = paragraphs[i] as OutlineParagraph;
+    if (p.table && asTables) {
+      const [from, to] = runs[tableNo] as [number, number];
+      const t = tables[tableNo] as OutlineTable;
+      tableNo++;
+      const cols = Math.max(0, ...t.values.map((r) => r.length));
+      const info = [`${t.values.length}×${cols}`, t.style && t.style !== "Other" ? styleLabel(t.style) : "", t.headerRows ? `${t.headerRows} header row` : ""];
+      const block = [`[${from}-${to}] T${tableNo} table, ${info.filter(Boolean).join(", ")}`,
+        ...t.values.map((r, ri) => `  r${ri + 1}: ${r.map(cellText).join(" | ")}`)];
+      if (!add(block.join("\n"))) return { text: lines.join("\n"), truncated: true };
+      i = to;
+      continue;
+    }
+    const tag = p.table ? "(table) " : p.list ? "• " : (OUTLINE_TAG[p.style] ?? "");
+    const diff = p.format && p.text.trim() && !p.table
+      ? formatWords(p.format).filter(([k, v]) => base.get(k) !== v).map(([, v]) => v)
+      : [];
+    const line = `[${i}] ${tag}${oneLine(p.text)}${diff.length ? ` {${diff.join(" · ")}}` : ""}`;
+    if (!add(line)) return { text: lines.join("\n"), truncated: true };
   }
   return { text: lines.join("\n"), truncated: false };
 }
 
-/** The numbered outline of the document, and how many paragraphs it has. */
-export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number }> {
+const supports = (set: string, v: string) =>
+  typeof Office !== "undefined" && Office.context?.requirements?.isSetSupported(set, v) === true;
+
+const cm = (pt: number) => num(round(pt * CM_PER_PT, 0.05));
+
+/** Page size, orientation and margins of the first section, and its header and footer text. Best effort. */
+async function readExtras(context: Word.RequestContext): Promise<OutlineExtras> {
+  const extras: OutlineExtras = {};
+  try {
+    const sec = context.document.sections.getFirst();
+    const header = sec.getHeader("Primary");
+    const footer = sec.getFooter("Primary");
+    header.load("text");
+    footer.load("text");
+    await context.sync();
+    extras.header = header.text;
+    extras.footer = footer.text;
+    if (supports("WordApiDesktop", "1.3")) {
+      const ps = sec.pageSetup;
+      ps.load("paperSize,orientation,topMargin,bottomMargin,leftMargin,rightMargin");
+      await context.sync();
+      extras.page = `${ps.paperSize} · ${String(ps.orientation).toLowerCase()} · margins top ${cm(ps.topMargin)}, ` +
+        `bottom ${cm(ps.bottomMargin)}, left ${cm(ps.leftMargin)}, right ${cm(ps.rightMargin)} cm`;
+    }
+  } catch {
+    // Older Word: the outline goes without these lines.
+  }
+  return extras;
+}
+
+/** Top-level tables in document order, as the outline numbers them (T1, T2…) and the table actions find them. */
+export function topLevelTables(tables: Word.TableCollection): Word.Table[] {
+  return tables.items.filter((t) => t.nestingLevel === 1);
+}
+
+/** The numbered outline of the document, how many paragraphs and top-level tables it has. */
+export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number; tables: number }> {
   ensureWord();
   return Word.run(async (context) => {
-    const ps = context.document.body.paragraphs;
-    ps.load("items/text,items/styleBuiltIn,items/isListItem,items/tableNestingLevel");
+    const body = context.document.body;
+    const ps = body.paragraphs;
+    ps.load([
+      "items/text", "items/styleBuiltIn", "items/isListItem", "items/tableNestingLevel",
+      "items/alignment", "items/lineSpacing", "items/firstLineIndent", "items/leftIndent", "items/spaceBefore", "items/spaceAfter",
+      "items/font/name", "items/font/size", "items/font/bold", "items/font/italic", "items/font/underline", "items/font/color",
+    ].join(","));
+    const ts = body.tables;
+    ts.load("items/nestingLevel,items/values,items/styleBuiltIn,items/headerRowCount");
     await context.sync();
-    const outline = formatOutline(ps.items.map((p) => ({
-      text: p.text ?? "", style: String(p.styleBuiltIn), list: p.isListItem, table: p.tableNestingLevel > 0,
-    })), max);
-    return { ...outline, paragraphs: ps.items.length };
+    const tables = topLevelTables(ts).map((t): OutlineTable => ({
+      values: t.values ?? [], style: String(t.styleBuiltIn ?? ""), headerRows: t.headerRowCount ?? 0,
+    }));
+    const extras = await readExtras(context);
+    const outline = formatOutline(ps.items.map((p): OutlineParagraph => ({
+      text: p.text ?? "",
+      style: String(p.styleBuiltIn),
+      list: p.isListItem,
+      table: p.tableNestingLevel > 0,
+      format: {
+        font: p.font.name ?? null,
+        size: p.font.size ?? null,
+        bold: p.font.bold ?? null,
+        italic: p.font.italic ?? null,
+        underline: p.font.underline == null || p.font.underline === "Mixed" ? null : p.font.underline !== "None",
+        color: p.font.color ?? null,
+        alignment: p.alignment,
+        lineSpacing: p.lineSpacing,
+        firstLineIndent: p.firstLineIndent,
+        leftIndent: p.leftIndent,
+        spaceBefore: p.spaceBefore,
+        spaceAfter: p.spaceAfter,
+      },
+    })), max, tables, extras);
+    return { ...outline, paragraphs: ps.items.length, tables: tables.length };
   });
 }
 

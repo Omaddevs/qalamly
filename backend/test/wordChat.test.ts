@@ -53,6 +53,16 @@ describe("word tools", () => {
     expect(parseToolCall("format_text", { target: { type: "document" }, font: { color: "red" } }).ok).toBe(false);
     expect(parseToolCall("delete_everything", {}).ok).toBe(false);
   });
+
+  it("checks table actions", () => {
+    expect(parseToolCall("edit_table_cells", { table: 1, cells: [{ row: 2, column: 3, text: "5" }] }).ok).toBe(true);
+    expect(parseToolCall("edit_table_cells", { table: 1, cells: [{ row: 2, column: 3 }] }).ok).toBe(false);
+    expect(parseToolCall("edit_table_cells", { table: 0, cells: [{ row: 1, column: 1, bold: true }] }).ok).toBe(false);
+    expect(parseToolCall("edit_table_rows", { table: 2, action: "insert", row: 1, values: [["a", "b"]] }).ok).toBe(true);
+    expect(parseToolCall("merge_table_cells", { table: 1, from_row: 2, from_column: 1, to_row: 1, to_column: 2 }).ok).toBe(false);
+    expect(parseToolCall("format_tables", { which: "table" }).ok).toBe(false);
+    expect(parseToolCall("format_tables", { which: "table", table: 3, style: "TableGrid" }).ok).toBe(true);
+  });
 });
 
 describe("chat in Word", () => {
@@ -94,8 +104,38 @@ describe("chat in Word", () => {
     const call = { stop_reason: "tool_use" as const, content: [toolUse("t", "track_changes", { on: true })] };
     const { client, requests } = fakeClient(Array.from({ length: 10 }, () => ({ ...call })));
     const out = await new ClaudeAi("key", "m", client).chat(input);
-    expect(requests).toHaveLength(5);
-    expect(out.actions).toHaveLength(4);
+    expect(requests).toHaveLength(9);
+    expect(out.actions).toHaveLength(8);
+  });
+
+  it("shows a long document condensed and answers reading tools on the server", async () => {
+    const lines = Array.from({ length: 3000 }, (_, i) => i % 500 === 0 ? `[${i}] H1: Bob ${i / 500 + 1}` : `[${i}] ${"matn ".repeat(10)}${i}`);
+    lines[2400] = "[2400] Shartnoma muddati 2025-yil";
+    const long = { ...input, document: ["Body text: Times New Roman · 14pt", ...lines].join("\n") };
+    const { client, requests } = fakeClient([
+      { stop_reason: "tool_use", content: [toolUse("r1", "find_in_document", { text: "shartnoma MUDDATI" })] },
+      { stop_reason: "tool_use", content: [toolUse("r2", "read_document", { from: 2399, to: 2401 })] },
+      { stop_reason: "tool_use", content: [toolUse("t1", "replace_text", { find: "2025-yil", replace: "2026-yil" })] },
+      { content: [text("Muddatni yangilayman.")] },
+    ]);
+    const out = await new ClaudeAi("key", "m", client).chat(long);
+
+    const first = String(requests[0]?.messages[0]?.content);
+    expect(first.length).toBeLessThan(85_000);
+    expect(first).toContain("Long document: 3000 paragraphs");
+    expect(first).toContain("[2000] H1: Bob 5");
+    expect(first).not.toContain("[2400]");
+    expect(requests[0]?.tools?.map((t) => t.name)).toContain("read_document");
+    expect(requests[1]?.messages.at(-1)?.content).toMatchObject([{ type: "tool_result", content: "[2400] Shartnoma muddati 2025-yil" }]);
+    const read = (requests[2]?.messages.at(-1)?.content as { content: string }[])[0]?.content ?? "";
+    expect(read.split("\n").map((l) => l.slice(0, 7))).toEqual(["[2399] ", "[2400] ", "[2401] "]);
+    expect(out.actions).toEqual([{ tool: "replace_text", find: "2025-yil", replace: "2026-yil" }]);
+  });
+
+  it("a short document goes whole, without reading tools", async () => {
+    const { client, requests } = fakeClient([{ content: [text("Javob")] }]);
+    await new ClaudeAi("key", "m", client).chat(input);
+    expect(requests[0]?.tools?.map((t) => t.name)).not.toContain("read_document");
   });
 
   it("outside Word sends no tools", async () => {
