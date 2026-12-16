@@ -1,6 +1,6 @@
 # qalamly — landing
 
-Static site for the Word (and, later, Excel) add-in: no build step, no third-party requests
+Static site for the Word and Excel add-ins: no build step, no third-party requests
 (fonts are self-hosted). Three pages, each in Uzbek, Russian and English:
 
 | File | What |
@@ -10,6 +10,8 @@ Static site for the Word (and, later, Excel) add-in: no build step, no third-par
 | `support.html` | Install guide, beta manifest instructions, troubleshooting (AppSource requires a support URL) |
 | `assets/site.js` | Russian and English texts, language switch, product mock, tabs, menu |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
+| `assets/hero.js`, `assets/hero.css` | The hero: one window that turns into Word, Excel and PowerPoint |
+| `assets/excel.js`, `assets/excel.css` | The Excel section (`#excel`): the live chat demo and the Excel tools |
 
 The Uzbek text is in the HTML. Russian and English are in `assets/site.js` (`T.ru`, `T.en`),
 keyed by each element's `data-i18n`. `?lang=ru` opens a page in a given language.

@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>qalamly — Word, Excel va PowerPoint uçun AI yordamçi</title>
-  <meta name="description" content="Tarjima, Kirill ↔ Lotin, AI yozuvçi, akademik formatlaş va 19 ta hujjat şabloni — Microsoft Word içidagi bitta panelda. Excel va PowerPoint versiyalari tez orada.">
+  <meta name="description" content="Word va Excel içidagi AI yordamçi: tarjima, Kirill ↔ Lotin, AI yozuvçi, formulalar, diagrammalar va tayyor şablonlar — bitta panelda. PowerPoint versiyasi tez orada.">
   <meta name="theme-color" content="#eceef2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="qalamly — Word, Excel va PowerPoint uçun AI yordamçi">
-  <meta property="og:description" content="Word'dan çiqmasdan tarjima qiling, lotinga öğiring, matnni tahrirlang va formatlang.">
+  <meta property="og:description" content="Word va Excel'dan çiqmasdan tarjima qiling, matnni tahrirlang, formulalar yozdiring va jadvallarni tahlil qiling.">
   <meta property="og:image" content="assets/icon-128.png">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preload" href="assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=2">
-  <link rel="stylesheet" href="assets/hero.css?v=2">
+  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/hero.css?v=3">
+  <link rel="stylesheet" href="assets/excel.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Asosiy qismga ötiş</a>
@@ -67,6 +68,7 @@
       <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
       <nav class="links" aria-label="Menu">
         <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+        <a href="#excel" class="nav-xl"><img src="assets/apps/excel.png" alt="">Excel</a>
         <a href="#qanday" data-i18n="nav.how">Qanday işlaydi</a>
         <a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a>
         <a href="#ornatis" data-i18n="nav.install">Örnatiş</a>
@@ -81,17 +83,18 @@
             <button type="button" role="menuitemradio" data-set-lang="en" aria-checked="false">English <b>EN</b></button>
           </div>
         </div>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Word'ga qöşiş</span></a>
+        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qöşiş</span></a>
         <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
       </div>
     </div>
     <div class="mobile-menu" id="mobile-menu">
       <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="#excel">Excel</a>
       <a href="#qanday" data-i18n="nav.how">Qanday işlaydi</a>
       <a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a>
       <a href="#ornatis" data-i18n="nav.install">Örnatiş</a>
       <a href="#savollar" data-i18n="nav.faq">Savollar</a>
-      <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Word'ga qöşiş</span></a>
+      <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qöşiş</span></a>
     </div>
   </div>
 </header>
@@ -115,11 +118,11 @@
     <p class="sub reveal" data-i18n="hx.sub">Tarjima, Kirill ↔ Lotin, imlo, formulalar va taqdimotlar — Office ilovalaringiz içidagi bitta panelda. Hujjatdan çiqmasdan.</p>
 
     <div class="play-wrap reveal">
-      <a class="play" data-get data-os-link="" id="hero-play" href="#ornatis"><span class="spk" aria-hidden="true">✦</span><span data-i18n="hero.cta">Word'ga bepul qöşiş</span></a>
+      <a class="play" data-get data-os-link="" id="hero-play" href="#ornatis"><span class="spk" aria-hidden="true">✦</span><span data-i18n="hero.cta">Word va Excel'ga qöşiş</span></a>
       <span class="mascot" aria-hidden="true"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></span>
       <span class="zip" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>
-    <p class="play-note reveal" data-i18n="hero.note2">Windows, macOS va brauzer · örnatiş 1 daqiqa</p>
+    <p class="play-note reveal" data-i18n="hero.note2">Bepul · Windows, macOS va brauzer · örnatiş 1 daqiqa</p>
 
     <!-- The showcase: one window that turns into Word, Excel and PowerPoint, each with qalamly at work. -->
     <div class="hx-show reveal" id="hx-show">
@@ -215,7 +218,7 @@
 
       <div class="hx-dock" role="tablist" aria-label="Word / Excel / PowerPoint">
         <button type="button" role="tab" data-app="word" aria-selected="true"><img src="assets/apps/word.png" alt="">Word<i class="bar"></i></button>
-        <button type="button" role="tab" data-app="excel" aria-selected="false"><img src="assets/apps/excel.png" alt="">Excel <span class="tag" data-i18n="soon">Tez orada</span><i class="bar"></i></button>
+        <button type="button" role="tab" data-app="excel" aria-selected="false"><img src="assets/apps/excel.png" alt="">Excel <span class="tag new" data-i18n="xl.new">Yangi</span><i class="bar"></i></button>
         <button type="button" role="tab" data-app="ppt" aria-selected="false"><img src="assets/apps/powerpoint.png" alt="">PowerPoint <span class="tag" data-i18n="soon">Tez orada</span><i class="bar"></i></button>
       </div>
     </div>
@@ -253,14 +256,14 @@
       <!-- 3. Install, for the visitor's system. -->
       <article class="bc lime reveal">
         <span class="bc-tag" data-i18n="bc.3.tag">1 daqiqa</span>
-        <h3 data-i18n="bc.3.h">Word'ga qöşing</h3>
-        <p data-i18n="bc.3.p">Word → Qöşimçalar → „qalamly" → Qöşiş</p>
+        <h3 data-i18n="bc.3.h">Word va Excel'ga qöşing</h3>
+        <p data-i18n="bc.3.p">Word yoki Excel → Qöşimçalar → „qalamly" → Qöşiş</p>
         <div class="os-pills">
           <a class="os-pill" data-get data-os-link="win" href="#ornatis"><svg viewBox="0 0 24 24"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</a>
           <a class="os-pill" data-get data-os-link="mac" href="#ornatis"><svg viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>macOS</a>
           <a class="os-pill" data-get data-os-link="web" href="#ornatis"><svg><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></a>
         </div>
-        <div class="box-3d" aria-hidden="true"><span class="lid-3d"></span><span class="face"><img src="assets/apps/word.png" alt=""></span><span class="side"></span></div>
+        <div class="box-3d" aria-hidden="true"><span class="lid-3d"></span><span class="face"><img src="assets/apps/excel.png" alt=""></span><span class="side"></span></div>
         <a class="bc-beta" href="manifest.xml" download="qalamly.xml" data-beta><svg><use href="#i-down"/></svg><span data-i18n="get.manifest">Beta: manifest faylini yuklab oliş</span></a>
       </article>
     </div>
@@ -294,13 +297,13 @@
         <div class="viz"><div class="plat" aria-hidden="true"><div>Windows<i></i><span>✓</span></div><div>macOS<i></i><span>✓</span></div><div><span data-i18n="st.3.web" style="color:inherit;font-size:inherit">Brauzer</span><i></i><span>✓</span></div></div></div>
         <div class="big">3 <em data-i18n="st.3.em">platforma</em></div>
         <b data-i18n="st.3.b">Bitta plagin — hamma joyda</b>
-        <small data-i18n="st.3.s">Word for Windows, Mac va office.com</small>
+        <small data-i18n="st.3.s">Word va Excel — Windows, Mac va office.com</small>
       </article>
       <article class="stat reveal">
         <div class="viz"><div class="pages" aria-hidden="true"><i></i><i></i><i></i></div></div>
-        <div class="big">19</div>
-        <b data-i18n="st.4.b">Hujjat şabloni</b>
-        <small data-i18n="st.4.s">Kurs işidan şartnomagaça</small>
+        <div class="big">27</div>
+        <b data-i18n="st.4.b">Tayyor şablon</b>
+        <small data-i18n="st.4.s">19 ta Word hujjati va 8 ta Excel jadvali</small>
       </article>
     </div>
   </div>
@@ -321,7 +324,7 @@
 
     <div class="feat-side reveal">
       <div>
-        <a class="chip-label" href="#qanday"><span data-i18n="feat.chip">Imkoniyatlar</span><svg><use href="#i-arrow"/></svg></a>
+        <a class="chip-label" href="#qanday"><span data-i18n="feat.chip">Word imkoniyatlari</span><svg><use href="#i-arrow"/></svg></a>
         <h2 class="h2" data-i18n="feat.title">Hujjat ustidagi har bir iş <span class="grey">— bitta panelda</span></h2>
         <p class="feat-desc" id="feat-desc"></p>
         <a class="link-arrow" data-get href="#ornatis"><span data-i18n="cta.try">Bepul sinab köring</span><svg><use href="#i-arrow"/></svg></a>
@@ -332,6 +335,155 @@
         <span class="count"><span id="feat-n">01</span><span>/06</span></span>
         <button class="round dark" type="button" id="feat-next" aria-label="Keyingi / Next"><svg><use href="#i-arrow"/></svg></button>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- Excel: a dark stage with a live demo (excel.js plays it) and the Excel tools. -->
+<section class="xl" id="excel">
+  <div class="xl-bg" aria-hidden="true"><span class="xl-orb o1"></span><span class="xl-orb o2"></span><span class="xl-orb o3"></span><div class="xl-grid"></div></div>
+  <div class="wrap">
+    <div class="xl-head reveal">
+      <span class="xl-badge"><img src="assets/apps/excel.png" alt=""><span data-i18n="xl.badge">qalamly for Excel</span><b data-i18n="xl.new">Yangi</b></span>
+      <h2 class="xl-h2" data-i18n="xl.title">Excel'ga <em>ayting</em> — u özi bajaradi</h2>
+      <p class="xl-lead" data-i18n="xl.lead">Formulalar, diagrammalar, saralaş, şartli formatlaş va pivot jadvallar — oddiy söz bilan. Qalamly kitobingizni öqiydi, özgarişni darhol kiritadi va har birini bir tugma bilan qaytaradi.</p>
+    </div>
+
+    <div class="xd reveal" id="xd" data-step="0">
+      <div class="xd-win">
+        <div class="xd-top">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="xd-title"><img src="assets/apps/excel.png" alt=""><span data-i18n="xd.file">Savdo 2026.xlsx — Excel</span></span>
+          <span class="xd-live"><i></i><span data-i18n="xd.live">Jonli namoyiş</span></span>
+        </div>
+        <div class="xd-ribbon" aria-hidden="true"><span data-i18n="xd.r.home">Asosiy</span><span data-i18n="xd.r.insert">Qöşiş</span><span data-i18n="xd.r.formulas">Formulalar</span><span data-i18n="xd.r.data">Maʼlumotlar</span><span class="q"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span></div>
+        <div class="xd-body">
+          <div class="xd-sheet" aria-hidden="true">
+            <div class="xd-fx"><b id="xd-cell">E2</b><i>fx</i><span class="xd-f f0"></span><span class="xd-f f1">=SUM(B2:D2)</span><span class="xd-f f2">=SUM(E2:E6)</span><span class="xd-f f3">=RANK(E2;$E$2:$E$6)&lt;=3</span></div>
+            <div class="xd-grid">
+              <span class="hd"></span><span class="hd">A</span><span class="hd">B</span><span class="hd">C</span><span class="hd">D</span><span class="hd">E</span>
+              <span class="rn">1</span><span class="c th" data-i18n="xd.h.region">Hudud</span><span class="c th n" data-i18n="mock.x.m1">Yanvar</span><span class="c th n" data-i18n="mock.x.m2">Fevral</span><span class="c th n" data-i18n="mock.x.m3">Mart</span><span class="c th n tot" data-i18n="xd.h.total">Jami</span>
+              <span class="rn">2</span><span class="c">Toshkent</span><span class="c n">184,2</span><span class="c n">201,7</span><span class="c n">188,0</span><span class="c n tot top" style="--b:1;--i:0">573,9</span>
+              <span class="rn">3</span><span class="c">Samarqand</span><span class="c n">96,5</span><span class="c n">104,3</span><span class="c n">110,8</span><span class="c n tot top" style="--b:.54;--i:1">311,6</span>
+              <span class="rn">4</span><span class="c">Buxoro</span><span class="c n">72,1</span><span class="c n">79,4</span><span class="c n">85,6</span><span class="c n tot" style="--b:.41;--i:2">237,1</span>
+              <span class="rn">5</span><span class="c">Fargʻona</span><span class="c n">88,0</span><span class="c n">91,2</span><span class="c n">97,5</span><span class="c n tot top" style="--b:.48;--i:3">276,7</span>
+              <span class="rn">6</span><span class="c">Namangan</span><span class="c n">64,3</span><span class="c n">70,8</span><span class="c n">76,1</span><span class="c n tot" style="--b:.37;--i:4">211,2</span>
+              <span class="rn">7</span><span class="c sum" data-i18n="xd.h.total">Jami</span><span class="c n sum">505,1</span><span class="c n sum">547,4</span><span class="c n sum">558,0</span><span class="c n sum tot">1 610,5</span>
+              <span class="rn">8</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+              <span class="rn">9</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+              <span class="rn">10</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+              <span class="rn">11</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+              <span class="rn">12</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+              <span class="rn">13</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+            </div>
+            <div class="xd-chart">
+              <b data-i18n="xd.chart">Jami savdo, mln söm</b>
+              <div class="bars"><i style="--h:100%"><em>573,9</em></i><i style="--h:54%"><em>311,6</em></i><i style="--h:41%"><em>237,1</em></i><i style="--h:48%"><em>276,7</em></i><i style="--h:37%"><em>211,2</em></i></div>
+              <div class="lbl"><span>TSH</span><span>SAM</span><span>BUX</span><span>FAR</span><span>NAM</span></div>
+            </div>
+            <div class="xd-tabs"><span class="on" data-i18n="xd.sheet">Savdo</span><span data-i18n="xd.sheet2">Xarajatlar</span><span>+</span></div>
+          </div>
+
+          <aside class="xd-pane">
+            <div class="xd-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="xd-prog" aria-hidden="true"><i></i><i></i><i></i></span></div>
+            <div class="xd-turns">
+              <div class="xd-turn" data-k="1">
+                <div class="xd-me" data-i18n="xd.1.ask">Jami ustuni va qatorini qöş, jadvalni çiroyli qil</div>
+                <div class="xd-ai">
+                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <p data-i18n="xd.1.ans">Tayyor — 3 ta özgariş kiritildi:</p>
+                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a1">E2:E6 — <code>=SUM</code> formulasi</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a2">7-qator — umumiy jami</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a3">Sarlavha, ranglar va son formati</span></li></ul>
+                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Qaytariş</span></span>
+                </div>
+              </div>
+              <div class="xd-turn" data-k="2">
+                <div class="xd-me" data-i18n="xd.2.ask">Hududlar böyiça diagramma yasa</div>
+                <div class="xd-ai">
+                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <p data-i18n="xd.2.ans">Ustunli diagramma qöşildi.</p>
+                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.2.a1">Manba: A2:A6 va E2:E6</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.2.a2">Sarlavha va qiymat belgilari</span></li></ul>
+                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Qaytariş</span></span>
+                </div>
+              </div>
+              <div class="xd-turn" data-k="3">
+                <div class="xd-me" data-i18n="xd.3.ask">Eng yaxşi 3 ta hududni belgilab ber</div>
+                <div class="xd-ai">
+                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <p data-i18n="xd.3.ans">Toshkent, Samarqand va Fargʻona yaşil bilan belgilandi.</p>
+                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.3.a1">Şartli formatlaş: Top 3</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.3.a2">E ustunida maʼlumot çiziqlari</span></li></ul>
+                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Qaytariş</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="xd-input"><span data-i18n="xd.placeholder">Excel'ga nima qilishni ayting…</span><b><svg><use href="#i-send"/></svg></b></div>
+          </aside>
+        </div>
+      </div>
+      <div class="xd-steps" role="group" aria-label="Demo">
+        <button type="button" data-go="1"><b>01</b><span data-i18n="xd.s1">Hisob va bezak</span></button>
+        <button type="button" data-go="2"><b>02</b><span data-i18n="xd.s2">Diagramma</span></button>
+        <button type="button" data-go="3"><b>03</b><span data-i18n="xd.s3">Tahlil</span></button>
+      </div>
+    </div>
+
+    <div class="xk">
+      <article class="xk-c xk-chat reveal">
+        <span class="xk-k"><svg><use href="#i-chat"/></svg>AI Chat</span>
+        <div class="xk-big">35<em>+</em></div>
+        <h3 data-i18n="xk.chat.h">Amal — oddiy söz bilan</h3>
+        <p data-i18n="xk.chat.p">Chat kitobingizni körib, özgarişni töğridan-töğri kiritadi: formula, saralaş, filtr, jadval, diagramma, pivot, varaqlar va boşqalar.</p>
+        <div class="xk-cloud" aria-hidden="true"><span data-i18n="xk.t.sort">Saralaş</span><span data-i18n="xk.t.filter">Filtr</span><span data-i18n="xk.t.pivot">Pivot jadval</span><span data-i18n="xk.t.cf">Şartli format</span><span data-i18n="xk.t.chart">Diagramma</span><span data-i18n="xk.t.dup">Dublikatlar</span><span data-i18n="xk.t.dv">Röyxat (validatsiya)</span><span data-i18n="xk.t.freeze">Qatorni qotiriş</span><span data-i18n="xk.t.sheets">Varaqlar</span><span data-i18n="xk.t.protect">Himoya</span></div>
+      </article>
+
+      <article class="xk-c xk-fx reveal">
+        <span class="xk-k"><svg><use href="#i-pen"/></svg><span data-i18n="xk.fx.k">Formulalar</span></span>
+        <div class="xk-big">105</div>
+        <h3 data-i18n="xk.fx.h">Funksiya — tuşuntiriş bilan</h3>
+        <p data-i18n="xk.fx.p">Maydonlarni töldiring — formula katakda işlaydi. Yoki söz bilan ayting: AI yozib beradi yoki mavjudini tuşuntiradi.</p>
+        <div class="xk-formula" aria-hidden="true"><span class="fn">XLOOKUP</span><span class="arg">A2</span><span class="arg">Narxlar!A:A</span><span class="arg on">Narxlar!C:C</span></div>
+      </article>
+
+      <article class="xk-c xk-tpl reveal">
+        <span class="xk-k"><svg><use href="#i-file"/></svg><span data-i18n="xk.tpl.k">Şablonlar</span></span>
+        <h3 data-i18n="xk.tpl.h">8 ta tayyor jadval — bir bosişda</h3>
+        <p data-i18n="xk.tpl.p">Formulalar, formatlar va diagrammalar tayyor — faqat öz raqamlaringizni yozasiz.</p>
+        <div class="xk-tiles" aria-hidden="true">
+          <span style="--c:#21a366"><i></i><span data-i18n="xk.tpl.1">Oylik budjet</span></span>
+          <span style="--c:#185abd"><i></i><span data-i18n="xk.tpl.2">Hisob-faktura</span></span>
+          <span style="--c:#8b7cf6"><i></i><span data-i18n="xk.tpl.3">Ish haqi vedomosti</span></span>
+          <span style="--c:#f38a6c"><i></i><span data-i18n="xk.tpl.4">Ombor hisobi</span></span>
+          <span style="--c:#2bb59a"><i></i><span data-i18n="xk.tpl.5">Davomat tabeli</span></span>
+          <span style="--c:#c6f432"><i></i><span data-i18n="xk.tpl.6">Kredit kalkulyatori</span></span>
+          <span style="--c:#9cc0ff"><i></i><span data-i18n="xk.tpl.7">Vazifalar nazorati</span></span>
+          <span style="--c:#107c41"><i></i><span data-i18n="xk.tpl.8">Savdo hisoboti</span></span>
+        </div>
+      </article>
+
+      <article class="xk-c xk-tr reveal">
+        <span class="xk-k"><svg><use href="#i-translate"/></svg><span data-i18n="mock.n.tr">Tarjima</span></span>
+        <h3 data-i18n="xk.tr.h">Kataklarni tarjima qiling</h3>
+        <p data-i18n="xk.tr.p">Matnli kataklar 7 tilga öğiriladi — formulalar, sonlar va sanalarga tegilmaydi.</p>
+        <div class="xk-cells" aria-hidden="true"><span>Mahsulot</span><svg><use href="#i-arrow"/></svg><span class="on">Product</span><span>Narxi</span><svg><use href="#i-arrow"/></svg><span class="on">Price</span></div>
+      </article>
+
+      <article class="xk-c xk-rv reveal">
+        <span class="xk-k"><svg><use href="#i-check"/></svg><span data-i18n="xk.rv.k">Tekşiruv</span></span>
+        <h3 data-i18n="xk.rv.h">Imlo, Kirill ↔ Lotin, soliştiriş</h3>
+        <p data-i18n="xk.rv.p">Kataklardagi xatolarni topadi, alifboni öğiradi va ikki varaq orasidagi farqni körsatadi.</p>
+        <div class="xk-rows" aria-hidden="true"><span><s>Toshkenet</s><b>Toshkent</b></span><span><s>Самарқанд</s><b>Samarqand</b></span></div>
+      </article>
+
+      <article class="xk-c xk-cl reveal">
+        <span class="xk-k"><svg><use href="#i-format"/></svg><span data-i18n="xk.cl.k">Formatlaş va tozalaş</span></span>
+        <h3 data-i18n="xk.cl.h">Tartibsiz jadval — bir bosişda toza</h3>
+        <p data-i18n="xk.cl.p">Söm formati, çiroyli jadval, ortiqça böşliqlar va matn körinişidagi sonlar.</p>
+        <div class="xk-ba" aria-hidden="true"><span class="b">"  1250000 "</span><svg><use href="#i-arrow"/></svg><span class="a">1 250 000 söm</span></div>
+      </article>
+    </div>
+
+    <div class="xl-foot reveal">
+      <span class="xl-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xl.undo">Har bir özgariş — bitta <b>«Qaytariş»</b> tugmasi bilan bekor qilinadi</span></span>
+      <a class="btn btn-brand lg" data-get data-app-link="excel" href="#ornatis"><img src="assets/apps/excel.png" alt="" class="btn-app"><span data-i18n="xl.cta">Excel'ga bepul qöşiş</span><svg><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </section>
@@ -418,7 +570,7 @@
 <section class="section" id="ilovalar">
   <div class="wrap">
     <div class="center reveal">
-      <span class="pill-label" data-i18n="apps.eyebrow">Uç ilova — bitta yordamçi</span>
+      <span class="pill-label" data-i18n="apps.eyebrow">Bitta yordamçi — uç ilova</span>
       <h2 class="h2" data-i18n="apps.title">Siz işlaydigan joyda — <em>Word</em>, <em>Excel</em> va <em>PowerPoint</em> içida</h2>
       <p class="lead" data-i18n="apps.lead">Brauzer va ilova orasida nusxalab yuriş şart emas. Qalamly ofis dasturining yon panelida oçiladi va hujjatingiz bilan töğridan-töğri işlaydi.</p>
     </div>
@@ -428,14 +580,14 @@
         <h3>qalamly for Word <span class="state live"><i></i><span data-i18n="apps.live">Hozir mavjud</span></span></h3>
         <p data-i18n="apps.word.lead">Referat, kurs işi, xat yoki şartnoma — hujjat ustidagi har qanday iş uçun.</p>
         <div class="tags"><span>AI Chat</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span><span data-i18n="feat.wr.t">AI yozuvçi</span><span data-i18n="feat.tp.n">Şablonlar</span><span data-i18n="apps.tag.fm">Formatlaş</span></div>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.add">Word'ga qöşiş</span><svg><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.word">Word'ga qöşiş</span><svg><use href="#i-arrow"/></svg></a>
       </article>
       <article class="app reveal">
         <div class="app-top"><img class="icon" src="assets/apps/excel.png" alt="Microsoft Excel"><span class="go"><svg><use href="#i-upright"/></svg></span></div>
-        <h3>qalamly for Excel <span class="state soon"><i></i><span data-i18n="apps.soon">Işlab çiqilmoqda</span></span></h3>
-        <p data-i18n="apps.excel.lead">Jadvallar bilan işlaşni osonlaştiradigan versiya ustida işlayapmiz. Rejadagi imkoniyatlar:</p>
-        <div class="tags"><span data-i18n="apps.excel.t1">Formulalar</span><span data-i18n="apps.excel.t2">Jadval tahlili</span><span>Kirill ↔ Lotin</span><span data-i18n="apps.excel.t3">Kataklarni tarjima</span><span data-i18n="apps.excel.t4">Tozalaş</span></div>
-        <a class="btn btn-soft" data-notify href="https://t.me/qalamai_uz" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="apps.notify">Çiqqanda xabar beriş</span></a>
+        <h3>qalamly for Excel <span class="state live xl-live"><i></i><span data-i18n="apps.live">Hozir mavjud</span></span></h3>
+        <p data-i18n="apps.excel.lead">Söz bilan ayting — formula, diagramma, saralaş va formatlaşni özi bajaradi. Har bir özgariş bir tugma bilan qaytariladi.</p>
+        <div class="tags"><span>AI Chat</span><span data-i18n="apps.excel.t1">Formulalar</span><span data-i18n="feat.tp.n">Şablonlar</span><span data-i18n="apps.excel.t3">Kataklarni tarjima</span><span data-i18n="apps.excel.t5">Imlo</span><span>Kirill ↔ Lotin</span><span data-i18n="apps.excel.t4">Tozalaş</span></div>
+        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.excel">Excel'ga qöşiş</span><svg><use href="#i-arrow"/></svg></a>
       </article>
       <article class="app reveal">
         <div class="app-top"><img class="icon" src="assets/apps/powerpoint.png" alt="Microsoft PowerPoint"><span class="go"><svg><use href="#i-upright"/></svg></span></div>
@@ -457,7 +609,7 @@
     </div>
     <div class="trust">
       <div class="reveal"><span class="ic"><svg><use href="#i-cursor"/></svg></span><b data-i18n="tr.1.t">Faqat siz tanlagan qism</b><span data-i18n="tr.1.d">Matn serverga faqat amal bajarilganda yuboriladi.</span></div>
-      <div class="reveal"><span class="ic"><svg><use href="#i-eye"/></svg></span><b data-i18n="tr.2.t">Avval körasiz</b><span data-i18n="tr.2.d">Hujjatdagi har bir özgariş oldin panelda körsatiladi.</span></div>
+      <div class="reveal"><span class="ic"><svg><use href="#i-eye"/></svg></span><b data-i18n="tr.2.t">Nazorat sizda</b><span data-i18n="tr.2.d">Word'da özgariş avval panelda körinadi, Excel'da bir tugma bilan qaytariladi.</span></div>
       <div class="reveal"><span class="ic"><svg><use href="#i-lock"/></svg></span><b data-i18n="tr.3.t">Saqlanmaydi</b><span data-i18n="tr.3.d">Hujjat mazmuni roziligingizsiz saqlanmaydi.</span></div>
       <div class="reveal"><span class="ic"><svg><use href="#i-key"/></svg></span><b data-i18n="tr.4.t">Xavfsiz ulaniş</b><span data-i18n="tr.4.d">Barça aloqa HTTPS orqali, maxfiy kalitlar kompyuteringizda yöq.</span></div>
     </div>
@@ -469,7 +621,7 @@
   <div class="wrap">
     <div class="center reveal">
       <span class="pill-label" data-i18n="inst.eyebrow">Örnatiş</span>
-      <h2 class="h2" data-i18n="inst.title">Yuklab oliş <em>şart emas</em> — Word'ning öz içidan qöşiladi</h2>
+      <h2 class="h2" data-i18n="inst.title">Yuklab oliş <em>şart emas</em> — Word va Excel'ning öz içidan qöşiladi</h2>
       <p class="lead" data-i18n="inst.lead">Plagin Microsoft'ning qöşimçalar dökoni orqali örnatiladi va avtomatik yangilanadi.</p>
     </div>
     <div class="install">
@@ -481,26 +633,26 @@
           <button type="button" role="tab" aria-selected="false" data-os="web" id="os-web" aria-controls="steps-web" data-i18n="inst.web">Brauzer</button>
         </div>
         <ol class="olist" id="steps-win" role="tabpanel" aria-labelledby="os-win">
-          <li><span data-i18n="inst.win.1">Microsoft Word'ni oching va istalgan hujjatni yarating.</span></li>
+          <li><span data-i18n="inst.win.1">Microsoft Word yoki Excel'ni oching va istalgan fayl yarating.</span></li>
           <li><span data-i18n="inst.win.2"><b>Boş sahifa</b> (Home) → <b>Qöşimçalar</b> (Add-ins) tugmasini bosing. Eski versiyalarda: <b>Qöşiş</b> (Insert) → <b>Qöşimçalarni oliş</b> (Get Add-ins).</span></li>
           <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
           <li><span data-i18n="inst.win.4"><b>Qöşiş</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo böladi.</span></li>
         </ol>
         <ol class="olist" id="steps-mac" role="tabpanel" aria-labelledby="os-mac" hidden>
-          <li><span data-i18n="inst.mac.1">Word for Mac'ni oching va hujjat yarating.</span></li>
+          <li><span data-i18n="inst.mac.1">Mac'da Word yoki Excel'ni oching va fayl yarating.</span></li>
           <li><span data-i18n="inst.mac.2">Menyudan <b>Qöşiş</b> (Insert) → <b>Qöşimçalar</b> (Add-ins) → <b>Qöşimçalarni oliş</b> (Get Add-ins).</span></li>
           <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
           <li><span data-i18n="inst.win.4"><b>Qöşiş</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo böladi.</span></li>
         </ol>
         <ol class="olist" id="steps-web" role="tabpanel" aria-labelledby="os-web" hidden>
-          <li><span data-i18n="inst.web.1"><b>office.com</b> saytida Word'ni oching (Microsoft hisobi bilan).</span></li>
+          <li><span data-i18n="inst.web.1"><b>office.com</b> saytida Word yoki Excel'ni oching (Microsoft hisobi bilan).</span></li>
           <li><span data-i18n="inst.web.2"><b>Boş sahifa</b> → <b>Qöşimçalar</b> (Add-ins) tugmasini bosing.</span></li>
           <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
           <li><span data-i18n="inst.win.4"><b>Qöşiş</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo böladi.</span></li>
         </ol>
         <ul class="req">
           <li data-i18n="inst.req1">Microsoft 365 (Windows, Mac yoki brauzer)</li>
-          <li data-i18n="inst.req2">Word 2021 yoki undan yangi (Word 2016/2019 da işlamaydi)</li>
+          <li data-i18n="inst.req2">Word yoki Excel 2021 va undan yangi (2016/2019 da işlamaydi)</li>
           <li data-i18n="inst.req3">Internet aloqasi</li>
         </ul>
         </div>
@@ -578,9 +730,9 @@
       <div class="panel beta reveal" id="beta">
         <span class="state"><i></i><span data-i18n="beta.badge">Beta</span></span>
         <h3 data-i18n="beta.title">Dökonda eʼlon qilingunga qadar</h3>
-        <p data-i18n="beta.text">Qalamly tez orada Microsoft dökonida paydo böladi. Hozir sinab körmoqçi bölsangiz, plagin faylini (manifest) yuklab oling va Word'ga qölda qöşing — bu bir martalik iş.</p>
-        <a class="btn btn-brand" href="manifest.xml" download="qalamly.xml"><svg><use href="#i-down"/></svg><span data-i18n="beta.download">Manifest faylini yuklab oliş</span></a>
-        <p class="small" data-i18n="beta.how">Qanday qöşiş — <a href="support.html#manifest">bosqiçma-bosqiç qöllanma</a>. Eng osoni: brauzerdagi Word (<a href="https://word.new" target="_blank" rel="noopener">word.new</a>) → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in.</p>
+        <p data-i18n="beta.text">Qalamly tez orada Microsoft dökonida paydo böladi. Hozir sinab körmoqçi bölsangiz, kerakli ilova uçun plagin faylini (manifest) yuklab oling va qölda qöşing — bu bir martalik iş.</p>
+        <div class="beta-btns"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml"><img src="assets/apps/word.png" alt=""><span data-i18n="beta.dlWord">Word uçun manifest</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml"><img src="assets/apps/excel.png" alt=""><span data-i18n="beta.dlExcel">Excel uçun manifest</span><svg><use href="#i-down"/></svg></a></div>
+        <p class="small" data-i18n="beta.how">Qanday qöşiş — <a href="support.html#manifest">bosqiçma-bosqiç qöllanma</a>. Eng osoni: brauzerdagi Word (<a href="https://word.new" target="_blank" rel="noopener">word.new</a>) yoki Excel (<a href="https://excel.new" target="_blank" rel="noopener">excel.new</a>) → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in.</p>
       </div>
     </div>
   </div>
@@ -596,12 +748,12 @@
       <a class="btn btn-soft lg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="ft.tg">Telegram orqali yozing</span></a>
     </div>
     <div class="faq reveal">
-      <details class="qa" open><summary data-i18n="faq.q1">Plaginni saytdan yuklab olib örnatiş kerakmi?</summary><p data-i18n="faq.a1">Yöq. Word plaginlari dastur sifatida örnatilmaydi — ular Word'ning içidan, „Qöşimçalar" bölimi orqali qöşiladi va avtomatik yangilanadi. Beta davrida esa manifest faylini qölda qöşiş mumkin.</p></details>
-      <details class="qa"><summary data-i18n="faq.q2">Qaysi Word versiyalarida işlaydi?</summary><p data-i18n="faq.a2">Microsoft 365 (Windows va Mac), Word 2021 va undan yangi versiyalar hamda brauzerdagi Word (office.com). Word 2016 va 2019 da işlamaydi: ular plagin panelini eski Internet Explorer / Edge dvigatelida oçadi — bunday kompyuterda brauzerdagi bepul Word'dan foydalaning. Telefon va planşet ilovalari hozirça qöllab-quvvatlanmaydi.</p></details>
+      <details class="qa" open><summary data-i18n="faq.q1">Plaginni saytdan yuklab olib örnatiş kerakmi?</summary><p data-i18n="faq.a1">Yöq. Word va Excel plaginlari dastur sifatida örnatilmaydi — ular ilovaning öz içidan, „Qöşimçalar" bölimi orqali qöşiladi va avtomatik yangilanadi. Beta davrida esa manifest faylini qölda qöşiş mumkin.</p></details>
+      <details class="qa"><summary data-i18n="faq.q2">Qaysi Word va Excel versiyalarida işlaydi?</summary><p data-i18n="faq.a2">Microsoft 365 (Windows va Mac), Word va Excel 2021 hamda undan yangi versiyalar, brauzerdagi Word va Excel (office.com). 2016 va 2019 versiyalarda işlamaydi: ular plagin panelini eski Internet Explorer / Edge dvigatelida oçadi — bunday kompyuterda brauzerdagi bepul Word yoki Excel'dan foydalaning. Telefon va planşet ilovalari hozirça qöllab-quvvatlanmaydi.</p></details>
       <details class="qa"><summary data-i18n="faq.q3">Bepulmi?</summary><p data-i18n="faq.a3">Ha, bepul boşlaş mumkin. Kirill ↔ Lotin va formatlaş hisobsiz işlaydi. AI funksiyalar (chat, tarjima, yozuvçi, şablonlar) uçun hisob kerak; bepul tarifda kunlik sörovlar soni çeklangan.</p></details>
-      <details class="qa"><summary data-i18n="faq.q4">Excel va PowerPoint versiyalari qaçon çiqadi?</summary><p data-i18n="faq.a4">Ikkalasi ham işlab çiqilmoqda: Excel uçun — formulalar va jadval tahlili, PowerPoint uçun — mavzu böyiça taqdimot yaratiş. Çiqqanini birinçilardan bilish uçun Telegram kanalimizga obuna böling.</p></details>
+      <details class="qa"><summary data-i18n="faq.q4">Excel'da nimalar qila oladi?</summary><p data-i18n="faq.a4">Chatga söz bilan ayting — formula yozadi, saralaydi, filtrlaydi, jadval, diagramma va pivot jadval yaratadi, şartli formatlaş qöyadi. Yana: 105 ta funksiya tavsifi bilan, 8 ta tayyor şablon, kataklarni tarjima, imlo va Kirill ↔ Lotin tekşiruvi, ikki varaqni soliştiriş, formatlaş va tozalaş. PowerPoint versiyasi esa işlab çiqilmoqda — Telegram kanalimizda xabar beramiz.</p></details>
       <details class="qa"><summary data-i18n="faq.q5">Hujjatlarim xavfsizmi?</summary><p data-i18n="faq.a5">Serverga faqat siz tanlagan matn va faqat amal bajarilganda yuboriladi; hujjat mazmuni roziligingizsiz saqlanmaydi. Batafsil — <a href="privacy.html">maxfiylik siyosatida</a>.</p></details>
-      <details class="qa"><summary data-i18n="faq.q6">Hujjatdagi formatlaş buzilmaydimi?</summary><p data-i18n="faq.a6">Yöq. Özgarişlar Word'ning öz vositalari bilan kiritiladi: har bir sözning şrifti va uslubi saqlanadi, istalgan özgarişni <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan qaytarasiz.</p></details>
+      <details class="qa"><summary data-i18n="faq.q6">Hujjat yoki jadvaldagi formatlaş buzilmaydimi?</summary><p data-i18n="faq.a6">Yöq. Özgarişlar Word'ning öz vositalari bilan kiritiladi: har bir sözning şrifti va uslubi saqlanadi, istalgan özgarişni <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan qaytarasiz. Excel plagin özgarişlarini <kbd>Ctrl</kbd>+<kbd>Z</kbd> bilan qaytarmaydi — u yerda har bir amal yonida «Qaytariş» tugmasi bor.</p></details>
       <details class="qa"><summary data-i18n="faq.q7">Qaysi tillarda işlaydi?</summary><p data-i18n="faq.a7">Interfeys — özbek, rus va ingliz tillarida. Tarjima 7 til orasida: özbek, rus, ingliz, turk, nemis, italyan va fransuz.</p></details>
     </div>
   </div>
@@ -609,9 +761,9 @@
 
 <section class="cta reveal">
   <span class="state"><i></i><span data-i18n="cta.badge">Özbekistonda yaratilgan</span></span>
-  <h2 data-i18n="cta.title">Keyingi hujjatingizni <em>Qalamly</em> bilan yozing</h2>
-  <p data-i18n="cta.text">Word'ni oching, Qalamly'ni qöşing — tarjima, tahrir va formatlaş endi bir tugma uzoqlikda.</p>
-  <a class="btn btn-brand lg" data-get href="#ornatis"><span data-i18n="cta.add">Word'ga qöşiş</span><svg><use href="#i-arrow"/></svg></a>
+  <h2 data-i18n="cta.title">Hujjat ham, jadval ham — <em>Qalamly</em> bilan</h2>
+  <p data-i18n="cta.text">Word yoki Excel'ni oching, Qalamly'ni qöşing — tarjima, tahrir, formulalar va diagrammalar endi bir gap uzoqlikda.</p>
+  <a class="btn btn-brand lg" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qöşiş</span><svg><use href="#i-arrow"/></svg></a>
 </section>
 </main>
 
@@ -620,10 +772,10 @@
     <div class="foot-top">
       <div>
         <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
-        <p data-i18n="ft.about">Microsoft Word, Excel va PowerPoint uçun aqlli yordamçi: tarjima, Kirill ↔ Lotin, AI yozuvçi va akademik formatlaş.</p>
+        <p data-i18n="ft.about">Microsoft Word va Excel uçun aqlli yordamçi: tarjima, Kirill ↔ Lotin, AI yozuvçi, formulalar va diagrammalar. PowerPoint — tez orada.</p>
         <a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><span><svg><use href="#i-tg"/></svg></span><span data-i18n="ft.tg">Telegram orqali yozing</span></a>
       </div>
-      <div class="foot-col"><b data-i18n="ft.product">Mahsulot</b><a href="#ilovalar">qalamly for Word</a><a href="#ilovalar">qalamly for Excel</a><a href="#ilovalar">qalamly for PowerPoint</a><a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a><a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a></div>
+      <div class="foot-col"><b data-i18n="ft.product">Mahsulot</b><a href="#imkoniyatlar">qalamly for Word</a><a href="#excel">qalamly for Excel</a><a href="#ilovalar">qalamly for PowerPoint</a><a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a><a href="#sablonlar" data-i18n="nav.templates">Şablonlar</a></div>
       <div class="foot-col"><b data-i18n="ft.help">Yordam</b><a href="#ornatis" data-i18n="nav.install">Örnatiş</a><a href="support.html" data-i18n="ft.support">Yordam markazi</a><a href="#savollar" data-i18n="nav.faq">Savollar</a></div>
       <div class="foot-col"><b data-i18n="ft.more">Boşqa</b><a href="https://t.me/qalamai_uz" target="_blank" rel="noopener" data-i18n="ft.channel">Telegram kanal</a><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a><a href="terms.html" data-i18n="ft.terms">Foydalaniş şartlari</a></div>
     </div>
@@ -636,7 +788,8 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=2" defer></script>
-<script src="assets/hero.js?v=2" defer></script>
+<script src="assets/site.js?v=3" defer></script>
+<script src="assets/hero.js?v=3" defer></script>
+<script src="assets/excel.js?v=3" defer></script>
 </body>
 </html>
