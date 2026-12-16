@@ -20,7 +20,11 @@ const FIND_MAX = 255;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const findText = z.string().min(1).max(FIND_MAX);
-const position = z.enum(["cursor", "replace_selection", "start", "end"]);
+const position = z.enum(["cursor", "replace_selection", "start", "end", "after_paragraph", "before_paragraph"]);
+const paraNo = z.number().int().min(0);
+const paraRange = z.object({ from: paraNo, to: paraNo }).strict().refine((r) => r.to >= r.from, "to must not be less than from");
+/** Which occurrences of a found text: one (from 1) and/or only within paragraphs. */
+const findScope = { occurrence: z.number().int().min(1).optional(), in_paragraphs: paraRange.optional() };
 
 const target = z.discriminatedUnion("type", [
   z.object({ type: z.literal("selection") }),
@@ -61,10 +65,11 @@ const tableValues = z.array(z.array(z.string().max(2_000)).max(63)).min(1).max(5
 
 /** The actions, as the add-in receives them. */
 export const WordAction = z.discriminatedUnion("tool", [
-  z.object({ tool: z.literal("insert_content"), markdown: z.string().min(1).max(60_000), position }),
+  z.object({ tool: z.literal("insert_content"), markdown: z.string().min(1).max(60_000), position, paragraph: paraNo.optional() })
+    .refine((a) => !a.position.endsWith("_paragraph") || a.paragraph !== undefined, "after_paragraph/before_paragraph need paragraph"),
   z.object({
-    tool: z.literal("replace_text"), find: findText, replace: z.string().max(FIND_MAX),
-    match_case: z.boolean().optional(), whole_word: z.boolean().optional(),
+    tool: z.literal("replace_text"), find: findText, replace: z.string().max(5_000),
+    match_case: z.boolean().optional(), whole_word: z.boolean().optional(), ...findScope,
   }),
   z.object({ tool: z.literal("format_text"), target, font: font.optional(), paragraph: paragraph.optional() })
     .refine((a) => a.font || a.paragraph, "give font or paragraph settings"),
@@ -88,7 +93,7 @@ export const WordAction = z.discriminatedUnion("tool", [
   }).refine((a) => a.header !== undefined || a.footer !== undefined || a.page_numbers, "give header, footer or page_numbers"),
   z.object({ tool: z.literal("insert_break"), kind: z.enum(["page", "section"]), position: z.enum(["cursor", "end"]) }),
   z.object({ tool: z.literal("insert_toc"), position: z.enum(["cursor", "start"]), title: z.string().max(100).optional() }),
-  z.object({ tool: z.literal("add_comment"), find: findText, comment: z.string().min(1).max(2_000) }),
+  z.object({ tool: z.literal("add_comment"), find: findText, comment: z.string().min(1).max(2_000), ...findScope }),
   z.object({
     tool: z.literal("clean_up"),
     empty_paragraphs: z.boolean().optional(), double_spaces: z.boolean().optional(), tabs_to_spaces: z.boolean().optional(),
@@ -114,6 +119,32 @@ export const WordAction = z.discriminatedUnion("tool", [
     tool: z.literal("merge_table_cells"), table: tableNo, from_row: rowCol, from_column: rowCol, to_row: rowCol, to_column: rowCol,
   }).refine((a) => a.to_row >= a.from_row && a.to_column >= a.from_column, "to_row/to_column must not be less than from_row/from_column"),
   z.object({ tool: z.literal("delete_table"), table: tableNo }),
+  z.object({ tool: z.literal("replace_paragraphs"), from: paraNo, to: paraNo, markdown: z.string().min(1).max(60_000) })
+    .refine((a) => a.to >= a.from, "to must not be less than from"),
+  z.object({ tool: z.literal("delete_paragraphs"), from: paraNo, to: paraNo }).refine((a) => a.to >= a.from, "to must not be less than from"),
+  z.object({
+    tool: z.literal("insert_image"), image: z.string().min(1).max(200), position: z.enum(["cursor", "end", "after_paragraph"]),
+    paragraph: paraNo.optional(), width_cm: z.number().min(0.5).max(40).optional(), align: z.enum(["left", "center", "right"]).optional(),
+  }).refine((a) => a.position !== "after_paragraph" || a.paragraph !== undefined, "after_paragraph needs paragraph"),
+  z.object({
+    tool: z.literal("resize_images"), which: z.enum(["all", "selection"]),
+    width_cm: z.number().min(0.5).max(40).optional(), max_width_cm: z.number().min(0.5).max(40).optional(),
+  }).refine((a) => a.width_cm || a.max_width_cm, "give width_cm or max_width_cm"),
+  z.object({ tool: z.literal("add_footnote"), find: findText, text: z.string().min(1).max(2_000), ...findScope }),
+  z.object({ tool: z.literal("add_link"), find: findText, url: z.string().url().max(2_000).refine((u) => /^(https?:|mailto:)/i.test(u), "http, https or mailto links only"), ...findScope }),
+  z.object({ tool: z.literal("list_level"), target, level: z.number().int().min(1).max(9) }),
+  z.object({ tool: z.literal("text_columns"), count: z.number().int().min(1).max(4), line_between: z.boolean().optional() }),
+  z.object({
+    tool: z.literal("table_borders"), table: tableNo, where: z.enum(["all", "outside", "inside"]), style: z.enum(["single", "double", "none"]),
+    width_pt: z.number().min(0.25).max(6).optional(), color: z.string().regex(HEX).optional(),
+  }),
+  z.object({
+    tool: z.literal("insert_caption"), kind: z.enum(["table", "figure"]), text: z.string().min(1).max(300),
+    table: tableNo.optional(), paragraph: paraNo.optional(), position: z.enum(["above", "below"]), align: z.enum(["left", "center", "right"]).optional(),
+  }).refine((a) => (a.kind === "table" ? a.table !== undefined : a.paragraph !== undefined), "a table caption needs table, a figure caption paragraph"),
+  z.object({ tool: z.literal("review_changes"), action: z.enum(["accept_all", "reject_all"]) }),
+  z.object({ tool: z.literal("reply_comment"), comment: z.number().int().min(1), text: z.string().min(1).max(2_000) }),
+  z.object({ tool: z.literal("resolve_comment"), comment: z.number().int().min(1) }),
 ]);
 export type WordAction = z.infer<typeof WordAction>;
 export type WordToolName = WordAction["tool"];
@@ -142,8 +173,19 @@ const TARGET_SCHEMA = {
 
 const POSITION_SCHEMA = {
   type: "string",
-  enum: ["cursor", "replace_selection", "start", "end"],
-  description: "cursor: after the paragraph with the cursor. replace_selection: in place of the selected text. start/end: of the document.",
+  enum: ["cursor", "replace_selection", "start", "end", "after_paragraph", "before_paragraph"],
+  description: "cursor: after the paragraph with the cursor. replace_selection: in place of the selected text. start/end: of " +
+    "the document. after_paragraph/before_paragraph: next to outline paragraph [paragraph].",
+} as const;
+const SCOPE_PROPS = {
+  occurrence: { type: "integer", description: "only this occurrence (1 = first found, counted within in_paragraphs if given)" },
+  in_paragraphs: {
+    type: "object",
+    description: "only look within outline paragraphs from..to",
+    properties: { from: { type: "integer" }, to: { type: "integer" } },
+    required: ["from", "to"],
+    additionalProperties: false,
+  },
 } as const;
 
 const TABLE_NO = { type: "integer", description: "table number from the outline (T2 → 2)" } as const;
@@ -166,11 +208,13 @@ export const WORD_TOOLS: Tool[] = [
       "(to rewrite a passage, insert the new text with replace_selection when it is selected; otherwise use replace_text " +
       "for short changes). Markdown: '# '/'## '/'### ' headings, paragraphs separated by a blank line, **bold**, *italic*, " +
       "'- ' and '1. ' lists, pipe tables (| a | b | then | --- | --- |), a line starting '^^ ' is centered, '>> ' right-aligned.",
-    { markdown: { type: "string" }, position: POSITION_SCHEMA }, ["markdown", "position"]),
+    { markdown: { type: "string" }, position: POSITION_SCHEMA, paragraph: { type: "integer", description: "for after_paragraph/before_paragraph" } },
+    ["markdown", "position"]),
   tool("replace_text",
-    "Replace every occurrence of an exact text (at most 255 characters) with new text; empty replace deletes it. Keeps formatting. " +
-      "Use for corrections, renames, filling placeholders like [Full name].",
-    { find: { type: "string" }, replace: { type: "string" }, match_case: { type: "boolean" }, whole_word: { type: "boolean" } },
+    "Replace an exact text (at most 255 characters) with new text; empty replace deletes it. Keeps formatting. Replaces every " +
+      "occurrence unless occurrence or in_paragraphs narrows it. Use for corrections, renames, filling placeholders like [Full name]. " +
+      "To rewrite whole paragraphs use replace_paragraphs.",
+    { find: { type: "string" }, replace: { type: "string" }, match_case: { type: "boolean" }, whole_word: { type: "boolean" }, ...SCOPE_PROPS },
     ["find", "replace"]),
   tool("format_text",
     "Change character formatting (font, size, bold, colour, highlight…) and/or paragraph formatting (alignment, line spacing, " +
@@ -234,8 +278,8 @@ export const WORD_TOOLS: Tool[] = [
   tool("insert_toc",
     "Insert an automatic table of contents built from Heading 1–3 paragraphs. Make sure headings have heading styles first (apply_style).",
     { position: { type: "string", enum: ["cursor", "start"] }, title: { type: "string" } }, ["position"]),
-  tool("add_comment", "Add a review comment to the first occurrence of an exact text.",
-    { find: { type: "string" }, comment: { type: "string" } }, ["find", "comment"]),
+  tool("add_comment", "Add a review comment to an exact text (the first occurrence, or the one occurrence/in_paragraphs picks).",
+    { find: { type: "string" }, comment: { type: "string" }, ...SCOPE_PROPS }, ["find", "comment"]),
   tool("clean_up", "Tidy the document: remove empty paragraphs, collapse double spaces, turn tabs into spaces.",
     { empty_paragraphs: { type: "boolean" }, double_spaces: { type: "boolean" }, tabs_to_spaces: { type: "boolean" } }, []),
   tool("track_changes", "Turn Word's Track Changes on or off.", { on: { type: "boolean" } }, ["on"]),
@@ -286,6 +330,58 @@ export const WORD_TOOLS: Tool[] = [
       to_row: { type: "integer" }, to_column: { type: "integer" },
     }, ["table", "from_row", "from_column", "to_row", "to_column"]),
   tool("delete_table", "Delete a whole table.", { table: TABLE_NO }, ["table"]),
+  tool("replace_paragraphs",
+    "Replace outline paragraphs [from]..[to] with new content (Markdown as in insert_content). Plain paragraphs are written into " +
+      "the old ones and keep their style and formatting; extra ones are added, leftover old ones removed. The way to rewrite, " +
+      "shorten or translate whole paragraphs. Not for paragraphs inside tables.",
+    { from: { type: "integer" }, to: { type: "integer" }, markdown: { type: "string" } }, ["from", "to", "markdown"]),
+  tool("delete_paragraphs", "Delete outline paragraphs [from]..[to] (not inside tables).",
+    { from: { type: "integer" }, to: { type: "integer" } }, ["from", "to"]),
+  tool("insert_image",
+    "Insert a picture the user attached in this conversation (by its file name) as its own paragraph. Without width_cm it is " +
+      "at most 16 cm wide.",
+    {
+      image: { type: "string", description: "the attached file's name" },
+      position: { type: "string", enum: ["cursor", "end", "after_paragraph"] },
+      paragraph: { type: "integer", description: "for after_paragraph" },
+      width_cm: { type: "number" },
+      align: { type: "string", enum: ["left", "center", "right"] },
+    }, ["image", "position"]),
+  tool("resize_images", "Resize the pictures of the document or of the selection: to a width, or down to a maximum width. Keeps proportions.",
+    { which: { type: "string", enum: ["all", "selection"] }, width_cm: { type: "number" }, max_width_cm: { type: "number" } }, ["which"]),
+  tool("add_footnote", "Add a footnote after an exact text (the first occurrence, or the one occurrence/in_paragraphs picks).",
+    { find: { type: "string" }, text: { type: "string", description: "the footnote's text" }, ...SCOPE_PROPS }, ["find", "text"]),
+  tool("add_link", "Turn an exact text into a hyperlink (every occurrence unless narrowed).",
+    { find: { type: "string" }, url: { type: "string", description: "https://…, http://… or mailto:…" }, ...SCOPE_PROPS }, ["find", "url"]),
+  tool("list_level", "Set the level (1 = top, 2 = sub-item…) of list items in a target.",
+    { target: TARGET_SCHEMA, level: { type: "integer" } }, ["target", "level"]),
+  tool("text_columns", "Arrange the document's text in 1–4 columns (1 returns to one column), optionally with a line between.",
+    { count: { type: "integer" }, line_between: { type: "boolean" } }, ["count"]),
+  tool("table_borders", "Set a table's borders: all, outside or inside lines; single, double or none; width in points; colour.",
+    {
+      table: TABLE_NO,
+      where: { type: "string", enum: ["all", "outside", "inside"] },
+      style: { type: "string", enum: ["single", "double", "none"] },
+      width_pt: { type: "number" }, color: { type: "string", description: "#RRGGBB" },
+    }, ["table", "where", "style"]),
+  tool("insert_caption",
+    "Add a numbered caption above or below a table (give table) or a picture/figure (give the paragraph holding it), in Word's " +
+      "Caption style. In text, \"#\" marks where Word's automatic number goes: \"#-jadval. Talabalar soni\", \"#-rasm. Sxema\", " +
+      "\"Table #. Results\". Typical: table captions above, aligned right; figure captions below, centred.",
+    {
+      kind: { type: "string", enum: ["table", "figure"] },
+      text: { type: "string" },
+      table: TABLE_NO,
+      paragraph: { type: "integer", description: "figure: the outline paragraph with the picture" },
+      position: { type: "string", enum: ["above", "below"] },
+      align: { type: "string", enum: ["left", "center", "right"] },
+    }, ["kind", "text", "position"]),
+  tool("review_changes", "Accept or reject all tracked changes (revisions) in the document.",
+    { action: { type: "string", enum: ["accept_all", "reject_all"] } }, ["action"]),
+  tool("reply_comment", "Reply to a review comment, by its number in the outline (C2 → 2).",
+    { comment: { type: "integer" }, text: { type: "string" } }, ["comment", "text"]),
+  tool("resolve_comment", "Mark a review comment as resolved, by its number in the outline (C2 → 2).",
+    { comment: { type: "integer" } }, ["comment"]),
 ];
 
 /** Check a tool call. Returns the action, or a message for Claude saying what is wrong. */

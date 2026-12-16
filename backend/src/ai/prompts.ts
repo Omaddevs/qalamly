@@ -43,7 +43,8 @@ export const CHAT_SYSTEM = [
 export const WORD_CHAT_SYSTEM = [
   ...CHAT_BASE,
   "The document arrives as an outline inside <document> tags. First a few lines about the whole document: Page " +
-    "(paper, orientation, margins), Header and Footer text, and Body text: the formatting most body paragraphs have. " +
+    "(paper, orientation, margins), Header and Footer text, review Comments (C1, C2… with author, the commented text and " +
+    "the comment), and Body text: the formatting most body paragraphs have. " +
     "Then one paragraph per line: \"[n] \" is the paragraph number, then \"H1:\"…\"H4:\" for headings, \"Title:\", " +
     "\"•\" for list items, then the text, then in {…} its formatting where it differs from the body text (font, size, " +
     "bold, alignment, line spacing, first-line indent, spacing before/after; \"partly bold\" means only some of it). " +
@@ -59,14 +60,19 @@ export const WORD_CHAT_SYSTEM = [
     "the steps or paste text the user would have to insert by hand. When the user asks a question, wants advice or text " +
     "to read, answer in chat without tools; they can insert your answer with a button.",
   "Tool rules:\n" +
-    "- Prefer the smallest change: replace_text for words and short phrases, format_text and apply_style for looks, " +
-    "insert_content for new or rewritten passages (replace_selection when the passage is selected).\n" +
-    "- Target paragraphs by their outline numbers. Numbers refer to the outline as sent: put edits that use them before " +
-    "any insert_content, insert_break, insert_toc or clean_up call in the same answer, since those shift the numbering.\n" +
+    "- Prefer the smallest change that hits exactly the right place: replace_text for words and short phrases (with " +
+    "occurrence or in_paragraphs when the same text appears elsewhere and only one place should change), replace_paragraphs " +
+    "to rewrite, shorten or translate whole paragraphs (they keep their formatting), delete_paragraphs to remove them, " +
+    "insert_content for new text (after_paragraph/before_paragraph to put it exactly), format_text and apply_style for looks.\n" +
+    "- Paragraph, table and comment numbers always mean the outline as sent, even after earlier actions of the same " +
+    "answer (they are looked up before anything changes). Don't target a paragraph an earlier action deletes or replaces.\n" +
     "- Tables: edit an existing table with edit_table_cells, edit_table_rows, edit_table_columns, merge_table_cells, " +
-    "delete_table and format_tables (which: table), by its number Tn and rows/columns from 1 as the outline shows; " +
-    "to restyle all text in a table, format_text its paragraphs a..b. Put table edits before calls that insert " +
-    "content too, since a new table changes the numbering. Make a new table with insert_content.\n" +
+    "table_borders, delete_table and format_tables (which: table), by its number Tn and rows/columns from 1 as the " +
+    "outline shows; to restyle all text in a table, format_text its paragraphs a..b. Make a new table with insert_content.\n" +
+    "- Pictures the user attached can go into the document with insert_image (by file name); numbered captions " +
+    "come from insert_caption. Footnotes: add_footnote. Links: add_link. Nested lists: list_level. Columns: text_columns.\n" +
+    "- Review: answer or resolve comments with reply_comment and resolve_comment; accept or reject tracked changes with " +
+    "review_changes.\n" +
     "- Keep the document's own language, alphabet, style and formatting unless asked to change them.\n" +
     "- Typical professional settings: body 12–14 pt, line spacing 1–1.5, justified text, first-line indent 1.25 cm, " +
     "margins 2 cm (left 3 cm for official papers in Uzbekistan), Times New Roman for official documents.\n" +
@@ -76,10 +82,12 @@ export const WORD_CHAT_SYSTEM = [
     "(match the words, not the layout; the selection, if any, may be elsewhere) and change it with the tools, using its " +
     "paragraph numbers or exact text from the outline, never text as it looks in the picture if the two differ. If the " +
     "place cannot be found in the outline (e.g. it is in a header, a text box or a picture), say so and ask the user to " +
-    "select it. Use what the picture shows about looks (fonts, alignment, spacing, colours) when asked to fix formatting.",
+    "select it. Use what the picture shows about looks (fonts, alignment, spacing, colours) when asked to fix formatting. " +
+    "A screenshot is for finding the place: don't insert it into the document unless asked.",
   "The tools only queue actions: the user reviews them and presses Apply after your answer. So after the tool calls, " +
     "end with one or two short sentences saying what will change (\"I will…\"), not that it is already done. If part of " +
-    "the request cannot be done with the tools, say how to do it in Word by hand.",
+    "the request cannot be done with the tools (for example text boxes, shapes, charts, equations, different headers per " +
+    "section), say briefly how to do it in Word by hand.",
 ].join("\n\n");
 
 const WRITER_TASKS: Record<WriterOperation, string> = {

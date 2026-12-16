@@ -13,6 +13,8 @@ export interface ChatMessage {
   outlineParagraphs?: number;
   /** Top-level table count of that outline: actions naming tables need the same tables. */
   outlineTables?: number;
+  /** Comment count of that outline: actions naming comments need the same comments. */
+  outlineComments?: number;
   /** Results once the actions were applied, one per action. */
   results?: ActionResult[];
 }

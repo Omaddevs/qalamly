@@ -85,7 +85,20 @@ export interface OutlineExtras {
   page?: string;
   header?: string;
   footer?: string;
+  /** Review comments in document order. */
+  comments?: OutlineComment[];
 }
+
+export interface OutlineComment {
+  author: string;
+  text: string;
+  /** The commented text. */
+  on: string;
+  resolved: boolean;
+}
+
+/** Comments shown in the outline at most; the rest are counted. */
+const MAX_COMMENTS = 60;
 
 const OUTLINE_TAG: Record<string, string> = {
   Title: "Title: ", Subtitle: "Subtitle: ", Heading1: "H1: ", Heading2: "H2: ", Heading3: "H3: ", Heading4: "H4: ",
@@ -163,6 +176,12 @@ export function formatOutline(
   if (extras.page) head.push(`Page: ${extras.page}`);
   if (extras.header?.trim()) head.push(`Header: ${oneLine(extras.header).slice(0, 300)}`);
   if (extras.footer?.trim()) head.push(`Footer: ${oneLine(extras.footer).slice(0, 300)}`);
+  if (extras.comments?.length) {
+    head.push(`Comments (${extras.comments.length}):`);
+    extras.comments.slice(0, MAX_COMMENTS).forEach((c, i) => head.push(
+      `C${i + 1}${c.resolved ? " (resolved)" : ""} by ${c.author || "?"} on «${oneLine(c.on).slice(0, 120)}»: ${oneLine(c.text).slice(0, 300)}`));
+    if (extras.comments.length > MAX_COMMENTS) head.push(`(… ${extras.comments.length - MAX_COMMENTS} more comments)`);
+  }
   const base = bodyFormat(paragraphs);
   if (base.size) {
     head.push(`Body text: ${[...base.values()].join(" · ")}`);
@@ -231,6 +250,24 @@ async function readExtras(context: Word.RequestContext): Promise<OutlineExtras> 
   } catch {
     // Older Word: the outline goes without these lines.
   }
+  if (supports("WordApi", "1.4")) {
+    try {
+      const cs = context.document.body.getComments();
+      cs.load("items/content,items/authorName,items/resolved");
+      await context.sync();
+      const ranges = cs.items.map((c) => {
+        const r = c.getRange();
+        r.load("text");
+        return r;
+      });
+      await context.sync();
+      extras.comments = cs.items.map((c, i) => ({
+        author: c.authorName ?? "", text: c.content ?? "", on: ranges[i]?.text ?? "", resolved: !!c.resolved,
+      }));
+    } catch {
+      // Comments are left out.
+    }
+  }
   return extras;
 }
 
@@ -240,7 +277,7 @@ export function topLevelTables(tables: Word.TableCollection): Word.Table[] {
 }
 
 /** The numbered outline of the document, how many paragraphs and top-level tables it has. */
-export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number; tables: number }> {
+export async function readDocumentOutline(max: number): Promise<{ text: string; truncated: boolean; paragraphs: number; tables: number; comments: number }> {
   ensureWord();
   return Word.run(async (context) => {
     const body = context.document.body;
@@ -277,7 +314,7 @@ export async function readDocumentOutline(max: number): Promise<{ text: string; 
         spaceAfter: p.spaceAfter,
       },
     })), max, tables, extras);
-    return { ...outline, paragraphs: ps.items.length, tables: tables.length };
+    return { ...outline, paragraphs: ps.items.length, tables: tables.length, comments: extras.comments?.length ?? 0 };
   });
 }
 

@@ -57,6 +57,15 @@ describe("formatOutline with formatting and tables", () => {
     ]);
   });
 
+  it("lists review comments at the top", () => {
+    const out = formatOutline([p("Matn")], 10_000, [], {
+      comments: [{ author: "Ali", text: "Manba kerak", on: "2020-yil", resolved: false }, { author: "Vali", text: "OK", on: "x", resolved: true }],
+    });
+    expect(out.text.split("\n").slice(0, 3)).toEqual([
+      "Comments (2):", "C1 by Ali on «2020-yil»: Manba kerak", "C2 (resolved) by Vali on «x»: OK",
+    ]);
+  });
+
   it("falls back to table paragraphs when tables don't match", () => {
     const out = formatOutline([p("a", "Normal", {}, true)], 1000, []);
     expect(out.text.split("\n").pop()).toBe("[0] (table) a");

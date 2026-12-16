@@ -63,6 +63,30 @@ describe("word tools", () => {
     expect(parseToolCall("format_tables", { which: "table" }).ok).toBe(false);
     expect(parseToolCall("format_tables", { which: "table", table: 3, style: "TableGrid" }).ok).toBe(true);
   });
+
+  it("checks precise edits and the other document actions", () => {
+    const ok = (name: string, input: object) => expect(parseToolCall(name, input).ok, `${name} ${JSON.stringify(input)}`).toBe(true);
+    const bad = (name: string, input: object) => expect(parseToolCall(name, input).ok, `${name} ${JSON.stringify(input)}`).toBe(false);
+    ok("replace_text", { find: "a", replace: "b", occurrence: 2, in_paragraphs: { from: 3, to: 5 } });
+    bad("replace_text", { find: "a", replace: "b", in_paragraphs: { from: 5, to: 3 } });
+    ok("insert_content", { markdown: "Matn", position: "after_paragraph", paragraph: 4 });
+    bad("insert_content", { markdown: "Matn", position: "before_paragraph" });
+    ok("replace_paragraphs", { from: 2, to: 4, markdown: "Yangi" });
+    bad("delete_paragraphs", { from: 4, to: 2 });
+    ok("insert_image", { image: "rasm.png", position: "end", width_cm: 10 });
+    bad("resize_images", { which: "all" });
+    ok("add_link", { find: "sayt", url: "https://qalamly.uz" });
+    bad("add_link", { find: "sayt", url: "javascript:alert(1)" });
+    ok("add_footnote", { find: "manba", text: "Kitob, 2020" });
+    ok("list_level", { target: { type: "paragraphs", from: 1, to: 2 }, level: 2 });
+    bad("text_columns", { count: 5 });
+    ok("table_borders", { table: 1, where: "all", style: "single", width_pt: 0.5, color: "#000000" });
+    ok("insert_caption", { kind: "table", table: 1, text: "#-jadval. Natijalar", position: "above" });
+    bad("insert_caption", { kind: "figure", text: "#-rasm", position: "below" });
+    ok("review_changes", { action: "accept_all" });
+    ok("reply_comment", { comment: 1, text: "Tuzatildi" });
+    bad("resolve_comment", { comment: 0 });
+  });
 });
 
 describe("chat in Word", () => {
@@ -125,17 +149,31 @@ describe("chat in Word", () => {
     expect(first).toContain("Long document: 3000 paragraphs");
     expect(first).toContain("[2000] H1: Bob 5");
     expect(first).not.toContain("[2400]");
-    expect(requests[0]?.tools?.map((t) => t.name)).toContain("read_document");
+    expect(requests[0]?.tools?.map((t) => (t as { name: string }).name)).toContain("read_document");
     expect(requests[1]?.messages.at(-1)?.content).toMatchObject([{ type: "tool_result", content: "[2400] Shartnoma muddati 2025-yil" }]);
     const read = (requests[2]?.messages.at(-1)?.content as { content: string }[])[0]?.content ?? "";
     expect(read.split("\n").map((l) => l.slice(0, 7))).toEqual(["[2399] ", "[2400] ", "[2401] "]);
     expect(out.actions).toEqual([{ tool: "replace_text", find: "2025-yil", replace: "2026-yil" }]);
   });
 
+  it("inserts only pictures attached in the conversation", async () => {
+    const withPic = {
+      ...input,
+      messages: [{ role: "user" as const, text: "Rasmni qöy", attachments: [{ kind: "image" as const, name: "sxema.png", mediaType: "image/png" as const, data: "AAAA" }] }],
+    };
+    const { client, requests } = fakeClient([
+      { stop_reason: "tool_use", content: [toolUse("a", "insert_image", { image: "boshqa.png", position: "end" }), toolUse("b", "insert_image", { image: "sxema.png", position: "end" })] },
+      { content: [text("Rasmni qöyaman.")] },
+    ]);
+    const out = await new ClaudeAi("key", "m", client).chat(withPic);
+    expect(out.actions).toEqual([{ tool: "insert_image", image: "sxema.png", position: "end" }]);
+    expect(requests[1]?.messages.at(-1)?.content).toMatchObject([{ is_error: true }, { content: expect.stringContaining("Queued") }]);
+  });
+
   it("a short document goes whole, without reading tools", async () => {
     const { client, requests } = fakeClient([{ content: [text("Javob")] }]);
     await new ClaudeAi("key", "m", client).chat(input);
-    expect(requests[0]?.tools?.map((t) => t.name)).not.toContain("read_document");
+    expect(requests[0]?.tools?.map((t) => (t as { name: string }).name)).not.toContain("read_document");
   });
 
   it("outside Word sends no tools", async () => {

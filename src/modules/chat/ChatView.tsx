@@ -46,6 +46,8 @@ interface Context {
   paragraphs?: number;
   /** Top-level tables in the outline, for the same check. */
   tables?: number;
+  /** Comments in the outline, for the same check. */
+  comments?: number;
 }
 
 /**
@@ -60,7 +62,14 @@ async function readContext(mode: ChatContextMode, inWord: boolean, withImage = f
   const selection = sel.text.trim() ? sel.text : undefined;
   if (mode === "selection" && selection && !withImage) return { selection };
   const doc = await readDocumentOutline(MAX_DOCUMENT_CHARS);
-  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs, tables: doc.tables } : {}), selection };
+  return { ...(doc.text.trim() ? { document: doc.text, paragraphs: doc.paragraphs, tables: doc.tables, comments: doc.comments } : {}), selection };
+}
+
+/** Pictures attached anywhere in the conversation, by name, for actions that insert them. */
+function conversationImages(messages: readonly ChatMessage[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of messages) for (const a of m.attachments ?? []) if (a.kind === "image") out[a.name] = a.data;
+  return out;
 }
 
 /** What an earlier answer did to the document, for the AI's memory of the conversation. */
@@ -170,7 +179,7 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
       });
       setMessages((all) => all.map((m) => (m.id === reply.id ? {
         ...m, text: out.text,
-        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTables: ctx.tables } : {}),
+        ...(out.actions.length ? { actions: out.actions, outlineParagraphs: ctx.paragraphs, outlineTables: ctx.tables, outlineComments: ctx.comments } : {}),
       } : m)));
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
@@ -213,7 +222,10 @@ export function ChatView({ inWord = false, onOpenAccount }: { inWord?: boolean; 
     if (!m.actions?.length) return;
     setProblem(null);
     try {
-      const results = await applyWordActions(m.actions, { outlineParagraphs: m.outlineParagraphs, outlineTables: m.outlineTables, tocPlaceholder: t("chat.act.tocPlaceholder") });
+      const results = await applyWordActions(m.actions, {
+        outlineParagraphs: m.outlineParagraphs, outlineTables: m.outlineTables, outlineComments: m.outlineComments,
+        images: conversationImages(messages), tocPlaceholder: t("chat.act.tocPlaceholder"),
+      });
       setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, results } : x)));
     } catch {
       setProblem({ kind: "error", text: t("chat.act.err.failed") });

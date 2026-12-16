@@ -213,6 +213,8 @@ export class ClaudeAi implements Ai {
     // so, and it goes on until it answers in text. The add-in runs the queue when the user confirms.
     const actions: WordAction[] = [];
     const usage: Usage = { input: 0, output: 0 };
+    /** Pictures insert_image may name: the ones attached in the conversation. */
+    const images = new Set(input.messages.flatMap((m) => (m.attachments ?? []).filter((a) => a.kind === "image").map((a) => a.name)));
     let text = "";
     let wrote = false;
     const onText = (delta: string) => {
@@ -246,6 +248,13 @@ export class ClaudeAi implements Ai {
           }
           const res = parseToolCall(c.name, c.input);
           if (!res.ok) return { type: "tool_result", tool_use_id: c.id, is_error: true, content: res.error };
+          if (res.action.tool === "insert_image" && !images.has(res.action.image)) {
+            const names = [...images].map((n) => `"${n}"`).join(", ");
+            return {
+              type: "tool_result", tool_use_id: c.id, is_error: true,
+              content: names ? `No attached picture is called "${res.action.image}". Attached: ${names}.` : "No picture is attached in this conversation.",
+            };
+          }
           if (actions.length >= MAX_ACTIONS) {
             return { type: "tool_result", tool_use_id: c.id, is_error: true, content: `At most ${MAX_ACTIONS} actions per answer.` };
           }

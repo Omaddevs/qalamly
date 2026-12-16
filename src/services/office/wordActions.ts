@@ -29,8 +29,8 @@ export interface ParagraphSettings {
 }
 
 export type WordAction =
-  | { tool: "insert_content"; markdown: string; position: "cursor" | "replace_selection" | "start" | "end" }
-  | { tool: "replace_text"; find: string; replace: string; match_case?: boolean; whole_word?: boolean }
+  | { tool: "insert_content"; markdown: string; position: InsertPosition; paragraph?: number }
+  | ({ tool: "replace_text"; find: string; replace: string; match_case?: boolean; whole_word?: boolean } & FindScope)
   | { tool: "format_text"; target: Target; font?: FontSettings; paragraph?: ParagraphSettings }
   | { tool: "apply_style"; target: Target; style: ParagraphStyle }
   | { tool: "format_tables"; which: "all" | "selection" | "table"; table?: number; style?: string; header_row?: boolean; fit?: "window"; alignment?: "left" | "center" | "right" }
@@ -38,14 +38,35 @@ export type WordAction =
   | { tool: "header_footer"; header?: string; footer?: string; page_numbers?: "none" | "footer_center" | "footer_right" | "header_right" }
   | { tool: "insert_break"; kind: "page" | "section"; position: "cursor" | "end" }
   | { tool: "insert_toc"; position: "cursor" | "start"; title?: string }
-  | { tool: "add_comment"; find: string; comment: string }
+  | ({ tool: "add_comment"; find: string; comment: string } & FindScope)
   | { tool: "clean_up"; empty_paragraphs?: boolean; double_spaces?: boolean; tabs_to_spaces?: boolean }
   | { tool: "track_changes"; on: boolean }
   | { tool: "edit_table_cells"; table: number; cells: TableCellEdit[] }
   | { tool: "edit_table_rows"; table: number; action: "insert" | "delete"; row: number; count?: number; position?: "before" | "after"; values?: string[][] }
   | { tool: "edit_table_columns"; table: number; action: "insert" | "delete"; column: number; count?: number; position?: "before" | "after"; values?: string[][] }
   | { tool: "merge_table_cells"; table: number; from_row: number; from_column: number; to_row: number; to_column: number }
-  | { tool: "delete_table"; table: number };
+  | { tool: "delete_table"; table: number }
+  | { tool: "replace_paragraphs"; from: number; to: number; markdown: string }
+  | { tool: "delete_paragraphs"; from: number; to: number }
+  | { tool: "insert_image"; image: string; position: "cursor" | "end" | "after_paragraph"; paragraph?: number; width_cm?: number; align?: "left" | "center" | "right" }
+  | { tool: "resize_images"; which: "all" | "selection"; width_cm?: number; max_width_cm?: number }
+  | ({ tool: "add_footnote"; find: string; text: string } & FindScope)
+  | ({ tool: "add_link"; find: string; url: string } & FindScope)
+  | { tool: "list_level"; target: Target; level: number }
+  | { tool: "text_columns"; count: number; line_between?: boolean }
+  | { tool: "table_borders"; table: number; where: "all" | "outside" | "inside"; style: "single" | "double" | "none"; width_pt?: number; color?: string }
+  | { tool: "insert_caption"; kind: "table" | "figure"; text: string; table?: number; paragraph?: number; position: "above" | "below"; align?: "left" | "center" | "right" }
+  | { tool: "review_changes"; action: "accept_all" | "reject_all" }
+  | { tool: "reply_comment"; comment: number; text: string }
+  | { tool: "resolve_comment"; comment: number };
+
+export type InsertPosition = "cursor" | "replace_selection" | "start" | "end" | "after_paragraph" | "before_paragraph";
+
+/** Which occurrences of a text: only one (counted from 1), and/or only within paragraphs from..to. */
+export interface FindScope {
+  occurrence?: number;
+  in_paragraphs?: { from: number; to: number };
+}
 
 /** Rows and columns count from 1, as the outline shows them. */
 export interface TableCellEdit {
@@ -56,6 +77,8 @@ const TOOLS = new Set<WordAction["tool"]>([
   "insert_content", "replace_text", "format_text", "apply_style", "format_tables", "page_setup",
   "header_footer", "insert_break", "insert_toc", "add_comment", "clean_up", "track_changes",
   "edit_table_cells", "edit_table_rows", "edit_table_columns", "merge_table_cells", "delete_table",
+  "replace_paragraphs", "delete_paragraphs", "insert_image", "resize_images", "add_footnote", "add_link", "list_level",
+  "text_columns", "table_borders", "insert_caption", "review_changes", "reply_comment", "resolve_comment",
 ]);
 
 /** Keep only well-formed actions of known kinds (the server checks them too). */
@@ -85,6 +108,10 @@ export interface ApplyOptions {
   outlineParagraphs?: number;
   /** Top-level table count of that outline: table numbers need the same tables. */
   outlineTables?: number;
+  /** Comment count of that outline: comment numbers need the same comments. */
+  outlineComments?: number;
+  /** Pictures attached in the conversation, by file name (base64), for insert_image. */
+  images?: Readonly<Record<string, string>>;
   /** Placeholder text of a new table of contents, shown until Word updates it. */
   tocPlaceholder: string;
 }
@@ -130,6 +157,8 @@ function writeSpans(p: Word.Paragraph, spans: readonly Span[]) {
   }
 }
 
+/** Widest a new picture is by default (fits an A4 page with usual margins). */
+const MAX_PICTURE_CM = 16;
 /** Hanging indent of list items written by insert_content (points). */
 const LIST_INDENT = 18;
 const HEADING = ["Heading1", "Heading2", "Heading3", "Heading3"] as const;
@@ -185,10 +214,17 @@ async function writeBlocks(context: Word.RequestContext, anchor: Word.Paragraph,
 }
 
 /** Insert Markdown content at a position. False when replace_selection has nothing selected. */
-async function insertContent(context: Word.RequestContext, markdown: string, position: Extract<WordAction, { tool: "insert_content" }>["position"]): Promise<void> {
+async function insertContent(context: Word.RequestContext, markdown: string, position: InsertPosition, at?: Word.Paragraph): Promise<void> {
   const blocks = parseTemplateMarkdown(markdown, 0);
   if (!blocks.length) return;
   const body = context.document.body;
+
+  if (position === "after_paragraph" || position === "before_paragraph") {
+    if (!at) throw new ActionFailure("notFound");
+    if (position === "after_paragraph") await writeBlocks(context, at, false, blocks);
+    else await writeBlocks(context, at.insertParagraph("", "Before"), true, blocks);
+    return;
+  }
 
   if (position === "replace_selection") {
     const sel = context.document.getSelection();
@@ -264,14 +300,23 @@ const tocXml = (title: string | undefined, placeholder: string) => pkg(
   `<w:p>${field('TOC \\o "1-3" \\h \\z \\u', placeholder)}</w:p>`,
 );
 
-/** Bring tables of contents up to date where Word allows it (WordApi 1.5). */
-async function updateTocs(context: Word.RequestContext) {
+/** A caption paragraph: "#" in the text becomes Word's automatic number (a SEQ field). */
+const captionXml = (text: string, kind: "table" | "figure", align: "left" | "center" | "right") => {
+  const run = (t: string) => (t ? `<w:r><w:t xml:space="preserve">${xmlText(t)}</w:t></w:r>` : "");
+  const parts = text.split("#");
+  const seq = field(`SEQ ${kind === "table" ? "Table" : "Figure"} \\* ARABIC`, "1");
+  const inner = parts.map(run).join(seq);
+  return pkg(`<w:p><w:pPr><w:pStyle w:val="Caption"/><w:jc w:val="${align}"/></w:pPr>${inner}</w:p>`);
+};
+
+/** Bring tables of contents (and, with `seq`, caption numbers) up to date where Word allows it (WordApi 1.5). */
+async function updateTocs(context: Word.RequestContext, seq = false) {
   if (!supports("WordApi", "1.5")) return;
   try {
     const fields = context.document.body.fields;
     fields.load("items/code");
     await context.sync();
-    const tocs = fields.items.filter((f) => /^\s*TOC\b/i.test(f.code ?? ""));
+    const tocs = fields.items.filter((f) => (seq ? /^\s*(TOC|SEQ)\b/i : /^\s*TOC\b/i).test(f.code ?? ""));
     for (const f of tocs) f.updateResult();
     if (tocs.length) await context.sync();
   } catch {
@@ -298,7 +343,7 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
     const doc = context.document;
     const body = doc.body;
     const outline = body.paragraphs;
-    outline.load("items");
+    outline.load("items/tableNestingLevel");
     const allTables = body.tables;
     allTables.load("items/nestingLevel,items/rowCount,items/values");
     await context.sync();
@@ -315,6 +360,55 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
       if (!table) throw new ActionFailure("notFound");
       return { table, values: table.values ?? [] };
     };
+    /** Paragraphs from..to of the outline the answer saw. */
+    const paragraphsAt = (from: number, to: number): Word.Paragraph[] => {
+      if (!sameDocument) throw new ActionFailure("changed");
+      const ps = snapshot.slice(from, to + 1);
+      if (!ps.length || ps.length !== to - from + 1) throw new ActionFailure("notFound");
+      return ps;
+    };
+    const paragraphAt = (n: number | undefined): Word.Paragraph => paragraphsAt(n ?? -1, n ?? -1)[0] as Word.Paragraph;
+
+    /** Occurrences of a text, within the scope given; `onlyFirst` when the action wants one place by default. */
+    const findRanges = async (
+      find: string, scope: FindScope & { match_case?: boolean; whole_word?: boolean }, onlyFirst: boolean,
+    ): Promise<Word.Range[]> => {
+      let where: Word.Body | Word.Range = body;
+      if (scope.in_paragraphs) {
+        const ps = paragraphsAt(scope.in_paragraphs.from, scope.in_paragraphs.to);
+        where = (ps[0] as Word.Paragraph).getRange("Whole").expandTo((ps[ps.length - 1] as Word.Paragraph).getRange("Whole"));
+      }
+      const found = where.search(searchText(find), { matchCase: !!scope.match_case, matchWholeWord: !!scope.whole_word });
+      found.load("items");
+      await context.sync();
+      if (scope.occurrence) {
+        const r = found.items[scope.occurrence - 1];
+        if (!r) throw new ActionFailure("notFound");
+        return [r];
+      }
+      if (!found.items.length) throw new ActionFailure("notFound");
+      return onlyFirst ? [found.items[0] as Word.Range] : found.items;
+    };
+
+    let comments: Word.Comment[] | null = null;
+    /** Comment number n (from 1), as the outline numbered them. */
+    const commentAt = async (n: number): Promise<Word.Comment> => {
+      if (!supports("WordApi", "1.4")) throw new ActionFailure("unsupported");
+      if (!comments) {
+        const cs = body.getComments();
+        cs.load("items");
+        await context.sync();
+        comments = cs.items;
+      }
+      if (opts.outlineComments !== undefined && opts.outlineComments !== comments.length) throw new ActionFailure("changed");
+      const c = comments[n - 1];
+      if (!c) throw new ActionFailure("notFound");
+      return c;
+    };
+    const noTableParagraphs = (ps: Word.Paragraph[]) => {
+      if (ps.some((p) => p.tableNestingLevel > 0)) throw new ActionFailure("unsupported");
+    };
+
     /** Check that a cell exists (rows and columns from 1). */
     const cellExists = (values: string[][], row: number, column: number) => {
       if (row < 1 || column < 1 || row > values.length || column > (values[row - 1]?.length ?? 0)) throw new ActionFailure("notFound");
@@ -365,18 +459,17 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
 
     const run = async (a: WordAction): Promise<number | undefined> => {
       switch (a.tool) {
-        case "insert_content":
-          await insertContent(context, a.markdown, a.position);
+        case "insert_content": {
+          const at = a.position === "after_paragraph" || a.position === "before_paragraph" ? paragraphAt(a.paragraph) : undefined;
+          await insertContent(context, a.markdown, a.position, at);
           return undefined;
+        }
 
         case "replace_text": {
-          const found = body.search(searchText(a.find), { matchCase: !!a.match_case, matchWholeWord: !!a.whole_word });
-          found.load("items");
+          const found = await findRanges(a.find, a, false);
+          for (const r of found) r.insertText(a.replace, "Replace");
           await context.sync();
-          if (!found.items.length) throw new ActionFailure("notFound");
-          for (const r of found.items) r.insertText(a.replace, "Replace");
-          await context.sync();
-          return found.items.length;
+          return found.length;
         }
 
         case "format_text": {
@@ -491,12 +584,8 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
 
         case "add_comment": {
           if (!supports("WordApi", "1.4")) throw new ActionFailure("unsupported");
-          const found = body.search(searchText(a.find), { matchCase: false });
-          found.load("items");
-          await context.sync();
-          const first = found.items[0];
-          if (!first) throw new ActionFailure("notFound");
-          first.insertComment(a.comment);
+          const [first] = await findRanges(a.find, a, true);
+          first?.insertComment(a.comment);
           await context.sync();
           return 1;
         }
@@ -607,6 +696,172 @@ export async function applyWordActions(actions: readonly WordAction[], opts: App
 
         case "delete_table": {
           tableAt(a.table).table.delete();
+          await context.sync();
+          return undefined;
+        }
+
+        case "replace_paragraphs": {
+          const ps = paragraphsAt(a.from, a.to);
+          noTableParagraphs(ps);
+          const blocks = parseTemplateMarkdown(a.markdown, 0);
+          if (!blocks.length) throw new ActionFailure("failed");
+          if (blocks.every((b) => b.type === "paragraph" && !b.align)) {
+            // Plain paragraphs: written into the old ones, which keep their own style and formatting.
+            const texts = blocks as Extract<DocBlock, { type: "paragraph" }>[];
+            let last = ps[0] as Word.Paragraph;
+            texts.forEach((b, i) => {
+              const p = i < ps.length ? (ps[i] as Word.Paragraph) : last.insertParagraph("", "After");
+              last = p;
+              const styled = b.spans.some((x) => x.bold || x.italic);
+              b.spans.forEach((x, j) => {
+                const r = p.insertText(x.text, j === 0 ? "Replace" : "End");
+                if (styled) {
+                  r.font.bold = !!x.bold;
+                  r.font.italic = !!x.italic;
+                }
+              });
+            });
+            for (const p of ps.slice(texts.length)) p.delete();
+            await context.sync();
+          } else {
+            const anchor = (ps[0] as Word.Paragraph).insertParagraph("", "Before");
+            for (const p of ps) p.delete();
+            await writeBlocks(context, anchor, true, blocks);
+          }
+          return ps.length;
+        }
+
+        case "delete_paragraphs": {
+          const ps = paragraphsAt(a.from, a.to);
+          noTableParagraphs(ps);
+          for (const p of ps) p.delete();
+          await context.sync();
+          return ps.length;
+        }
+
+        case "insert_image": {
+          const data = opts.images?.[a.image];
+          if (!data) throw new ActionFailure("notFound");
+          const anchor = a.position === "after_paragraph" ? paragraphAt(a.paragraph)
+            : a.position === "end" ? body.paragraphs.getLast() : doc.getSelection().paragraphs.getLast();
+          const p = anchor.insertParagraph("", "After");
+          p.styleBuiltIn = Word.BuiltInStyleName.normal;
+          p.leftIndent = 0;
+          p.firstLineIndent = 0;
+          p.alignment = ALIGN[a.align ?? "center"];
+          const pic = p.insertInlinePictureFromBase64(data, "Start");
+          pic.load("width");
+          await context.sync();
+          pic.lockAspectRatio = true;
+          const want = a.width_cm ? a.width_cm * PT_PER_CM : Math.min(pic.width, MAX_PICTURE_CM * PT_PER_CM);
+          if (want !== pic.width) pic.width = want;
+          await context.sync();
+          return undefined;
+        }
+
+        case "resize_images": {
+          const pics = a.which === "selection" ? doc.getSelection().inlinePictures : body.inlinePictures;
+          pics.load("items/width");
+          await context.sync();
+          if (!pics.items.length) throw new ActionFailure("notFound");
+          let n = 0;
+          for (const pic of pics.items) {
+            const want = a.width_cm ? a.width_cm * PT_PER_CM
+              : a.max_width_cm && pic.width > a.max_width_cm * PT_PER_CM ? a.max_width_cm * PT_PER_CM : null;
+            if (want === null) continue;
+            pic.lockAspectRatio = true;
+            pic.width = want;
+            n++;
+          }
+          await context.sync();
+          return n;
+        }
+
+        case "add_footnote": {
+          if (!supports("WordApi", "1.5")) throw new ActionFailure("unsupported");
+          const [r] = await findRanges(a.find, a, true);
+          r?.insertFootnote(a.text);
+          await context.sync();
+          return 1;
+        }
+
+        case "add_link": {
+          const found = await findRanges(a.find, a, false);
+          for (const r of found) r.hyperlink = a.url;
+          await context.sync();
+          return found.length;
+        }
+
+        case "list_level": {
+          const { paragraphs } = await resolve(a.target);
+          paragraphs.forEach((p) => p.load("isListItem"));
+          await context.sync();
+          const items = paragraphs.filter((p) => p.isListItem);
+          if (!items.length) throw new ActionFailure("notFound");
+          for (const p of items) p.listItem.level = a.level - 1;
+          await context.sync();
+          return items.length;
+        }
+
+        case "text_columns": {
+          if (!supports("WordApiDesktop", "1.3")) throw new ActionFailure("unsupported");
+          const sections = doc.sections;
+          sections.load("items");
+          await context.sync();
+          for (const sec of sections.items) {
+            const cols = sec.pageSetup.textColumns;
+            cols.setCount(a.count);
+            if (a.line_between !== undefined) cols.setHasLineBetween(a.line_between);
+          }
+          await context.sync();
+          return sections.items.length;
+        }
+
+        case "table_borders": {
+          const { table } = tableAt(a.table);
+          const where = a.where === "all" ? "All" : a.where === "outside" ? "Outside" : "Inside";
+          const border = table.getBorder(where);
+          border.type = a.style === "none" ? "None" : a.style === "double" ? "Double" : "Single";
+          if (a.style !== "none") {
+            if (a.width_pt) border.width = a.width_pt;
+            if (a.color) border.color = a.color;
+          }
+          await context.sync();
+          return undefined;
+        }
+
+        case "insert_caption": {
+          const where = a.position === "above" ? "Before" : "After";
+          const p = a.kind === "table" && a.table !== undefined
+            ? tableAt(a.table).table.insertParagraph("", where)
+            : paragraphAt(a.paragraph).insertParagraph("", where);
+          p.insertOoxml(captionXml(a.text, a.kind, a.align ?? (a.kind === "table" ? "right" : "center")), "Replace");
+          await context.sync();
+          await updateTocs(context, true);
+          return undefined;
+        }
+
+        case "review_changes": {
+          if (!supports("WordApi", "1.6")) throw new ActionFailure("unsupported");
+          const changes = body.getTrackedChanges();
+          changes.load("items");
+          await context.sync();
+          const n = changes.items.length;
+          if (!n) throw new ActionFailure("notFound");
+          if (a.action === "accept_all") changes.acceptAll();
+          else changes.rejectAll();
+          await context.sync();
+          return n;
+        }
+
+        case "reply_comment": {
+          (await commentAt(a.comment)).reply(a.text);
+          await context.sync();
+          return undefined;
+        }
+
+        case "resolve_comment": {
+          (await commentAt(a.comment)).resolved = true;
           await context.sync();
           return undefined;
         }
