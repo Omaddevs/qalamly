@@ -31,6 +31,11 @@ export function toTable(raw: string[][]): Table {
 
 /** CSV or tab-separated text (quotes as in Excel's CSV); the separator is guessed from the first line. */
 export function parseDelimited(text: string): Table {
+  return toTable(delimitedRows(text));
+}
+
+/** The cells of CSV or tab-separated text, row by row, as written (no header taken, nothing dropped). */
+export function delimitedRows(text: string): string[][] {
   const src = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   const first = src.split("\n", 1)[0] ?? "";
   const sep = ["\t", ";", ","].map((c) => [c, first.split(c).length] as const).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ",";
@@ -50,7 +55,7 @@ export function parseDelimited(text: string): Table {
     else cell += ch;
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
-  return toTable(rows);
+  return rows;
 }
 
 /** "B12" → column 1 (from 0). */
@@ -73,6 +78,11 @@ export function excelDate(serial: number): string {
 
 /** The first sheet of an .xlsx workbook. Dates come out as dd.mm.yyyy, numbers as Excel stores them. */
 export async function parseXlsx(bytes: Uint8Array): Promise<Table> {
+  return toTable(await xlsxRows(bytes));
+}
+
+/** The first sheet of an .xlsx workbook, row by row from A1, empty rows and cells kept in place. */
+export async function xlsxRows(bytes: Uint8Array): Promise<string[][]> {
   const files = await unzip(bytes, (n) => n === "xl/workbook.xml" || n === "xl/_rels/workbook.xml.rels" || n === "xl/sharedStrings.xml" || n === "xl/styles.xml" || n.startsWith("xl/worksheets/sheet"));
   const text = (n: string) => (files.has(n) ? new TextDecoder().decode(files.get(n)) : "");
   // The first sheet in the workbook's order.
@@ -118,7 +128,9 @@ export async function parseXlsx(bytes: Uint8Array): Promise<Table> {
       }
       row[col] = value;
     }
+    const at = Number(/\br="(\d+)"/.exec(r[0])?.[1] ?? rows.length + 1) - 1;
+    while (rows.length < at) rows.push([]);
     rows.push(Array.from(row, (x) => x ?? ""));
   }
-  return toTable(rows);
+  return rows;
 }
