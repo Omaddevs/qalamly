@@ -171,6 +171,12 @@ export type UndoStep =
   }
   /** Protect the sheet again (with these options) or take the protection off, as it was. */
   | { kind: "protection"; sheet: string; protect: boolean; password?: string; options?: Excel.WorksheetProtectionOptions }
+  /** Put deleted cells' place back (their contents come back from a "cells" step that runs after). */
+  | { kind: "insertCells"; sheet: string; address: string; shift: "down" | "right" }
+  /** The sheet's AutoFilter as it was: its range and each column's criteria, or no AutoFilter (address null). */
+  | { kind: "autoFilter"; sheet: string; address: string | null; criteria: (Excel.FilterCriteria | null)[] }
+  /** A table's column filters as they were. */
+  | { kind: "tableFilter"; table: string; criteria: (Excel.FilterCriteria | null)[] }
   /** Take the grouping back: ungroup what was grouped, or group again what was ungrouped. */
   | { kind: "group"; sheet: string; address: string; by: "ByRows" | "ByColumns"; group: boolean };
 
@@ -498,6 +504,32 @@ export async function undoExcelActions(steps: readonly UndoStep[]): Promise<void
           else p.unprotect(s.password || undefined);
           break;
         }
+        case "insertCells":
+          wb.worksheets.getItem(s.sheet).getRange(s.address).insert(s.shift === "down" ? "Down" : "Right");
+          break;
+        case "autoFilter": {
+          const ws = wb.worksheets.getItem(s.sheet);
+          ws.autoFilter.load("enabled");
+          await context.sync();
+          if (ws.autoFilter.enabled) ws.autoFilter.remove();
+          await context.sync();
+          if (s.address) {
+            const range = ws.getRange(s.address);
+            ws.autoFilter.apply(range);
+            s.criteria.forEach((c, i) => {
+              if (c) ws.autoFilter.apply(range, i, c);
+            });
+          }
+          break;
+        }
+        case "tableFilter": {
+          const table = wb.tables.getItem(s.table);
+          table.clearFilters();
+          s.criteria.forEach((c, i) => {
+            if (c) table.columns.getItemAt(i).filter.apply(c);
+          });
+          break;
+        }
         case "group": {
           const range = wb.worksheets.getItem(s.sheet).getRange(s.address);
           if (s.group) range.group(s.by);
@@ -601,6 +633,103 @@ async function saveRowsCols(context: Excel.RequestContext, undo: UndoLog, range:
   });
 }
 
+/** Formulas in the workbook that say #REF!, or null when the workbook is too big to look through. */
+async function brokenRefs(context: Excel.RequestContext): Promise<number | null> {
+  const sheets = context.workbook.worksheets;
+  sheets.load("items/name");
+  await context.sync();
+  const used = sheets.items.map((ws) => ws.getUsedRangeOrNullObject());
+  used.forEach((u) => u.load("cellCount"));
+  await context.sync();
+  const live = used.filter((u) => !u.isNullObject);
+  if (live.reduce((n, u) => n + u.cellCount, 0) > BIG_RANGE) return null;
+  live.forEach((u) => u.load("formulas"));
+  await context.sync();
+  let n = 0;
+  for (const u of live) {
+    for (const row of u.formulas) for (const f of row) if (typeof f === "string" && f.startsWith("=") && f.includes("#REF!")) n++;
+  }
+  return n;
+}
+
+/**
+ * Before delete_cells: save the cells (and, for whole rows or columns, their sizes) so they can come back.
+ * Gives up undo, returning null, when the cells hold what putting them back would lose: a table, merged cells,
+ * conditional formats or validation rules; or when the workbook is too big to check formulas pointing at them.
+ */
+async function prepareDelete(context: Excel.RequestContext, undo: UndoLog, r: Resolved) {
+  if (undo.broken) return null;
+  const { range, sheet } = r;
+  range.load("address,isEntireRow,isEntireColumn");
+  sheet.load("name");
+  await context.sync();
+  const giveUp = () => {
+    undo.broken = true;
+    return null;
+  };
+  if (r.table || !excelSupports("1.9")) return giveUp();
+  const tables = range.getTables(false).getCount();
+  const merged = range.getMergedAreasOrNullObject();
+  const cfs = range.conditionalFormats.getCount();
+  const dv = range.dataValidation;
+  dv.load("type");
+  await context.sync();
+  if (tables.value > 0 || !merged.isNullObject || cfs.value > 0 || dv.type !== "None") return giveUp();
+  const refs = await brokenRefs(context);
+  if (refs === null) return giveUp();
+  const [, address] = splitRef(range.address);
+  // Whole rows or columns: only their part in use is saved, with the sizes of the rows or columns.
+  const used = sheet.getUsedRangeOrNullObject(true);
+  await context.sync();
+  const usedPart = used.isNullObject ? null : range.getIntersectionOrNullObject(used);
+  usedPart?.load("address");
+  await context.sync();
+  if (range.isEntireRow || range.isEntireColumn) await saveRowsCols(context, undo, range, range.isEntireColumn, range.isEntireRow);
+  if (usedPart && !usedPart.isNullObject) await undo.saveCells(context, usedPart);
+  if (undo.broken) return null;
+  return { sheet: sheet.name, address, refs };
+}
+
+/** A filter's criteria as plain data without empty fields, or null when the column isn't filtered. */
+function plainCriteria(c: Excel.FilterCriteria | null | undefined): Excel.FilterCriteria | null {
+  if (!c || !c.filterOn) return null;
+  const out = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(c)) as Record<string, unknown>)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")) as unknown as Excel.FilterCriteria;
+  if (out.filterOn === "Custom" && !out.criterion1 && !out.criterion2) return null;
+  return out;
+}
+
+/** Save the filters filter_range is about to change: the table's column filters, or the sheet's AutoFilter. */
+async function saveFilters(context: Excel.RequestContext, undo: UndoLog, r: Resolved) {
+  if (undo.broken) return;
+  if (r.table) {
+    const table = r.table;
+    table.load("name");
+    table.columns.load("count");
+    await context.sync();
+    const filters = Array.from({ length: table.columns.count }, (_, i) => table.columns.getItemAt(i).filter);
+    filters.forEach((f) => f.load("criteria"));
+    await context.sync();
+    undo.add({ kind: "tableFilter", table: table.name, criteria: filters.map((f) => plainCriteria(f.criteria)) });
+    return;
+  }
+  if (!excelSupports("1.9")) {
+    undo.broken = true;
+    return;
+  }
+  const af = r.sheet.autoFilter;
+  af.load("enabled,criteria");
+  r.sheet.load("name");
+  const range = af.getRangeOrNullObject();
+  range.load("address");
+  await context.sync();
+  const on = af.enabled && !range.isNullObject;
+  undo.add({
+    kind: "autoFilter", sheet: r.sheet.name, address: on ? splitRef(range.address)[1] : null,
+    criteria: on ? (af.criteria ?? []).map(plainCriteria) : [],
+  });
+}
+
 type ChartEdit = Extract<ExcelAction, { tool: "edit_chart" }>;
 type PageEdit = Extract<ExcelAction, { tool: "page_layout" }>;
 
@@ -687,6 +816,7 @@ const UNDOABLE = new Set<ExcelTool>([
   // These save what they need themselves and break undo in the cases they can't restore.
   "insert_cells", "move_range", "merge_cells", "rows_columns", "conditional_format", "data_validation", "freeze_panes",
   "set_hyperlink", "sheet_view", "edit_chart", "page_layout", "protect_sheet", "group_rows_columns",
+  "delete_cells", "filter_range",
 ]);
 const UNDOABLE_SHEET = new Set(["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"]);
 
@@ -731,10 +861,19 @@ function run(a: ExcelAction): Run {
       undo.add({ kind: "deleteCells", sheet: sheet ?? "", address, shift: a.shift === "down" ? "up" : "left" });
     };
 
-    case "delete_cells": return async (context, _undo, opts) => {
-      const { range } = await resolve(context, a.range, opts);
+    case "delete_cells": return async (context, undo, opts) => {
+      const r = await resolve(context, a.range, opts);
+      const { range } = r;
+      const before = await prepareDelete(context, undo, r);
       range.delete(a.shift === "up" ? "Up" : "Left");
       await context.sync();
+      if (!before) return;
+      // Formulas elsewhere that pointed into the deleted cells now say #REF!: putting the cells back can't mend them.
+      if ((await brokenRefs(context)) !== before.refs) {
+        undo.broken = true;
+        return;
+      }
+      undo.add({ kind: "insertCells", sheet: before.sheet, address: before.address, shift: a.shift === "up" ? "down" : "right" });
     };
 
     case "copy_range": return async (context, undo, opts) => {
@@ -795,8 +934,9 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "filter_range": return async (context, _undo, opts) => {
+    case "filter_range": return async (context, undo, opts) => {
       const r = await resolve(context, a.range, opts);
+      await saveFilters(context, undo, r);
       if (a.clear) {
         if (r.table) r.table.clearFilters();
         else {
