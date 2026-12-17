@@ -25,7 +25,7 @@ export function CheckSettings() {
   );
 
   return (
-    <section className="ad-card ad-check">
+    <section className="ad-card ad-aicheck">
       <div className="ad-card-head">
         <div>
           <h2><Robot size={18} /> AI chek tekshiruvi</h2>
@@ -49,6 +49,7 @@ export function CheckSettings() {
               Hammasi yashil boʻlsa, avtomatik tasdiqlash
             </label>
           </div>
+          {form.ai ? (<>
           <div className="ad-check-limits">
             <Field label="Bir toʻlov, koʻpi bilan (soʻm)" hint="Undan katta summani admin tasdiqlaydi">{num("autoMax")}</Field>
             <Field label="Bir foydalanuvchiga kuniga" hint="Avto-tasdiqlar soni">{num("perUserDay")}</Field>
@@ -62,6 +63,7 @@ export function CheckSettings() {
             <button className="ad-btn ad-btn-primary" disabled={busy}
               onClick={() => save({ autoMax: form.autoMax, perUserDay: form.perUserDay, dayMax: form.dayMax })}>Limitlarni saqlash</button>
           </div>
+          </>) : null}
         </>
       )}
     </section>
