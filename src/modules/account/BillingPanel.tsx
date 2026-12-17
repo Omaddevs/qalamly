@@ -15,6 +15,7 @@ import {
   fileToBase64, formatCard, formatSom, getBilling, sendPayment,
   type Billing, type PayCard, type Payment, type Product, type ProductPlan, type Tier,
 } from "../../services/billing/billingApi";
+import { onCheckout, takeCheckout } from "../../services/billing/checkoutIntent";
 
 const METHOD_LABEL: Record<PayCard["id"], string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
 
@@ -36,12 +37,14 @@ function useCopy() {
   return { copied, copy };
 }
 
-function PayFlow({ billing, plan, onClose, onSent }: {
-  billing: Billing; plan: ProductPlan; onClose: () => void; onSent: () => void;
+function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
+  billing: Billing; plan: ProductPlan; initialTier?: Tier; onClose: () => void; onSent: () => void;
 }) {
   const { t, locale } = useI18n();
   const { copied, copy } = useCopy();
-  const [tierId, setTierId] = useState<Tier>(plan.tiers[0]?.id ?? "basic");
+  const [tierId, setTierId] = useState<Tier>(
+    plan.tiers.some((x) => x.id === initialTier) ? initialTier! : plan.tiers[0]?.id ?? "basic",
+  );
   const tier = plan.tiers.find((x) => x.id === tierId) ?? plan.tiers[0];
   const [method, setMethod] = useState<PayCard["id"] | null>(billing.cards[0]?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
@@ -212,11 +215,24 @@ export function BillingPanel() {
   const [billing, setBilling] = useState<Billing | null>(null);
   const [failed, setFailed] = useState(false);
   const [paying, setPaying] = useState<Product | null>(null);
+  const [tier, setTier] = useState<Tier | undefined>(undefined);
 
   const load = useCallback(() => {
     getBilling(locale).then((b) => { setBilling(b); setFailed(false); }).catch(() => setFailed(true));
   }, [locale]);
   useEffect(load, [load]);
+
+  // The header's plan button: open the payment for the app (and plan) it asked for.
+  useEffect(() => {
+    const open = () => {
+      const it = takeCheckout();
+      if (!it) return;
+      setTier(it.tier);
+      setPaying(it.product);
+    };
+    open();
+    return onCheckout(open);
+  }, []);
 
   if (!billing) {
     return (
@@ -234,7 +250,7 @@ export function BillingPanel() {
   if (plan) {
     return (
       <section className="pf-sec bl">
-        <PayFlow billing={billing} plan={plan} onClose={() => { setPaying(null); load(); }} onSent={load} />
+        <PayFlow key={`${plan.id}-${tier ?? ""}`} billing={billing} plan={plan} initialTier={tier} onClose={() => { setPaying(null); load(); }} onSent={load} />
       </section>
     );
   }
@@ -287,7 +303,7 @@ export function BillingPanel() {
                 </span>
                 {pending
                   ? <span className="bl-wait"><Hourglass size={13} weight="fill" />{t("bl.st.pending")}</span>
-                  : <button type="button" className="bl-btn primary sm" onClick={() => setPaying(p.id)}>{sub ? t("bl.renew") : t("bl.buy")}</button>}
+                  : <button type="button" className="bl-btn primary sm" onClick={() => { setTier(undefined); setPaying(p.id); }}>{sub ? t("bl.renew") : t("bl.buy")}</button>}
               </div>
             </li>
           );
