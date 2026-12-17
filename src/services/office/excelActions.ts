@@ -177,6 +177,19 @@ export type UndoStep =
   | { kind: "autoFilter"; sheet: string; address: string | null; criteria: (Excel.FilterCriteria | null)[] }
   /** A table's column filters as they were. */
   | { kind: "tableFilter"; table: string; criteria: (Excel.FilterCriteria | null)[] }
+  /** A table's look as it was, for the settings edit_table changed. */
+  | {
+    kind: "tableProps"; table: string; style?: string; bandedRows?: boolean; bandedColumns?: boolean;
+    firstColumn?: boolean; lastColumn?: boolean; filterButton?: boolean; showTotals?: boolean;
+  }
+  /** Take out the rows added at the end of a table (index of the first one in the data body). */
+  | { kind: "deleteTableRows"; table: string; index: number; count: number }
+  | { kind: "deleteTableColumn"; table: string; column: string }
+  | { kind: "renameTable"; from: string; to: string }
+  /** Define again a name that was deleted. */
+  | { kind: "addName"; name: string; formula: string; comment?: string; visible?: boolean }
+  /** A name's formula and comment as they were before it was defined anew. */
+  | { kind: "nameFormula"; name: string; formula: string; comment: string }
   /** Take the grouping back: ungroup what was grouped, or group again what was ungrouped. */
   | { kind: "group"; sheet: string; address: string; by: "ByRows" | "ByColumns"; group: boolean };
 
@@ -530,6 +543,35 @@ export async function undoExcelActions(steps: readonly UndoStep[]): Promise<void
           });
           break;
         }
+        case "tableProps": {
+          const t = wb.tables.getItem(s.table);
+          if (s.style !== undefined) t.style = s.style;
+          if (s.bandedRows !== undefined) t.showBandedRows = s.bandedRows;
+          if (s.bandedColumns !== undefined) t.showBandedColumns = s.bandedColumns;
+          if (s.firstColumn !== undefined) t.highlightFirstColumn = s.firstColumn;
+          if (s.lastColumn !== undefined) t.highlightLastColumn = s.lastColumn;
+          if (s.filterButton !== undefined) t.showFilterButton = s.filterButton;
+          if (s.showTotals !== undefined) t.showTotals = s.showTotals;
+          break;
+        }
+        case "deleteTableRows": {
+          const rows = wb.tables.getItem(s.table).rows;
+          for (let i = s.index + s.count - 1; i >= s.index; i--) rows.getItemAt(i).delete();
+          break;
+        }
+        case "deleteTableColumn": wb.tables.getItem(s.table).columns.getItem(s.column).delete(); break;
+        case "renameTable": wb.tables.getItem(s.from).name = s.to; break;
+        case "addName": {
+          const n = wb.names.add(s.name, s.formula, s.comment);
+          if (s.visible === false) n.visible = false;
+          break;
+        }
+        case "nameFormula": {
+          const n = wb.names.getItem(s.name);
+          n.formula = s.formula;
+          n.comment = s.comment;
+          break;
+        }
         case "group": {
           const range = wb.worksheets.getItem(s.sheet).getRange(s.address);
           if (s.group) range.group(s.by);
@@ -816,7 +858,7 @@ const UNDOABLE = new Set<ExcelTool>([
   // These save what they need themselves and break undo in the cases they can't restore.
   "insert_cells", "move_range", "merge_cells", "rows_columns", "conditional_format", "data_validation", "freeze_panes",
   "set_hyperlink", "sheet_view", "edit_chart", "page_layout", "protect_sheet", "group_rows_columns",
-  "delete_cells", "filter_range",
+  "delete_cells", "filter_range", "edit_table",
 ]);
 const UNDOABLE_SHEET = new Set(["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"]);
 
@@ -1276,10 +1318,25 @@ function run(a: ExcelAction): Run {
       undo.add({ kind: "unTable", name: table.name });
     };
 
-    case "edit_table": return async (context) => {
+    case "edit_table": return async (context, undo) => {
       const table = context.workbook.tables.getItemOrNullObject(a.table);
       await context.sync();
       if (table.isNullObject) throw new Failure("notFound");
+      // Turning a table into a range drops its structured references: that can't be taken back.
+      if (a.convert_to_range) undo.broken = true;
+      table.load("name,style,showBandedRows,showBandedColumns,highlightFirstColumn,highlightLastColumn,showFilterButton,showTotals");
+      await context.sync();
+      const tableName = table.name;
+      const totalsWere = table.showTotals;
+      undo.add({
+        kind: "tableProps", table: tableName,
+        ...(a.style ? { style: table.style } : {}),
+        ...(a.banded_rows !== undefined ? { bandedRows: table.showBandedRows } : {}),
+        ...(a.banded_columns !== undefined ? { bandedColumns: table.showBandedColumns } : {}),
+        ...(a.first_column !== undefined ? { firstColumn: table.highlightFirstColumn } : {}),
+        ...(a.last_column !== undefined ? { lastColumn: table.highlightLastColumn } : {}),
+        ...(a.filter_buttons !== undefined ? { filterButton: table.showFilterButton } : {}),
+      });
       if (a.style) table.style = a.style;
       if (a.banded_rows !== undefined) table.showBandedRows = a.banded_rows;
       if (a.banded_columns !== undefined) table.showBandedColumns = a.banded_columns;
@@ -1291,19 +1348,32 @@ function run(a: ExcelAction): Run {
         cols.load("count");
         await context.sync();
         const rows = rectangle(a.add_rows).map((r) => [...r, ...Array<CellValue>(Math.max(0, cols.count - r.length)).fill("")].slice(0, cols.count).map((v) => v ?? ""));
+        const before = table.rows.getCount();
+        await context.sync();
         table.rows.add(undefined, rows as (string | number | boolean)[][]);
+        await context.sync();
+        undo.add({ kind: "deleteTableRows", table: tableName, index: before.value, count: rows.length });
       }
       if (a.add_column) {
         const col = table.columns.add(undefined, undefined, a.add_column.name);
         const body = col.getDataBodyRange();
         body.load("rowCount");
+        col.load("name");
         await context.sync();
+        // Excel may give the new column another name when that one is taken.
+        undo.add({ kind: "deleteTableColumn", table: tableName, column: col.name });
         if (a.add_column.formula) body.formulas = fillArray(body.rowCount, 1, a.add_column.formula);
         else if (a.add_column.values) {
           body.formulas = Array.from({ length: body.rowCount }, (_, i) => [a.add_column?.values?.[i] ?? null]) as unknown[][];
         }
       }
-      if (a.show_totals !== undefined || a.totals) table.showTotals = a.show_totals ?? true;
+      if (a.show_totals !== undefined || a.totals) {
+        // The totals row takes the row below the table (saved first) or has formulas of its own (saved too).
+        if (totalsWere) await undo.saveCells(context, table.getTotalRowRange());
+        else await undo.saveCells(context, table.getRange().getRowsBelow(1));
+        undo.add({ kind: "tableProps", table: tableName, showTotals: totalsWere });
+        table.showTotals = a.show_totals ?? true;
+      }
       if (a.totals) {
         table.load("name");
         await context.sync();
@@ -1319,6 +1389,7 @@ function run(a: ExcelAction): Run {
       if (a.rename) table.name = a.rename;
       if (a.convert_to_range) table.convertToRange();
       await context.sync();
+      if (a.rename) undo.add({ kind: "renameTable", from: a.rename, to: tableName });
     };
 
     case "create_chart": return async (context, undo, opts) => {
@@ -1482,17 +1553,33 @@ function run(a: ExcelAction): Run {
     case "define_name": return async (context, undo) => {
       need("1.4");
       const names = context.workbook.names;
+      const n = names.getItemOrNullObject(a.name);
+      await context.sync();
+      // The name's formula, to put back, is there from 1.7 on.
+      const was = !n.isNullObject && excelSupports("1.7") ? (n.load("name,formula,comment,visible"), n) : null;
+      if (was) await context.sync();
       if (a.delete) {
-        const n = names.getItemOrNullObject(a.name);
-        await context.sync();
         if (n.isNullObject) throw new Failure("notFound");
         n.delete();
-      } else {
-        const ref = (a.refers_to as string).trim();
-        names.add(a.name, ref.startsWith("=") ? ref : `=${ref}`, a.comment);
-        undo.add({ kind: "deleteName", name: a.name });
+        await context.sync();
+        if (was) undo.add({ kind: "addName", name: was.name, formula: was.formula, comment: was.comment || undefined, visible: was.visible });
+        else undo.broken = true;
+        return;
       }
+      const ref = (a.refers_to as string).trim();
+      const formula = ref.startsWith("=") ? ref : `=${ref}`;
+      if (n.isNullObject) {
+        names.add(a.name, formula, a.comment);
+        await context.sync();
+        undo.add({ kind: "deleteName", name: a.name });
+        return;
+      }
+      // A name that is there already is defined anew.
+      if (!was) throw new Failure("unsupported");
+      n.formula = formula;
+      if (a.comment !== undefined) n.comment = a.comment;
       await context.sync();
+      undo.add({ kind: "nameFormula", name: was.name, formula: was.formula, comment: was.comment ?? "" });
     };
 
     case "add_comment": return async (context, undo, opts) => {
@@ -1653,8 +1740,7 @@ export async function applyExcelActions(actions: readonly ExcelAction[], opts: E
     try {
       const count = await Excel.run((context) => run(a)(context, undo, opts));
       results.push(typeof count === "number" ? { ok: true, count } : { ok: true });
-      const undoable = UNDOABLE.has(a.tool) || (a.tool === "manage_sheet" && UNDOABLE_SHEET.has(a.action))
-        || (a.tool === "define_name" && !a.delete);
+      const undoable = UNDOABLE.has(a.tool) || (a.tool === "manage_sheet" && UNDOABLE_SHEET.has(a.action));
       if (!undoable) undo.broken = true;
     } catch (err) {
       results.push(failureOf(err));

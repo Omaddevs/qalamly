@@ -456,7 +456,7 @@ export const EXCEL_TOOLS: Tool[] = [
       action: { type: "string", enum: ["add", "rename", "delete", "copy", "hide", "unhide", "activate", "tab_color", "move"] },
       sheet: { type: "string" }, new_name: { type: "string" }, position: { type: "integer" }, color: { type: "string", description: "#RRGGBB or none" },
     }, ["action", "sheet"]),
-  tool("define_name", "Define a workbook name for a range or constant (refers_to: \"=Sozlamalar!$B$2\" or \"=0.12\"), or delete one.",
+  tool("define_name", "Define a workbook name for a range or constant (refers_to: \"=Sozlamalar!$B$2\" or \"=0.12\"), point an existing name somewhere else, or delete one.",
     { name: { type: "string" }, refers_to: { type: "string" }, comment: { type: "string" }, delete: { type: "boolean" } }, ["name"]),
   tool("add_comment", "Add a comment to a cell.", { cell: RANGE, text: { type: "string" } }, ["cell", "text"]),
   tool("set_hyperlink", "Make a cell a link: to a web address (url) or to a place in the workbook (place: \"Hisobot!A1\"); text is what the cell shows.",
