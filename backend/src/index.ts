@@ -3,6 +3,7 @@
 
 import { ClaudeAi } from "./ai/service.js";
 import { createReceiptReader } from "./billing/check.js";
+import { sendExpiryReminders } from "./billing/reminders.js";
 import { buildApp } from "./app.js";
 import { telegramApi } from "./auth/telegram.js";
 import { loadConfig } from "./config.js";
@@ -22,8 +23,12 @@ async function main() {
 
   const stop = new AbortController();
   const bot = telegram?.run(stop.signal);
-  const sweeper = setInterval(() => sweep(db), 60 * 60_000);
-  sweep(db);
+  const hourly = () => {
+    sweep(db);
+    sendExpiryReminders(db, tg).catch((err: unknown) => app.log.warn({ err }, "expiry reminders failed"));
+  };
+  const sweeper = setInterval(hourly, 60 * 60_000);
+  hourly();
 
   if (!ai) app.log.warn("ANTHROPIC_API_KEY is not set: AI endpoints answer AI_NOT_CONFIGURED");
   if (!tg) app.log.info("Telegram bot not configured: Telegram sign-in is off");

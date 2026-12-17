@@ -2294,6 +2294,9 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
   font: inherit; font-size: 12.5px; font-weight: 600; color: var(--brand-fg); cursor: pointer;
 }
 .pn-card.bad .pn-link { color: #c0262d; }
+.pn-card.warn { border-color: #fbe2a8; background: #fffaeb; }
+.pn-card.warn .pn-ic { background: #fef0c7; color: #b54708; }
+.pn-card.warn .pn-link { color: #b54708; }
 .pn-close {
   position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%;
   background: transparent; color: var(--muted); cursor: pointer;

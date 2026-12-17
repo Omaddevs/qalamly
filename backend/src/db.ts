@@ -256,6 +256,9 @@ const MIGRATIONS: string[] = [
    ALTER TABLE payments ADD COLUMN decided_by TEXT;
    CREATE INDEX payments_tx ON payments(receipt_tx);
    CREATE INDEX payments_decided ON payments(decided_by, status, reviewed_at);`,
+  // The reminder before a subscription ends (billing/reminders.ts): "<expires_at>|<stage>" of the
+  // last one sent, so each end date is reminded once a stage.
+  `ALTER TABLE subscriptions ADD COLUMN remind_key TEXT;`,
 ];
 
 export function migrate(db: Db): void {

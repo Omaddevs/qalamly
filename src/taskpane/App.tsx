@@ -1,3 +1,4 @@
+import { ExpiryNotice } from "../components/ExpiryNotice";
 import { PaymentNotice } from "../components/PaymentNotice";
 import { useState } from "react";
 import { Header } from "../components/Header";
@@ -62,6 +63,7 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
         </div>
         <main className="qa-main">
           <PaymentNotice onOpenAccount={() => setView("account")} />
+          <ExpiryNotice onOpenAccount={() => setView("account")} />
           {renderView(view, host, setView)}
         </main>
       </div>
