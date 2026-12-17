@@ -1,0 +1,131 @@
+/* qalamly landing — the Word (#word) and PowerPoint (#powerpoint) stages. They reuse the Excel
+   stage from excel.css (.xl, .xd, .xk) with their own colours, and add their own canvas:
+   a document page for Word (1 formatting, 2 contents and page numbers, 3 a conclusion) and
+   a deck for PowerPoint (1 slides, 2 a dark theme, 3 speaker notes). stage.js plays them. */
+
+/* ───────── colours ───────── */
+.xl.wd { --st-1: #0f2142; --st-2: #08132a; --st-3: #050a16; --st-a: #2b7cd3; --st-d: #185abd; --st-rgb: 43,124,211;
+  --st-top1: #2266c4; --st-top2: #1a52a8; --st-em: #7fb3ff; --st-hi: #a5ccff; --st-k: #93bfff; --st-soft: #e6effc;
+  --st-text: #b7c3d6; --st-muted: #a6b3c7; --st-p: #9aa8bd; --st-chip: #d3dcea; --st-ink: #dde6f3; --st-dim: #6f7f99; }
+.xl.pp { --st-1: #36170c; --st-2: #1c0c06; --st-3: #0d0503; --st-a: #e2603a; --st-d: #c43e1c; --st-rgb: 226,96,58;
+  --st-top1: #cc512c; --st-top2: #b3401e; --st-em: #ffa27a; --st-hi: #ffc2a3; --st-k: #ffab88; --st-soft: #fdebe4;
+  --st-text: #d3c1b9; --st-muted: #c4afa6; --st-p: #b3a098; --st-chip: #eddcd5; --st-ink: #f3e5df; --st-dim: #8f7468; }
+.xl-badge b.soon { background: rgba(255,255,255,.12); color: #fff; }
+.xl-foot .btn-tg { width: 18px; height: 18px; }
+
+/* ───────── Word: the page ───────── */
+.wd-canvas { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #eef0f3; }
+.wd-ruler { flex: none; height: 22px; margin: 0 auto; width: min(480px, 86%); border-bottom: 1px solid #dde1e6; background: repeating-linear-gradient(90deg, #c3c8cf 0 1px, transparent 1px 12px) 0 100% / 100% 5px no-repeat, #f7f8f9; }
+.wd-ruler i { display: block; width: 8px; height: 8px; margin: 3px 0 0 30px; background: #8d949d; clip-path: polygon(0 0, 100% 0, 50% 100%); transition: margin-left .6s var(--ease); }
+.xd.s1 .wd-ruler i { margin-left: 52px; }
+.wd-desk { flex: 1 1 0; min-height: 0; overflow: hidden; padding: 16px 0 0; }
+.wd-page { position: relative; width: min(480px, 86%); min-height: 100%; margin: 0 auto; padding: 30px 40px 46px; background: #fff; box-shadow: 0 0 0 1px #e3e6ea, 0 10px 30px -18px rgba(16,24,40,.35);
+  font: 400 12px/1.4 var(--font); color: #2b3138; transition: padding .6s var(--ease); }
+.wd-h { margin: 12px 0 5px; font: 700 12.5px/1.3 var(--font); color: #2b3138; transition: all .6s var(--ease); }
+.wd-h:first-of-type { margin-top: 0; }
+.wd-p { margin: 0; transition: all .6s var(--ease); }
+/* step 1: academic formatting */
+.xd.s1 .wd-page { font-family: "Times New Roman", Times, Georgia, serif; font-size: 12.5px; line-height: 1.62; }
+.xd.s1 .wd-p { text-align: justify; text-indent: 2.2em; hyphens: auto; }
+.xd.s1 .wd-h { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13px; text-align: center; text-transform: uppercase; letter-spacing: .02em; color: var(--st-d); }
+/* blocks that open: the contents (step 2) and the conclusion (step 3) */
+.wd-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .7s var(--ease), opacity .5s .2s; }
+.wd-fold > div { min-height: 0; overflow: hidden; }
+.xd.s2 .wd-toc, .xd.s3 .wd-new { grid-template-rows: 1fr; opacity: 1; }
+.wd-toc > div { display: grid; gap: 3px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed #d5dae0; }
+.wd-toc b { margin-bottom: 4px; text-align: center; font: 700 12px/1.3 "Times New Roman", Times, Georgia, serif; letter-spacing: .06em; color: var(--st-d); }
+.wd-toc span { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; }
+.wd-toc span::after { content: ""; order: 1; flex: 1; border-bottom: 1.5px dotted #b8bec6; }
+.wd-toc em { order: 2; font-style: normal; font-variant-numeric: tabular-nums; }
+.wd-new > div { padding-top: 2px; }
+.wd-new .wd-p { background: linear-gradient(90deg, rgba(var(--st-rgb),.12), rgba(var(--st-rgb),.12)) no-repeat 0 0 / 0 100%; transition: background-size 1.2s .4s var(--ease); }
+.xd.s3 .wd-new .wd-p { background-size: 100% 100%; }
+.wd-pn { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 6px); font: 600 11px/1 "Times New Roman", Times, serif; color: #6b727c; opacity: 0; transition: opacity .5s .5s, transform .5s .5s var(--ease); }
+.xd.s2 .wd-pn { opacity: 1; transform: translate(-50%, 0); }
+.wd-status { flex: none; display: flex; gap: 18px; align-items: center; height: 30px; padding: 0 14px; border-top: 1px solid #e1e4e8; background: #f6f7f8; font-size: 11.5px; font-weight: 600; color: #6b727c; }
+.wd-font { margin-left: auto; }
+.wd-font b { font-weight: 700; }
+.wd-font .f1, .xd.s1 .wd-font .f0 { display: none; }
+.xd.s1 .wd-font .f1 { display: inline; color: var(--st-d); }
+.wk-acts::after { content: none; }
+.wk-acts .arg { font-family: var(--font); }
+
+/* ───────── PowerPoint: the deck ───────── */
+.pp-canvas { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-width: 0; overflow: hidden; background: #eceef1; }
+.pp-rail { display: flex; flex-direction: column; gap: 10px; padding: 14px 10px 14px 22px; border-right: 1px solid #dfe3e8; background: #f5f6f8; }
+.pp-th { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; aspect-ratio: 16 / 9; padding: 0 8px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px #dfe3e8; opacity: .35; transform: translateX(-6px); transition: opacity .4s, transform .4s var(--ease), background .6s, box-shadow .3s; }
+.pp-th b { position: absolute; left: -15px; top: 2px; font-size: 10px; font-weight: 700; color: #8b929b; }
+.pp-th i { display: block; height: 3px; border-radius: 2px; background: #dfe3e8; transition: background .6s; }
+.pp-th i.t { width: 70%; height: 4px; }
+.pp-th i.l { width: 85%; } .pp-th i.s { width: 55%; }
+.pp-th:not(.on) i { opacity: 0; }
+.pp-th.on { opacity: 1; transform: none; box-shadow: 0 0 0 2px var(--st-a); }
+.xd.s1 .pp-th { opacity: 1; transform: none; transition-delay: calc(var(--i) * 110ms); }
+.xd.s1 .pp-th i { opacity: 1; background: #d3d8de; }
+.xd.s1 .pp-th i.t { background: var(--st-a); }
+.xd.s2 .pp-th { background: #17181c; }
+.xd.s2 .pp-th i { background: rgba(255,255,255,.22); }
+.xd.s2 .pp-th i.t { background: #c6f432; }
+.pp-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px 22px 14px; }
+.pp-slide { position: relative; aspect-ratio: 16 / 9; width: 100%; max-height: 330px; margin: 0 auto; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px #dfe3e8, 0 18px 40px -22px rgba(16,24,40,.4); transition: background .7s var(--ease); }
+.pp-empty { position: absolute; inset: 16% 10%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 1.5px dashed #c9ced5; border-radius: 6px; color: #9aa1aa; font-size: 17px; font-weight: 600; transition: opacity .4s; }
+.pp-empty small { font-size: 12px; font-weight: 500; }
+.xd.s1 .pp-empty { opacity: 0; }
+.pp-cover { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 9%; opacity: 0; transition: opacity .5s .2s; }
+.xd.s1 .pp-cover { opacity: 1; }
+.pp-cover small { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-a); transition: color .6s; }
+.pp-cover h4 { max-width: 75%; margin-top: 10px; font: 700 clamp(20px, 2.6vw, 30px)/1.08 var(--font); letter-spacing: -.04em; color: #17181c; transform: translateY(10px); transition: color .6s, transform .6s .3s var(--ease); }
+.xd.s1 .pp-cover h4 { transform: none; }
+.pp-cover p { margin-top: 10px; font-size: 13px; color: #5d6570; transition: color .6s; }
+.pp-shape { position: absolute; border-radius: 50%; transition: background .7s var(--ease), transform 1s var(--ease); }
+.pp-shape.a { right: -12%; top: -30%; width: 52%; aspect-ratio: 1; background: rgba(var(--st-rgb),.14); transform: scale(.6); }
+.pp-shape.b { right: 12%; bottom: -26%; width: 30%; aspect-ratio: 1; background: rgba(var(--st-rgb),.28); transform: scale(.6); }
+.xd.s1 .pp-shape { transform: none; }
+.pp-dots { position: absolute; left: 9%; bottom: 9%; display: flex; gap: 5px; }
+.pp-dots i { width: 6px; height: 6px; border-radius: 50%; background: #d3d8de; }
+.pp-dots i:first-child { width: 18px; border-radius: 4px; background: var(--st-a); }
+/* step 2: a dark theme */
+.xd.s2 .pp-slide { background: radial-gradient(120% 120% at 100% 0%, #26282e, #111215 60%); }
+.xd.s2 .pp-cover small { color: #c6f432; }
+.xd.s2 .pp-cover h4 { color: #fff; }
+.xd.s2 .pp-cover p { color: #a8aeb6; }
+.xd.s2 .pp-shape.a { background: radial-gradient(closest-side, rgba(198,244,50,.35), rgba(198,244,50,0)); transform: scale(1.15); }
+.xd.s2 .pp-shape.b { background: rgba(var(--st-rgb),.5); }
+.xd.s2 .pp-dots i { background: rgba(255,255,255,.2); }
+.xd.s2 .pp-dots i:first-child { background: #c6f432; }
+/* step 3: speaker notes */
+.pp-notes { flex: 1; min-height: 0; padding: 10px 14px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #dfe3e8; font-size: 12.5px; line-height: 1.5; overflow: hidden; }
+.pp-notes b { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #8b929b; }
+.pp-notes .ph { color: #a5abb3; }
+.pp-notes .tx { display: none; color: var(--text); }
+.xd.s3 .pp-notes .ph { display: none; }
+.xd.s3 .pp-notes .tx { display: block; animation: pp-write 1.4s steps(40) both; }
+.xd.s3 .pp-notes { box-shadow: 0 0 0 1.5px var(--st-a); }
+@keyframes pp-write { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* PowerPoint tool cards */
+.xl.pp .xk-c { min-height: 230px; }
+.pk-outline { display: grid; gap: 6px; margin: auto 0 0; padding: 22px 0 0; list-style: none; counter-reset: o; }
+.pk-outline li { display: flex; align-items: center; gap: 10px; padding: 7px 11px; border-radius: 9px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); font-size: 13px; font-weight: 600; color: var(--st-chip); counter-increment: o; }
+.pk-outline li::before { content: counter(o); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgba(var(--st-rgb),.25); color: var(--st-hi); font-size: 11px; font-weight: 800; }
+.pk-lines { display: grid; gap: 9px; margin-top: auto; padding: 18px; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.pk-lines i { height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.pk-lines i:first-child { background: linear-gradient(90deg, var(--st-a), rgba(var(--st-rgb),.3)); }
+.pk-lines i.s { width: 60%; }
+
+/* ───────── responsive ───────── */
+@media (max-width: 980px) {
+  .pp-canvas { grid-template-columns: 80px minmax(0, 1fr); }
+  .pp-rail { padding-left: 18px; }
+}
+@media (max-width: 680px) {
+  .wd-canvas, .pp-canvas { height: 430px; }
+  .wd-page { width: 92%; padding: 20px 20px 38px; font-size: 11px; }
+  .wd-ruler { width: 92%; }
+  .xd.s1 .wd-page { font-size: 11.5px; }
+  .wd-status span:nth-child(2) { display: none; }
+  .pp-canvas { grid-template-columns: 1fr; }
+  .pp-rail { flex-direction: row; padding: 10px 12px 10px 24px; gap: 18px; border-right: 0; border-bottom: 1px solid #dfe3e8; }
+  .pp-th { width: 48px; flex: none; }
+  .pp-main { padding: 14px; }
+}

@@ -11,7 +11,9 @@ Static site for the Word and Excel add-ins: no build step, no third-party reques
 | `assets/site.js` | Russian and English texts, language switch, product mock, tabs, menu |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/hero.js`, `assets/hero.css` | The hero: one window that turns into Word, Excel and PowerPoint |
-| `assets/excel.js`, `assets/excel.css` | The Excel section (`#excel`): the live chat demo and the Excel tools |
+| `assets/excel.css` | The app stage (`.xl`, colours as `--st-*` variables) and the Excel section (`#excel`) |
+| `assets/stage.css` | The Word (`#word`) and PowerPoint (`#powerpoint`) stages: their colours and canvases |
+| `assets/stage.js` | Plays the live chat demo of every stage; the tool cards light up under the pointer |
 
 The Uzbek text is in the HTML. Russian and English are in `assets/site.js` (`T.ru`, `T.en`),
 keyed by each element's `data-i18n`. `?lang=ru` opens a page in a given language.
