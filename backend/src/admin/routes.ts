@@ -5,7 +5,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
 import { donationAdminRoutes } from "../billing/donations.js";
-import { paymentOut, type PaymentRow } from "../billing/payments.js";
+import { checkOut, paymentOut, type PaymentRow } from "../billing/payments.js";
+import { readCheckSettings, saveCheckSettings } from "../billing/check.js";
 import { PERIOD_DAYS, PRODUCTS, TIERS } from "../billing/products.js";
 import { PAY_METHODS, digits } from "../settings.js";
 import { nowIso, tx } from "../db.js";
@@ -432,6 +433,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           total, page: q.page, limit: q.limit, counts,
           items: rows.map((r) => ({
             ...paymentOut(r),
+            check: checkOut(r),
             receiptMime: r.receipt_mime,
             receiptSize: r.receipt_size,
             user: { id: r.user_id, name: r.user_name, email: r.user_email, phone: r.user_phone, avatarUrl: r.user_avatar },
@@ -456,6 +458,22 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         const p = s.payments.reject(req.params.id, reason);
         audit(req, "payment.reject", p.user_id, { payment: p.id, product: p.product, reason });
         return { payment: paymentOut(p) };
+      });
+
+      // Take back an approved payment (usually one the AI check approved by itself).
+      a.post<{ Params: { id: string } }>("/payments/:id/revoke", async (req) => {
+        const { reason } = parseBody(z.object({ reason: z.string().trim().min(2).max(300) }), req.body);
+        const p = s.payments.revoke(req.params.id, reason);
+        audit(req, "payment.revoke", p.user_id, { payment: p.id, product: p.product, decidedBy: s.payments.byId(p.id)?.decided_by, reason, units: p.units, days: p.days });
+        return { payment: paymentOut(p) };
+      });
+
+      // Read the receipt with the AI again (never approves by itself).
+      a.post<{ Params: { id: string } }>("/payments/:id/recheck", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+        if (!s.payments.byId(req.params.id)) throw new AppError("NOT_FOUND", 404);
+        if (!s.paymentCheck.enabled) throw new AppError("AI_NOT_CONFIGURED", 503);
+        const res = await s.paymentCheck.recheck(req.params.id);
+        return { payment: res ? { ...paymentOut(res.p), check: res.result } : null };
       });
 
       /* ───────── donations ───────── */
@@ -489,6 +507,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           defaultPlans: s.settings.defaultPlans(),
           periodDays: PERIOD_DAYS,
           cards: s.settings.cards(),
+          check: { ...readCheckSettings(s.settings), model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY },
           features: {
             ai: !!s.ai, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
             google: !!(s.config.GOOGLE_CLIENT_ID && s.config.GOOGLE_CLIENT_SECRET),
@@ -528,6 +547,17 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           throw new AppError("TG_SEND_FAILED", 502);
         }
         return { ok: true };
+      });
+
+      a.put("/settings/check", async (req) => {
+        const body = parseBody(z.object({
+          ai: z.boolean().optional(), auto: z.boolean().optional(),
+          autoMax: z.number().int().min(0).optional(), perUserDay: z.number().int().min(0).optional(), dayMax: z.number().int().min(0).optional(),
+        }).strict(), req.body);
+        const before = readCheckSettings(s.settings);
+        const next = saveCheckSettings(s.settings, body);
+        audit(req, "settings.check", null, { from: before, to: next });
+        return { check: { ...next, model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY } };
       });
 
       a.put("/settings/cards", async (req) => {

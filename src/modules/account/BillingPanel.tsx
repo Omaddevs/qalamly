@@ -51,7 +51,8 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  /** After sending: the AI is reading the receipt (checking), it approved it, or the team will look. */
+  const [sent, setSent] = useState<null | "checking" | "approved" | "waiting">(null);
   const input = useRef<HTMLInputElement>(null);
   const card = billing.cards.find((c) => c.id === method) ?? null;
   const sum = (tier?.price ?? 0) + billing.tail;
@@ -68,14 +69,34 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
     setFile(f);
   };
 
+  // The AI check usually answers within a minute: ask a few times whether it approved the receipt.
+  const watch = async (id: string) => {
+    for (let i = 0; i < 15; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      try {
+        const b = await getBilling(locale);
+        const p = b.payments.find((x) => x.id === id);
+        if (p && p.status !== "pending") {
+          setSent(p.status === "approved" ? "approved" : "waiting");
+          onSent();
+          return;
+        }
+      } catch {
+        // offline for a moment: try again
+      }
+    }
+    setSent("waiting");
+  };
+
   const submit = async () => {
     if (!card || !file || !tier) return;
     setBusy(true);
     setError(null);
     try {
-      await sendPayment({ product: plan.id, tier: tier.id, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
-      setSent(true);
+      const out = await sendPayment({ product: plan.id, tier: tier.id, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
+      setSent(out.checking ? "checking" : "waiting");
       onSent();
+      if (out.checking) void watch(out.payment.id);
     } catch (err) {
       setError(err instanceof ApiError && err.serverMessage ? err.serverMessage : t("bl.err.send"));
     } finally {
@@ -87,9 +108,11 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
     return (
       <div className="bl-pay">
         <div className="bl-done">
-          <span className="bl-done-ic"><Hourglass size={24} weight="duotone" /></span>
-          <h4>{t("bl.sentTitle")}</h4>
-          <p>{t("bl.sentText", { app: plan.label })}</p>
+          <span className="bl-done-ic">
+            {sent === "checking" ? <CircleNotch size={24} className="au-spin" /> : sent === "approved" ? <CheckCircle size={24} weight="fill" /> : <Hourglass size={24} weight="duotone" />}
+          </span>
+          <h4>{t(sent === "checking" ? "bl.checkingTitle" : sent === "approved" ? "bl.okTitle" : "bl.sentTitle")}</h4>
+          <p>{sent === "checking" ? t("bl.checkingText") : sent === "approved" ? t("bl.okText", { app: plan.label, units: tier?.monthlyUnits ?? 0 }) : t("bl.sentText", { app: plan.label })}</p>
           <button type="button" className="bl-btn" onClick={onClose}>{t("bl.back")}</button>
         </div>
       </div>

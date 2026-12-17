@@ -37,6 +37,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     bodyLimit: 1024 * 1024,
     ...(config.tls ? { https: { cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) } } : {}),
   }) as unknown as FastifyInstance;
+  s.paymentCheck.log = app.log;
 
   await app.register(helmet, {
     // A JSON API: nothing may embed it. The Google dialog page sets its own policy.

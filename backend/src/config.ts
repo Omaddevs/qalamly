@@ -34,6 +34,8 @@ const schema = z.object({
 
   ANTHROPIC_API_KEY: optionalText,
   ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
+  /** The small model that reads payment receipts (billing/check.ts). */
+  RECEIPT_MODEL: z.string().default("claude-haiku-5-5"),
 
   TELEGRAM_BOT_TOKEN: optionalText,
   TELEGRAM_BOT_USERNAME: optionalText,

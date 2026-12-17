@@ -92,7 +92,7 @@ export const getBilling = (lang: string) => authed<Billing>("billing", lang);
 export function sendPayment(
   req: { product: Product; tier: Tier; method: PayCard["id"]; receipt: string; note?: string },
   lang: string,
-): Promise<{ payment: Payment }> {
+): Promise<{ payment: Payment; checking?: boolean }> {
   return authed("billing/payments", lang, {
     method: "POST",
     body: { product: req.product, tier: req.tier, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },

@@ -4,8 +4,9 @@
 // with a reason the buyer sees.
 
 import { useEffect, useState } from "react";
-import { CheckCircle, FilePdf, Hourglass, Receipt, XCircle } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentStatus } from "./api";
+import { ArrowClockwise, ArrowCounterClockwise, CheckCircle, FilePdf, Hourglass, Receipt, Robot, XCircle } from "@phosphor-icons/react";
+import { admin, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentCheck, type PaymentStatus } from "./api";
+import { CheckSettings } from "./CheckSettings";
 import { openUser } from "./nav";
 import { PayCards } from "./PayCards";
 import { dateTime, displayName, fmt } from "./format";
@@ -32,6 +33,7 @@ export function PaymentsPage() {
         <RefreshButton onClick={list.reload} busy={list.busy} />
       </PageHead>
       <PayCards />
+      <CheckSettings />
       <Segmented value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[
         { value: "pending", label: "Kutilmoqda", count: counts.pending ?? 0 },
         { value: "approved", label: "Tasdiqlangan", count: counts.approved ?? 0 },
@@ -46,7 +48,7 @@ export function PaymentsPage() {
             <div className="ad-card ad-table-wrap">
               <table className="ad-table">
                 <thead>
-                  <tr><th>Foydalanuvchi</th><th>Ilova</th><th className="num">Summa</th><th>Karta</th><th>Yuborilgan</th><th>Holat</th><th /></tr>
+                  <tr><th>Foydalanuvchi</th><th>Ilova</th><th className="num">Summa</th><th>Karta</th><th>Yuborilgan</th><th>AI</th><th>Holat</th><th /></tr>
                 </thead>
                 <tbody>
                   {list.data.items.map((p) => (
@@ -64,7 +66,8 @@ export function PaymentsPage() {
                       <td className="num"><b>{fmt(p.payAmount)}</b></td>
                       <td>{p.method.toUpperCase()} ·{p.card.number.slice(-4)}</td>
                       <td>{dateTime(p.createdAt)}</td>
-                      <td><PaymentStatusBadge status={p.status} /></td>
+                      <td><CheckBadge check={p.check} /></td>
+                      <td><PaymentStatusBadge status={p.status} />{p.decidedBy === "auto" ? <span className="ad-muted ad-small-inline"> avto</span> : null}</td>
                       <td><button className="ad-btn ad-btn-sm" onClick={(e) => { e.stopPropagation(); setOpen(p); }}><Receipt size={14} /> Chek</button></td>
                     </tr>
                   ))}
@@ -76,6 +79,36 @@ export function PaymentsPage() {
         )
       )}
       {open && <Review p={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); list.reload(); }} />}
+    </div>
+  );
+}
+
+/** The AI check in one word: green (it could pass), yellow (look closer), red (something is wrong). */
+function CheckBadge({ check }: { check: PaymentCheck | null }) {
+  if (!check || check.state === "off") return <span className="ad-muted">—</span>;
+  if (check.state === "error") return <span className="ad-badge warn" title={check.error}>Oʻqilmadi</span>;
+  const bad = check.flags.some((f) => f.level === "bad");
+  const warn = check.flags.some((f) => f.level === "warn");
+  return bad ? <span className="ad-badge bad">Shubhali</span> : warn ? <span className="ad-badge warn">Tekshiring</span> : <span className="ad-badge pro">Toza</span>;
+}
+
+const FLAG_ICON = { ok: "🟢", warn: "🟡", bad: "🔴" } as const;
+
+function CheckView({ check }: { check: PaymentCheck | null }) {
+  if (!check || check.state === "off") return null;
+  return (
+    <div className="ad-check-result">
+      <b><Robot size={15} /> AI tekshiruvi</b>
+      {check.state === "error" ? <p className="ad-muted">{check.error} — chekni oʻzingiz tekshiring.</p> : (
+        <>
+          <ul>{check.flags.map((f) => <li key={f.k + f.text} className={`lv-${f.level}`}>{FLAG_ICON[f.level]} {f.text}</li>)}</ul>
+          <p className="ad-muted ad-small">
+            {[check.read.app, check.read.senderName && `yuboruvchi: ${check.read.senderName}`, check.read.txId && `tranzaksiya: ${check.read.txId}`,
+              `ishonch ${Math.round(check.read.confidence * 100)}%`].filter(Boolean).join(" · ")}
+          </p>
+          {check.auto && !check.auto.ok ? <p className="ad-muted ad-small">Avto-tasdiq yoʻq: {check.auto.why.join("; ")}</p> : null}
+        </>
+      )}
     </div>
   );
 }
@@ -106,10 +139,18 @@ function ReceiptView({ id, mime }: { id: string; mime: string }) {
   return <a href={url} target="_blank" rel="noreferrer"><img className="ad-receipt" src={url} alt="Toʻlov cheki" /></a>;
 }
 
-function Review({ p, onClose, onDone }: { p: ListedPayment; onClose: () => void; onDone: () => void }) {
+function Review({ p: first, onClose, onDone }: { p: ListedPayment; onClose: () => void; onDone: () => void }) {
+  const [p, setP] = useState(first);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const { busy, run } = useAction();
+  const recheck = async () => {
+    const out = await run(() => admin.recheckPayment(p.id), "Chek qayta oʻqildi");
+    if (out?.payment) setP((x) => ({ ...x, check: out.payment!.check }));
+  };
+  const revoke = async () => {
+    if (await run(() => admin.revokePayment(p.id, reason.trim()), "Toʻlov bekor qilindi, obunadan ayirildi")) onDone();
+  };
   const approve = async () => {
     if (await run(() => admin.approvePayment(p.id), `${PRODUCT_LABEL[p.product]} obunasi yoqildi`)) onDone();
   };
@@ -130,6 +171,18 @@ function Review({ p, onClose, onDone }: { p: ListedPayment; onClose: () => void;
           <button className="ad-btn ad-btn-primary" disabled={busy} onClick={approve}><CheckCircle size={16} weight="fill" /> Tasdiqlash</button>
         </>
       )
+    ) : p.status === "approved" ? (
+      rejecting ? (
+        <>
+          <button className="ad-btn" onClick={() => setRejecting(false)}>Orqaga</button>
+          <button className="ad-btn ad-btn-danger" disabled={busy || reason.trim().length < 2} onClick={revoke}><ArrowCounterClockwise size={16} /> Bekor qilish</button>
+        </>
+      ) : (
+        <>
+          <button className="ad-btn ad-btn-danger" onClick={() => setRejecting(true)}><ArrowCounterClockwise size={16} /> Tasdiqni bekor qilish</button>
+          <button className="ad-btn" onClick={onClose}>Yopish</button>
+        </>
+      )
     ) : <button className="ad-btn" onClick={onClose}>Yopish</button>}>
       <div className="ad-review">
         <div className="ad-review-receipt"><ReceiptView id={p.id} mime={p.receiptMime} /></div>
@@ -145,12 +198,25 @@ function Review({ p, onClose, onDone }: { p: ListedPayment; onClose: () => void;
           <dd>
             <PaymentStatusBadge status={p.status} />
             {p.reviewedAt ? <span className="ad-muted"> {dateTime(p.reviewedAt)}</span> : null}
+            {p.decidedBy === "auto" ? <span className="ad-muted"> · AI avtomatik tasdiqladi</span> : null}
             {p.reason ? <span className="ad-muted"> — {p.reason}</span> : null}
           </dd>
         </dl>
       </div>
+      <CheckView check={p.check} />
+      {pending && !rejecting ? (
+        <button className="ad-btn ad-btn-sm" disabled={busy} onClick={recheck}><ArrowClockwise size={14} /> AI bilan qayta tekshirish</button>
+      ) : null}
       {pending && !rejecting && (
         <p className="ad-muted ad-small"><Hourglass size={13} /> Bank ilovasida shu summa tushganini tekshirib, keyin tasdiqlang. Obuna faol boʻlsa, oy va birliklar ustiga qoʻshiladi.</p>
+      )}
+      {p.status === "approved" && rejecting && (
+        <>
+          <p className="ad-muted ad-small">Toʻlov rad etilganga oʻtadi, {p.days} kun va {fmt(p.units)} birlik obunadan ayiriladi (ishlatilgan birliklar qaytmaydi).</p>
+          <Field label="Sabab (foydalanuvchiga koʻrinadi)">
+            <input className="ad-input" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} autoFocus />
+          </Field>
+        </>
       )}
       {pending && rejecting && (
         <>

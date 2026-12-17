@@ -82,6 +82,15 @@ export class Subscriptions {
     return this.get(userId, product) as SubscriptionRow;
   }
 
+  /** Take `days` and `units` back (a payment the admin revoked); units never go below zero. */
+  shrink(userId: string, product: Product, days: number, units: number): void {
+    const cur = this.get(userId, product);
+    if (!cur) return;
+    const expires = new Date(Date.parse(cur.expires_at) - days * DAY_MS).toISOString();
+    this.db.prepare("UPDATE subscriptions SET expires_at = ?, units_left = MAX(0, units_left - ?), updated_at = ? WHERE user_id = ? AND product = ?")
+      .run(expires, units, nowIso(), userId, product);
+  }
+
   /** Set the end and the units as given (admin); a new subscription starts now. */
   set(userId: string, product: Product, expiresAt: string, units: number, startedAt = nowIso()): SubscriptionRow {
     const now = nowIso();

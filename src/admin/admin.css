@@ -591,3 +591,18 @@ a.ad-don-receipt:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1p
 .ad-tg-steps code { padding: 1px 6px; border-radius: 6px; background: var(--ad-surface-2); box-shadow: inset 0 0 0 1px var(--ad-line); font-size: 12.5px; }
 .ad-tg-steps a { color: var(--ad-c2); font-weight: 600; }
 .ad-tg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* AI chek tekshiruvi */
+.ad-check { margin-bottom: 16px; }
+.ad-check h2 { display: flex; align-items: center; gap: 8px; }
+.ad-check-toggles { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 14px; }
+.ad-check-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .ad-check-limits { grid-template-columns: 1fr; } }
+.ad-check-foot { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; }
+.ad-check-foot p { margin: 0; max-width: 640px; }
+.ad-check-result { margin: 16px 0 12px; padding: 12px 14px; border: 1px solid var(--ad-line); border-radius: 12px; background: var(--ad-surface-2); font-size: 13.5px; }
+.ad-check-result > b { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.ad-check-result ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.ad-check-result li.lv-bad { color: var(--ad-bad); font-weight: 550; }
+.ad-check-result p { margin: 4px 0 0; }
+.ad-small-inline { font-size: 12px; }

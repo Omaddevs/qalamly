@@ -100,8 +100,33 @@ export interface Payment {
   reason: string | null;
   createdAt: string;
   reviewedAt: string | null;
+  /** Who approved it: an admin, or the AI check by itself. */
+  decidedBy?: "admin" | "auto" | null;
 }
+
+/** The AI receipt check (backend/src/billing/check.ts). */
+export type CheckFlag = { k: string; level: "ok" | "warn" | "bad"; text: string };
+export type PaymentCheck =
+  | { state: "off"; at: string }
+  | { state: "error"; at: string; error: string }
+  | {
+    state: "done"; at: string; model: string; verdict: "exact" | "enough" | "short" | "unread"; paid: number | null; flags: CheckFlag[];
+    read: { amount: number | null; recipientCard: string | null; recipientName: string | null; senderCard: string | null; senderName: string | null; paidAt: string | null; txId: string | null; app: string | null; confidence: number };
+    auto?: { ok: boolean; why: string[] };
+  };
+export interface CheckSettings {
+  ai: boolean;
+  auto: boolean;
+  autoMax: number;
+  perUserDay: number;
+  dayMax: number;
+  model: string;
+  /** The server has an AI key. */
+  available: boolean;
+}
+
 export interface ListedPayment extends Payment {
+  check: PaymentCheck | null;
   receiptMime: string;
   receiptSize: number;
   user: { id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null };
@@ -290,6 +315,7 @@ export interface Settings {
   defaultPlans: Record<Product, ProductPlan>;
   periodDays: number;
   cards: Partial<Record<PayMethod, PayCard>>;
+  check: CheckSettings;
   features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
   /** The bot, and the chat told about new payments and donations. */
@@ -380,6 +406,9 @@ export const admin = {
   receipt: async (id: string) => (await call("GET", `/payments/${enc(id)}/receipt`)).blob(),
   approvePayment: (id: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/approve`),
   rejectPayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/reject`, { reason }),
+  revokePayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/revoke`, { reason }),
+  recheckPayment: (id: string) => request<{ payment: (Payment & { check: PaymentCheck }) | null }>("POST", `/payments/${enc(id)}/recheck`),
+  saveCheck: (patch: Partial<Omit<CheckSettings, "model" | "available">>) => request<{ check: CheckSettings }>("PUT", "/settings/check", patch),
 
   donations: (q: { status: DonationStatus | "all"; page: number }) => request<DonationList>("GET", `/donations?${qs({ ...q })}`),
   donationReceipt: async (id: string) => (await call("GET", `/donations/${enc(id)}/receipt`)).blob(),

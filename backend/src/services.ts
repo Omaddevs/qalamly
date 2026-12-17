@@ -8,6 +8,7 @@ import { Users } from "./auth/users.js";
 import type { Ai } from "./ai/service.js";
 import { Donations } from "./billing/donations.js";
 import { Payments } from "./billing/payments.js";
+import { PaymentCheck, type ReceiptReader } from "./billing/check.js";
 import { Subscriptions } from "./billing/subscriptions.js";
 import { Quota } from "./me/quota.js";
 import { AppSettings } from "./settings.js";
@@ -21,6 +22,8 @@ export interface Services {
   quota: Quota;
   subs: Subscriptions;
   payments: Payments;
+  /** The AI receipt check: reads each new receipt and approves the clean ones (billing/check.ts). */
+  paymentCheck: PaymentCheck;
   donations: Donations;
   settings: AppSettings;
   /** Null when ANTHROPIC_API_KEY is not set: AI routes answer AI_NOT_CONFIGURED. */
@@ -31,9 +34,13 @@ export interface Services {
   fetch: typeof fetch;
 }
 
-export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" | "telegram"> & Partial<Pick<Services, "fetch">>): Services {
+export function makeServices(
+  config: Config, db: Db,
+  deps: Pick<Services, "ai" | "telegram"> & Partial<Pick<Services, "fetch">> & { receipts?: ReceiptReader | null },
+): Services {
   const settings = new AppSettings(db, config);
   const subs = new Subscriptions(db);
+  const payments = new Payments({ db, config, telegram: deps.telegram, settings }, subs);
   return {
     config,
     db,
@@ -41,7 +48,8 @@ export function makeServices(config: Config, db: Db, deps: Pick<Services, "ai" |
     sessions: new Sessions(db, config),
     quota: new Quota(db, settings, subs),
     subs,
-    payments: new Payments({ db, config, telegram: deps.telegram, settings }, subs),
+    payments,
+    paymentCheck: new PaymentCheck(payments, settings, deps.receipts ?? null),
     donations: new Donations({ db, config, telegram: deps.telegram, settings }),
     settings,
     ai: deps.ai,

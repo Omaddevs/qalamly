@@ -249,6 +249,13 @@ const MIGRATIONS: string[] = [
      donation_id TEXT PRIMARY KEY REFERENCES donations(id) ON DELETE CASCADE,
      data        BLOB NOT NULL
    );`,
+  // The AI receipt check (billing/check.ts): its result, the transaction number the receipt
+  // shows (one transfer pays once), and who approved the payment (an admin, or the check itself).
+  `ALTER TABLE payments ADD COLUMN check_result TEXT;
+   ALTER TABLE payments ADD COLUMN receipt_tx TEXT;
+   ALTER TABLE payments ADD COLUMN decided_by TEXT;
+   CREATE INDEX payments_tx ON payments(receipt_tx);
+   CREATE INDEX payments_decided ON payments(decided_by, status, reviewed_at);`,
 ];
 
 export function migrate(db: Db): void {

@@ -197,6 +197,11 @@ const MESSAGES = {
     en: "This payment has already been reviewed.",
     ru: "Этот платёж уже рассмотрен.",
   },
+  NOT_APPROVED: {
+    uz: "Faqat tasdiqlangan toʻlovni bekor qilish mumkin.",
+    en: "Only an approved payment can be revoked.",
+    ru: "Отменить можно только подтверждённый платёж.",
+  },
   DONATE_OFF: {
     uz: "Donat vaqtincha yopiq.",
     en: "Donations are paused for now.",

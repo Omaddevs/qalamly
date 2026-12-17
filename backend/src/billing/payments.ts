@@ -22,6 +22,7 @@ import type { Services } from "../services.js";
 import { PAY_METHODS } from "../settings.js";
 import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL, productOf, type Product, type Tier } from "./products.js";
 import type { Subscriptions } from "./subscriptions.js";
+import type { CheckResult } from "./check.js";
 
 export const RECEIPT_MAX_MB = 5;
 export const MAX_PENDING = 3;
@@ -49,6 +50,12 @@ export interface PaymentRow {
   reason: string | null;
   created_at: string;
   reviewed_at: string | null;
+  /** The AI receipt check's result (check.ts CheckResult), as JSON; null before it ran. */
+  check_result: string | null;
+  /** The transaction number the receipt shows, normalised: one transfer pays once. */
+  receipt_tx: string | null;
+  /** Who approved it: the admin, or the AI check by itself. */
+  decided_by: "admin" | "auto" | null;
 }
 
 /** The buyer's own last söm (1–999), the same every time, from the server's secret. */
@@ -84,7 +91,18 @@ export const paymentOut = (p: PaymentRow) => ({
   reason: p.reason,
   createdAt: p.created_at,
   reviewedAt: p.reviewed_at,
+  decidedBy: p.decided_by,
 });
+
+/** The check's result for the admin panel. */
+export const checkOut = (p: PaymentRow): CheckResult | null => {
+  if (!p.check_result) return null;
+  try {
+    return JSON.parse(p.check_result) as CheckResult;
+  } catch {
+    return null;
+  }
+};
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string);
 export const fmtSom = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -97,6 +115,11 @@ export class Payments {
   ) {}
 
   private get db(): Db {
+    return this.s.db;
+  }
+
+  /** For the receipt check. */
+  get database(): Db {
     return this.s.db;
   }
 
@@ -137,23 +160,32 @@ export class Payments {
       );
       this.db.prepare("INSERT INTO payment_receipts (payment_id, data) VALUES (?, ?)").run(id, input.bytes);
     });
-    const row = this.byId(id) as PaymentRow;
-    this.announce(row, user);
-    return row;
+    // The team is told by the receipt check (check.ts), once it has read the receipt.
+    return this.byId(id) as PaymentRow;
   }
 
-  /** Tell the team in Telegram (the payments chat: admin panel, else PAYMENTS_CHAT_ID). */
-  private announce(p: PaymentRow, u: UserRow): void {
+  /**
+   * Tell the team in Telegram (the payments chat: admin panel, else PAYMENTS_CHAT_ID), with what
+   * the AI check found: approved by itself, or what the admin should look at.
+   */
+  announce(p: PaymentRow, u: UserRow, check: CheckResult | null): void {
     const chat = this.s.settings.paymentsChat()?.id;
     if (!this.s.telegram || !chat) return;
+    const icon = { ok: "🟢", warn: "🟡", bad: "🔴" } as const;
+    const auto = p.status === "approved" && p.decided_by === "auto";
+    const checkLines = !check ? [] : check.state === "error" ? ["", `🤖 ${esc(check.error)} — qoʻlda tekshiring.`]
+      : check.state === "done" ? ["", "🤖 <b>AI tekshiruvi</b>", ...check.flags.map((f) => `${icon[f.level]} ${esc(f.text)}`),
+        ...(!auto && check.auto && !check.auto.ok ? ["", `Avto-tasdiq yoʻq: ${esc(check.auto.why.slice(0, 3).join("; "))}`] : [])]
+      : [];
     const text = [
-      `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,
+      auto ? `✅ <b>Avtomatik tasdiqlandi</b> · ${esc(p.method.toUpperCase())}` : `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,
       "",
       `📦 <b>${PRODUCT_LABEL[p.product]} · ${TIER_LABEL[p.tier] ?? p.tier}</b> — ${fmtSom(p.pay_amount)} soʻm (${p.units} birlik, ${p.days} kun)`,
       `👤 ${esc(u.name || u.email || u.phone || u.id)}`,
       p.note && `📝 ${esc(p.note)}`,
+      ...checkLines,
       "",
-      "Chekni admin panelda tekshiring: Toʻlovlar.",
+      auto ? "Xato boʻlsa, admin panelda bekor qiling: Toʻlovlar → Tasdiqlangan." : "Chekni admin panelda tekshiring: Toʻlovlar.",
     ].filter((x) => x !== null).join("\n");
     this.s.telegram.sendMessage(chat, text).catch((err: unknown) => this.log?.warn({ err }, "payments: telegram notify failed"));
   }
@@ -166,10 +198,10 @@ export class Payments {
   }
 
   /** Approve once: the month and its units are added to the app's subscription. */
-  approve(id: string): PaymentRow {
+  approve(id: string, by: "admin" | "auto" = "admin"): PaymentRow {
     const row = tx(this.db, () => {
-      const res = this.db.prepare("UPDATE payments SET status = 'approved', reason = NULL, reviewed_at = ? WHERE id = ? AND status = 'pending'")
-        .run(nowIso(), id);
+      const res = this.db.prepare("UPDATE payments SET status = 'approved', reason = NULL, reviewed_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'")
+        .run(nowIso(), by, id);
       const p = this.byId(id);
       if (!p) throw new AppError("NOT_FOUND", 404);
       if (Number(res.changes) === 0) throw new AppError("NOT_PENDING", 409);
@@ -184,8 +216,26 @@ export class Payments {
     return row;
   }
 
+  /**
+   * Take back an approved payment (an auto-approval the admin disagrees with): it becomes rejected
+   * and its month and units come off the app's subscription (the units already used stay used).
+   */
+  revoke(id: string, reason: string): PaymentRow {
+    const p = tx(this.db, () => {
+      const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ?, decided_by = 'admin' WHERE id = ? AND status = 'approved'")
+        .run(reason, nowIso(), id);
+      const p = this.byId(id);
+      if (!p) throw new AppError("NOT_FOUND", 404);
+      if (Number(res.changes) === 0) throw new AppError("NOT_APPROVED", 409);
+      this.subs.shrink(p.user_id, p.product, p.days, p.units);
+      return p;
+    });
+    this.tellBuyer(p, `❌ <b>${PRODUCT_LABEL[p.product]}</b> uchun toʻlov bekor qilindi.\nSabab: ${esc(reason)}`);
+    return p;
+  }
+
   reject(id: string, reason: string): PaymentRow {
-    const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'")
+    const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ?, decided_by = 'admin' WHERE id = ? AND status = 'pending'")
       .run(reason, nowIso(), id);
     const p = this.byId(id);
     if (!p) throw new AppError("NOT_FOUND", 404);
@@ -251,7 +301,9 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
       product: body.product, tier: body.tier, method: card.id, card: { number: card.number, holder: card.holder },
       price: plan.price, units: plan.monthlyUnits, bytes, mime: type.mime, note: body.note || null,
     });
+    // The AI reads the receipt in the background; the add-in asks /billing again to see the result.
+    void s.paymentCheck.process(payment, user);
     reply.code(201);
-    return { payment: paymentOut(payment) };
+    return { payment: paymentOut(payment), checking: s.paymentCheck.enabled };
   });
 }

@@ -2,6 +2,7 @@
 // and shut everything down cleanly on SIGINT / SIGTERM.
 
 import { ClaudeAi } from "./ai/service.js";
+import { createReceiptReader } from "./billing/check.js";
 import { buildApp } from "./app.js";
 import { telegramApi } from "./auth/telegram.js";
 import { loadConfig } from "./config.js";
@@ -15,7 +16,8 @@ async function main() {
   const tg = config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_BOT_USERNAME
     ? telegramApi(config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_BOT_USERNAME)
     : null;
-  const services = makeServices(config, db, { ai, telegram: tg });
+  const receipts = config.ANTHROPIC_API_KEY ? createReceiptReader(config.ANTHROPIC_API_KEY, config.RECEIPT_MODEL) : null;
+  const services = makeServices(config, db, { ai, telegram: tg, receipts });
   const { app, telegram } = await buildApp(services);
 
   const stop = new AbortController();
