@@ -1,6 +1,7 @@
 # qalamly: AppSource listing (Word add-in)
 
 Everything to paste into Partner Center → Marketplace offers → qalamly (Office add-in).
+The Excel add-in is a separate offer: its kit is in `docs/store/excel/`.
 Uzbek is not one of AppSource's listing languages, so the listing is in English and Russian;
 the add-in itself opens in Uzbek, Russian or English (see `src/i18n/index.tsx`, `pickLocale`).
 
@@ -17,7 +18,10 @@ the add-in itself opens in Uzbek, Russian or English (see `src/i18n/index.tsx`, 
 - Privacy policy: https://qalamly.uz/privacy.html
 - Terms of use (own EULA): https://qalamly.uz/terms.html
 - Support / help: https://qalamly.uz/support.html
-- Pricing: free, with a daily limit on AI requests. Nothing is sold inside the add-in.
+- Pricing: free to install, with a free daily AI allowance. Monthly subscriptions for more AI
+  requests are sold in the add-in (card transfer, approved by the qalamly team).
+  In Partner Center tick **"My product requires the purchase of a service"** / "Additional purchase
+  may be required", so the listing says so.
 
 ## Images
 
@@ -48,7 +52,7 @@ What you can do:
 • A document for everyone on a list: fill a Word template from each row of an Excel or CSV list.
 • Format: apply consistent page, font and paragraph settings in one click.
 
-Pricing: qalamly is free. Cyrillic ↔ Latin and formatting need no account. The AI features need a free qalamly account and have a daily request limit.
+Pricing: installing qalamly is free. Cyrillic ↔ Latin and formatting need no account. The AI features need a free qalamly account, which gets a free number of AI requests every day. For more AI requests you can buy a monthly subscription in the add-in.
 
 Privacy: text leaves your document only when you run an AI action, and only the part you chose. It is used to answer your request; the document itself is not stored. Your chat history is kept in your account so it shows on all your devices, and you can delete it or turn sync off in History. Details: https://qalamly.uz/privacy.html
 
@@ -80,7 +84,7 @@ qalamly — AI-помощник, который работает прямо в W
 • Документ для каждого из списка: заполняет шаблон Word по каждой строке списка Excel или CSV.
 • Форматирование: единые настройки страницы, шрифта и абзацев в один клик.
 
-Цена: qalamly бесплатен. Кириллица ↔ латиница и форматирование работают без учётной записи. Для функций AI нужна бесплатная учётная запись qalamly; число запросов в день ограничено.
+Цена: установка qalamly бесплатна. Кириллица ↔ латиница и форматирование работают без учётной записи. Для функций AI нужна бесплатная учётная запись qalamly, которая каждый день получает бесплатное число запросов AI. Для большего числа запросов можно купить месячную подписку в надстройке.
 
 Конфиденциальность: текст покидает документ только когда вы запускаете действие AI, и только выбранная вами часть. Он используется для ответа и не сохраняется. Подробнее: https://qalamly.uz/privacy.html
 
