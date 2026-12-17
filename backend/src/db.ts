@@ -323,6 +323,40 @@ const MIGRATIONS: string[] = [
      message_id INTEGER PRIMARY KEY REFERENCES support_messages(id) ON DELETE CASCADE,
      data       BLOB NOT NULL
    );`,
+  // One device per paid app. A session remembers the device it runs on (a random id the add-in keeps,
+  // with its Office platform), the app, and when it was last used; an ended one says why. A sign-in
+  // past the limit waits in device_holds until the person removes a device; device_swaps counts those
+  // removals, so a shared account can't be passed back and forth for ever.
+  `ALTER TABLE sessions ADD COLUMN device_id TEXT;
+   ALTER TABLE sessions ADD COLUMN app TEXT;
+   ALTER TABLE sessions ADD COLUMN platform TEXT;
+   ALTER TABLE sessions ADD COLUMN last_used_at TEXT;
+   ALTER TABLE sessions ADD COLUMN revoked_reason TEXT;
+   CREATE INDEX sessions_live ON sessions(user_id, app, revoked_at);
+   ALTER TABLE users ADD COLUMN device_limit INTEGER;
+   ALTER TABLE oauth_states ADD COLUMN app TEXT;
+   ALTER TABLE oauth_states ADD COLUMN device_id TEXT;
+   ALTER TABLE oauth_states ADD COLUMN platform TEXT;
+   CREATE TABLE device_holds (
+     token_hash TEXT PRIMARY KEY,
+     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     app        TEXT NOT NULL,
+     family     TEXT,
+     device_id  TEXT,
+     platform   TEXT,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   );
+   CREATE TABLE device_swaps (
+     id      INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     app     TEXT NOT NULL,
+     at      TEXT NOT NULL,
+     removed TEXT,
+     added   TEXT,
+     ip      TEXT
+   );
+   CREATE INDEX device_swaps_user ON device_swaps(user_id, at);`,
 ];
 
 export function migrate(db: Db): void {
@@ -369,5 +403,7 @@ export function sweep(db: Db): void {
   const now = nowIso();
   db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
   db.prepare("DELETE FROM oauth_states WHERE expires_at < ?").run(now);
+  db.prepare("DELETE FROM device_holds WHERE expires_at < ?").run(now);
+  db.prepare("DELETE FROM device_swaps WHERE at < ?").run(isoIn(-90 * 24 * 3600_000));
   db.prepare("DELETE FROM telegram_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
 }

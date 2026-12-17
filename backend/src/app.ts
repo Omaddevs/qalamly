@@ -50,7 +50,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Lang", "X-Qalam-App", "X-Qalam-Client", "Accept"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Lang", "X-Qalam-App", "X-Qalam-Client", "X-Qalam-Device", "Accept"],
     maxAge: 600,
   });
   await app.register(cookie);
@@ -64,7 +64,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   app.setErrorHandler((err, req, reply) => {
     const lang = langOf(req.headers);
     if (err instanceof AppError) {
-      return reply.code(err.status).send({ error: { code: err.code, message: errorMessage(err.code, lang, err.params) } });
+      return reply.code(err.status).send({ error: { code: err.code, message: errorMessage(err.code, lang, err.params), ...(err.data ? { data: err.data } : {}) } });
     }
     const status = (err as { statusCode?: number }).statusCode ?? 500;
     if (status === 429) {

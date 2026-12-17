@@ -14,7 +14,7 @@ import { DayBars } from "./charts";
 import { ACTION_LABEL, ago, APP_LABEL, compact, countryName, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, flag, fmt, METHOD_LABEL, PLATFORM_LABEL } from "./format";
 import { Avatar, Card, ErrorBox, Field, Kpi, Modal, PlanBadge, RefreshButton, Skeleton, useAction, useLoad, useToast } from "./ui";
 
-type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete";
+type Dialog = null | "plan" | "limit" | "devices" | "block" | "edit" | "password" | "delete";
 const DAY_MS = 86_400_000;
 
 export function UserPage({ id }: { id: string }) {
@@ -39,6 +39,7 @@ export function UserPage({ id }: { id: string }) {
       )}
       {d.data && dialog === "plan" && <SubDialog d={d.data} onClose={close} onDone={done} />}
       {d.data && dialog === "limit" && <LimitDialog d={d.data} onClose={close} onDone={done} />}
+      {d.data && dialog === "devices" && <DeviceLimitDialog d={d.data} onClose={close} onDone={done} />}
       {d.data && dialog === "block" && <BlockDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "edit" && <EditDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "password" && <PasswordDialog u={d.data.user} onClose={close} onDone={done} />}
@@ -256,7 +257,7 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
       )}
 
       <div className="ad-grid-2">
-        <Card title="Qurilmalar va sessiyalar" sub={`${d.sessions.length} ta faol sessiya`} right={
+        <Card title="Qurilmalar va sessiyalar" sub={`${d.sessions.length} ta faol qurilma`} right={
           d.sessions.length > 0 && (
             <button className="ad-btn ad-btn-sm ad-btn-danger" disabled={act.busy}
               onClick={() => confirm("Bu foydalanuvchi hamma qurilmalardan chiqarilsinmi?") && act.run(() => admin.logoutUser(u.id), "Hamma qurilmalardan chiqarildi").then((r) => r && reload())}>
@@ -264,14 +265,22 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
             </button>
           )
         }>
+          <DeviceRules d={d} onEdit={() => open("devices")} onReset={() => act.run(() => admin.resetSwaps(u.id), "Almashtirishlar nolga tushirildi").then((r) => r && reload())} busy={act.busy} />
           {d.sessions.length ? (
             <ul className="ad-sessions">
               {d.sessions.map((s) => (
                 <li key={s.family}>
                   <span className="ad-session-ic"><DeviceMobile size={18} /></span>
                   <div>
-                    <b>{deviceOf(s.userAgent)}</b>
-                    <span className="ad-muted">{s.ip ?? "IP nomaʼlum"} · kirgan {dateOnly(s.startedAt)} · oxirgi {ago(s.lastUsedAt)}</span>
+                    <b>
+                      {s.app ? <span className={`ad-app-dot ${s.app}`}>{APP_LABEL[s.app]}</span> : null}
+                      {s.platform ? PLATFORM_LABEL[s.platform] ?? s.platform : null}
+                      {s.platform ? " · " : null}{deviceOf(s.userAgent)}
+                    </b>
+                    <span className="ad-muted">
+                      {s.ip ?? "IP nomaʼlum"} · kirgan {dateOnly(s.startedAt)} · oxirgi {ago(s.lastUsedAt)}
+                      {s.device ? <> · <span className="mono" title="Qurilma ID (boshi)">#{s.device}</span></> : null}
+                    </span>
                   </div>
                   <button className="ad-btn ad-btn-sm ad-btn-ghost" disabled={act.busy}
                     onClick={() => act.run(() => admin.endSession(u.id, s.family), "Sessiya tugatildi").then((r) => r && reload())}>Tugatish</button>
@@ -503,6 +512,77 @@ function Choice({ on, onClick, title, sub }: { on: boolean; onClick: () => void;
       <b>{title}</b>
       <span>{sub}</span>
     </button>
+  );
+}
+
+/** The device limit that applies to this account, and its device swaps of the last 30 days. */
+function DeviceRules({ d, onEdit, onReset, busy }: { d: UserDetail; onEdit: () => void; onReset: () => void; busy: boolean }) {
+  const { devices } = d;
+  const limits = PRODUCTS.map((p) => `${PRODUCT_LABEL[p]}: ${devices.limits[p] ?? "—"}`).join(" · ");
+  const hot = devices.swaps.max > 0 && devices.swaps.used >= devices.swaps.max;
+  return (
+    <div className={`ad-devrules${hot ? " hot" : ""}`}>
+      <div className="ad-devrules-row">
+        <span>
+          <b>Qurilma limiti</b>
+          <span className="ad-muted">{limits}{devices.override != null ? (devices.override === 0 ? " · shaxsiy: cheklanmagan" : ` · shaxsiy: ${devices.override}`) : ` · umumiy: ${devices.default || "cheklanmagan"}`}</span>
+        </span>
+        <button className="ad-btn ad-btn-sm" onClick={onEdit}><PencilSimple size={13} /> Oʻzgartirish</button>
+      </div>
+      <div className="ad-devrules-row">
+        <span>
+          <b>Almashtirishlar (30 kun)</b>
+          <span className="ad-muted">
+            {devices.swaps.used}{devices.swaps.max ? ` / ${devices.swaps.max}` : ""}
+            {hot ? " · limit tugagan — akkaunt ulashilayotgan boʻlishi mumkin" : ""}
+            {devices.swaps.resetAt && devices.swaps.used ? ` · ${dateOnly(devices.swaps.resetAt)} dan kamayadi` : ""}
+          </span>
+        </span>
+        {devices.swaps.used > 0 && <button className="ad-btn ad-btn-sm ad-btn-ghost" disabled={busy} onClick={onReset}><ArrowCounterClockwise size={13} /> Nolga</button>}
+      </div>
+      {devices.log.length > 0 && (
+        <ul className="ad-swaplog">
+          {devices.log.map((l, i) => (
+            <li key={i}>
+              <span className="ad-muted">{dateTime(l.at)}</span>
+              <span><s>{l.removed ?? "?"}</s> → <b>{l.added ?? "?"}</b></span>
+              <span className="ad-muted mono">{l.ip ?? ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function DeviceLimitDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
+  const own = d.devices.override;
+  const [mode, setMode] = useState<"default" | "custom" | "none">(own == null ? "default" : own === 0 ? "none" : "custom");
+  const [value, setValue] = useState(own && own > 0 ? own : Math.max(2, d.devices.default));
+  const { busy, run } = useAction();
+  const save = async () => {
+    const deviceLimit = mode === "default" ? null : mode === "none" ? 0 : value;
+    if (await run(() => admin.updateUser(d.user.id, { deviceLimit }), "Qurilma limiti saqlandi")) onDone();
+  };
+  return (
+    <Modal title="Qurilma limiti" onClose={onClose} footer={
+      <>
+        <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
+        <button className="ad-btn ad-btn-primary" disabled={busy} onClick={save}>Saqlash</button>
+      </>
+    }>
+      <p className="ad-muted">Obunasi bor ilovada bir vaqtda nechta qurilmada ochiq boʻlishi mumkin. Bepul hisoblarga taʼsir qilmaydi.</p>
+      <div className="ad-choices">
+        <Choice on={mode === "default"} onClick={() => setMode("default")} title="Umumiy" sub={`Sozlamalardagi: ${d.devices.default || "cheklanmagan"}`} />
+        <Choice on={mode === "custom"} onClick={() => setMode("custom")} title="Shaxsiy" sub="Masalan, bir nechta kompyuterli tashkilot" />
+        <Choice on={mode === "none"} onClick={() => setMode("none")} title="Cheklanmagan" sub="Bu hisob uchun limit yoʻq" />
+      </div>
+      {mode === "custom" && (
+        <Field label="Qurilmalar soni (har bir obunali ilovada)">
+          <input className="ad-input" type="number" min={1} max={10} value={value} onChange={(e) => setValue(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} autoFocus />
+        </Field>
+      )}
+    </Modal>
   );
 }
 

@@ -15,6 +15,11 @@ export interface PayCard {
   enabled: boolean;
 }
 
+export interface DeviceRules {
+  limit: number;
+  swaps: number;
+}
+
 export type Plans = Record<Product, ProductPlan>;
 export type Cards = Partial<Record<PayMethod, PayCard>>;
 
@@ -72,6 +77,15 @@ export class AppSettings {
     const saved = this.get<{ chatId?: string | null }>("payments_chat");
     if (saved && saved.chatId !== undefined) return saved.chatId ? { id: saved.chatId, source: "panel" } : null;
     return this.config.PAYMENTS_CHAT_ID ? { id: this.config.PAYMENTS_CHAT_ID, source: "env" } : null;
+  }
+
+  /**
+   * Devices a paid app may be open on at once (0: no limit), and how many times in 30 days an account
+   * may remove a device to sign in on a new one (0: no limit).
+   */
+  devices(): DeviceRules {
+    const saved = this.get<Partial<DeviceRules>>("devices") ?? {};
+    return { limit: Math.min(num(saved.limit, 1), 10), swaps: Math.min(num(saved.swaps, 5), 100) };
   }
 
   cards(): Cards {

@@ -13,6 +13,7 @@ import { useBackend } from "../../hooks/useBackend";
 import { Wordmark } from "../../components/Logo";
 import { describeAuthError, type AuthErrorView } from "./authErrors";
 import { TelegramFlow } from "./TelegramFlow";
+import { RemovedNotice } from "./DeviceGate";
 
 function Field({ icon: Ic, bad, children, trailing }: { icon: Icon; bad?: boolean; children: React.ReactNode; trailing?: React.ReactNode }) {
   return (
@@ -39,7 +40,7 @@ export function GoogleMark() {
 /** Sign in / sign up, ported from qalam-ai's AuthPage for the narrow task pane. */
 export function AuthPanel() {
   const { t, locale } = useI18n();
-  const { setUser } = useAuth();
+  const { setUser, removed, clearRemoved } = useAuth();
   const { features } = useBackend();
   const [mode, setMode] = useState<AuthMode>("login");
   const isSignup = mode === "signup";
@@ -113,6 +114,7 @@ export function AuthPanel() {
   return (
     <section className="au-card">
       <div className="au-logo"><Wordmark size={26} /></div>
+      {removed ? <RemovedNotice onClose={clearRemoved} /> : null}
 
       <div className="au-tabs" role="tablist" aria-label={t("au.tabs")}>
         {(["login", "signup"] as const).map((m) => (

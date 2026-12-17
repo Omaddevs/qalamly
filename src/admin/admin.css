@@ -850,3 +850,18 @@ a.ad-don-receipt:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1p
 .ad-viewer img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); cursor: default; }
 .ad-viewer-x { position: absolute; top: 14px; right: 14px; }
 .ad-viewer-open { position: absolute; top: 17px; right: 60px; }
+
+/* devices: the account's device limit and swap log (user page) */
+.ad-devrules { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--ad-line-2); border-radius: 12px; background: var(--ad-bg, #fafafa); }
+.ad-devrules.hot { border-color: #fecdca; background: #fff8f7; }
+.ad-devrules-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ad-devrules-row > span { display: flex; flex-direction: column; min-width: 0; }
+.ad-devrules-row b { font-size: 13px; }
+.ad-devrules-row .ad-muted { font-size: 12.5px; }
+.ad-devrules.hot .ad-devrules-row:nth-child(2) .ad-muted { color: #b42318; }
+.ad-swaplog { list-style: none; margin: 2px 0 0; padding: 6px 0 0; border-top: 1px dashed var(--ad-line-2); display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.ad-swaplog li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; }
+.ad-swaplog s { color: #b42318; }
+.ad-app-dot { display: inline-flex; align-items: center; margin-right: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; vertical-align: 1px; }
+.ad-app-dot.word { background: #2b579a; }
+.ad-app-dot.excel { background: #217346; }

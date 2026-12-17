@@ -37,6 +37,8 @@ const profileBody = z.object({
   phone: z.string().trim().max(40).nullable().optional(),
   note: z.string().trim().max(2000).nullable().optional(),
   dailyUnits: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  /** Devices per paid app for this account: null the default, 0 no limit. */
+  deviceLimit: z.number().int().min(0).max(10).nullable().optional(),
 }).strict();
 
 /** An app's subscription, by hand: add months (with their units), set it exactly, or end it. */
@@ -113,7 +115,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
   };
   /** End every session and make every access token already issued invalid. */
   const endSessions = (userId: string) => {
-    s.sessions.revokeAll(userId);
+    s.sessions.revokeAll(userId, "admin");
     s.db.prepare("UPDATE users SET tokens_after = ? WHERE id = ?").run(Math.floor(Date.now() / 1000), userId);
   };
   const userOr404 = (id: string): UserRow => {
@@ -226,7 +228,6 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.get<{ Params: { id: string } }>("/users/:id", async (req) => {
         const u = userOr404(req.params.id);
-        const now = nowIso();
         const from = dayOf(Date.now() - 59 * DAY_MS);
         const usage = s.db.prepare(`
           SELECT day, requests, units, input_tokens AS inputTokens, output_tokens AS outputTokens
@@ -236,12 +237,19 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
                  COALESCE(SUM(input_tokens), 0) AS inputTokens, COALESCE(SUM(output_tokens), 0) AS outputTokens,
                  COUNT(*) AS days, MIN(day) AS firstDay, MAX(day) AS lastDay
           FROM usage WHERE user_id = ?`).get(u.id);
-        const sessions = s.db.prepare(`
-          SELECT s.family, s.user_agent AS userAgent, s.ip, s.created_at AS lastUsedAt, s.expires_at AS expiresAt,
-                 (SELECT MIN(f.created_at) FROM sessions f WHERE f.family = s.family) AS startedAt
-          FROM sessions s
-          WHERE s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > ?
-          ORDER BY s.created_at DESC LIMIT 50`).all(u.id, now);
+        const sessions = s.devices.live(u.id).slice(0, 50).map((r) => ({
+          family: r.family, userAgent: r.user_agent, ip: r.ip, app: r.app, platform: r.platform,
+          device: r.device_id ? r.device_id.slice(0, 6) : null,
+          lastUsedAt: r.last_used_at ?? r.created_at, expiresAt: r.expires_at, startedAt: r.started_at,
+        }));
+        const rules = s.settings.devices();
+        const devices = {
+          default: rules.limit,
+          override: u.device_limit,
+          limits: Object.fromEntries(PRODUCTS.map((p) => [p, s.devices.limitFor(u, p)])),
+          swaps: s.devices.swaps(u.id),
+          log: s.devices.swapLog(u.id),
+        };
         const log = s.db.prepare("SELECT id, at, action, detail, ip FROM admin_audit WHERE user_id = ? ORDER BY id DESC LIMIT 50").all(u.id);
         const apps = s.db.prepare(`
           SELECT product, SUM(requests) AS requests, SUM(units) AS units, MIN(day) AS firstDay, MAX(day) AS lastDay
@@ -257,6 +265,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           usage,
           allTime,
           sessions,
+          devices,
           apps,
           history,
           historyOn: !u.history_off,
@@ -272,6 +281,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         if (body.name !== undefined) next.name = body.name || null;
         if (body.note !== undefined) next.admin_note = body.note || null;
         if (body.dailyUnits !== undefined) next.daily_units = body.dailyUnits;
+        if (body.deviceLimit !== undefined) next.device_limit = body.deviceLimit;
         if (body.email !== undefined) {
           if (!body.email) next.email = null;
           else {
@@ -373,11 +383,19 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.delete<{ Params: { id: string; family: string } }>("/users/:id/sessions/:family", async (req) => {
         const u = userOr404(req.params.id);
-        const res = s.db.prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND family = ? AND revoked_at IS NULL")
+        // "removed": the add-in tells the person this device was signed out of the account.
+        const res = s.db.prepare("UPDATE sessions SET revoked_at = ?, revoked_reason = 'removed' WHERE user_id = ? AND family = ? AND revoked_at IS NULL")
           .run(nowIso(), u.id, req.params.family);
         if (Number(res.changes) === 0) throw new AppError("NOT_FOUND", 404);
         audit(req, "user.session_end", u.id);
         return { ok: true };
+      });
+
+      a.delete<{ Params: { id: string } }>("/users/:id/device-swaps", async (req) => {
+        const u = userOr404(req.params.id);
+        const removed = s.devices.resetSwaps(u.id);
+        audit(req, "user.device_swaps_reset", u.id, { removed });
+        return { swaps: s.devices.swaps(u.id) };
       });
 
       a.post<{ Params: { id: string } }>("/users/:id/message", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
@@ -513,6 +531,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         return {
           plans: s.settings.plans(),
           defaultPlans: s.settings.defaultPlans(),
+          devices: s.settings.devices(),
           periodDays: PERIOD_DAYS,
           cards: s.settings.cards(),
           check: { ...readCheckSettings(s.settings), model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY },
@@ -533,6 +552,14 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         s.settings.set("plans", body);
         audit(req, "settings.plans", null, { from: before, to: body });
         return { plans: s.settings.plans() };
+      });
+
+      a.put("/settings/devices", async (req) => {
+        const body = parseBody(z.object({ limit: z.number().int().min(0).max(10), swaps: z.number().int().min(0).max(100) }).strict(), req.body);
+        const before = s.settings.devices();
+        s.settings.set("devices", body);
+        audit(req, "settings.devices", null, { from: before, to: body });
+        return { devices: s.settings.devices() };
       });
 
       // The chat told about new payments and donations; null clears it (the environment's then applies).

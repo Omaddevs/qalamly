@@ -29,6 +29,8 @@ export interface UserRow {
   admin_note: string | null;
   /** Access tokens issued before this Unix second are refused (admin's "sign out everywhere"). */
   tokens_after: number | null;
+  /** The admin's device limit for this account, instead of the default (null: default, 0: none). */
+  device_limit: number | null;
   last_seen_at: string | null;
   /** 1 when the user turned history sync off. */
   history_off: number;

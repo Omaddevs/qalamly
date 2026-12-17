@@ -221,6 +221,11 @@ export interface SessionInfo {
   family: string;
   userAgent: string | null;
   ip: string | null;
+  /** The app the session was started in, and its Office platform (older sessions: null). */
+  app: Product | null;
+  platform: string | null;
+  /** The first characters of the add-in's device id. */
+  device: string | null;
   lastUsedAt: string;
   expiresAt: string;
   startedAt: string;
@@ -250,6 +255,16 @@ export interface UserDetail {
   usage: UsageDay[];
   allTime: { requests: number; units: number; inputTokens: number; outputTokens: number; days: number; firstDay: string | null; lastDay: string | null };
   sessions: SessionInfo[];
+  /** One device per paid app: the limits that apply, and the swaps of the last 30 days. */
+  devices: {
+    default: number;
+    /** This account's own limit (null: the default; 0: none). */
+    override: number | null;
+    /** Per app; null where there is no subscription or no limit. */
+    limits: Record<Product, number | null>;
+    swaps: { used: number; max: number; resetAt: string | null };
+    log: { at: string; app: Product; removed: string | null; added: string | null; ip: string | null }[];
+  };
   /** AI use in each app, all time. */
   apps: { product: Product; requests: number; units: number; firstDay: string; lastDay: string }[];
   /** Saved history items on the server, by app and kind (chat, tool …). */
@@ -316,6 +331,8 @@ export interface Settings {
   periodDays: number;
   cards: Partial<Record<PayMethod, PayCard>>;
   check: CheckSettings;
+  /** Devices per paid app (0: no limit) and device swaps allowed in 30 days (0: no limit). */
+  devices: { limit: number; swaps: number };
   features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
   /** The bot, and the chat told about new payments and donations. */
@@ -464,7 +481,7 @@ export const admin = {
   exportUsers: async (q: Omit<UserQuery, "page" | "limit">) => (await call("GET", `/users.csv?${qs({ ...q })}`)).blob(),
   createUser: (body: { login: string; password?: string; name?: string; products: Product[]; tier?: Tier; months?: number }) => request<{ user: AdminUser }>("POST", "/users", body),
   user: (id: string) => request<UserDetail>("GET", `/users/${enc(id)}`),
-  updateUser: (id: string, patch: { name?: string | null; email?: string | null; phone?: string | null; note?: string | null; dailyUnits?: number | null }): One =>
+  updateUser: (id: string, patch: { name?: string | null; email?: string | null; phone?: string | null; note?: string | null; dailyUnits?: number | null; deviceLimit?: number | null }): One =>
     request("PATCH", `/users/${enc(id)}`, patch),
   setSubscription: (id: string, body:
     | { action: "add"; product: Product; tier: Tier; months: number }
@@ -476,6 +493,7 @@ export const admin = {
   unblock: (id: string): One => request("DELETE", `/users/${enc(id)}/block`),
   logoutUser: (id: string) => request<{ ok: true }>("POST", `/users/${enc(id)}/logout`),
   endSession: (id: string, family: string) => request<{ ok: true }>("DELETE", `/users/${enc(id)}/sessions/${enc(family)}`),
+  resetSwaps: (id: string) => request<{ swaps: UserDetail["devices"]["swaps"] }>("DELETE", `/users/${enc(id)}/device-swaps`),
   message: (id: string, text: string) => request<{ ok: true }>("POST", `/users/${enc(id)}/message`, { text }),
   resetUsage: (id: string) => request<{ quota: UserDetail["quota"] }>("POST", `/users/${enc(id)}/reset-usage`),
   deleteUser: (id: string) => request<{ ok: true }>("DELETE", `/users/${enc(id)}`, { confirm: id }),
@@ -483,6 +501,7 @@ export const admin = {
   audit: (page: number, action = "") => request<{ total: number; page: number; limit: number; items: AuditEntry[] }>("GET", `/audit?${qs({ page, action, limit: 50 })}`),
 
   settings: () => request<Settings>("GET", "/settings"),
+  saveDevices: (rules: Settings["devices"]) => request<{ devices: Settings["devices"] }>("PUT", "/settings/devices", rules),
   savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"] }>("PUT", "/settings/plans", plans),
   savePaymentsChat: (chatId: string | null) => request<{ chat: Settings["telegram"]["chat"] }>("PUT", "/settings/telegram", { chatId }),
   testPaymentsChat: () => request<{ ok: true }>("POST", "/settings/telegram/test"),

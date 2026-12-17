@@ -1,5 +1,5 @@
 import { ApiError } from "../../services/api/client";
-import { DialogAuthError } from "../../services/auth/authService";
+import { DeviceLimitError, DialogAuthError } from "../../services/auth/authService";
 import type { MessageKey, MessageParams } from "../../i18n";
 
 export interface AuthErrorView {
@@ -20,6 +20,9 @@ const SWITCH: Record<string, "login" | "signup"> = {
 
 /** Turn any sign-in failure into a message for the user. Server messages are already localised. */
 export function describeAuthError(err: unknown, t: T): AuthErrorView {
+  // The device picker is open over the pane; this stays behind it if the person cancels.
+  // (A Telegram code is used up by then: that flow starts again.)
+  if (err instanceof DeviceLimitError) return { msg: err.limit.message ?? t("dv.title"), switchTo: null, expired: true };
   if (err instanceof DialogAuthError) {
     const switchTo = SWITCH[err.code] ?? null;
     const msg = err.serverMessage

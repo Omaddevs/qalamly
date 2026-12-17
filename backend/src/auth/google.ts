@@ -10,6 +10,8 @@ import { isoIn, nowIso } from "../db.js";
 import { AppError, errorMessage, langOf, type ErrorCode, type Lang } from "../errors.js";
 import { randomId } from "../lib/crypto.js";
 import type { Services } from "../services.js";
+import { isProduct } from "../billing/products.js";
+import { deviceClientOf } from "./devices.js";
 import { clientOf, signIn } from "./routes.js";
 import type { UserRow } from "./users.js";
 
@@ -85,8 +87,9 @@ function dialogPage(reply: FastifyReply, payload: unknown, lang: Lang, parentOri
 </script></body></html>`);
 }
 
-function dialogError(reply: FastifyReply, code: ErrorCode, lang: Lang, parentOrigin: string | null) {
-  return dialogPage(reply, { error: { code, message: errorMessage(code, lang) } }, lang, parentOrigin);
+function dialogError(reply: FastifyReply, code: ErrorCode, lang: Lang, parentOrigin: string | null, err?: AppError) {
+  const message = errorMessage(code, lang, err?.params);
+  return dialogPage(reply, { error: { code, message, ...(err?.data ? { data: err.data } : {}) } }, lang, parentOrigin);
 }
 
 export async function googleRoutes(app: FastifyInstance, s: Services) {
@@ -96,15 +99,18 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
   /** Only an allowed add-in origin may receive the session. */
   const allowedOrigin = (o: unknown) => (typeof o === "string" && s.config.corsOrigins.includes(o) ? o : null);
 
-  app.get<{ Querystring: { mode?: string; lang?: string; origin?: string } }>("/auth/google", async (req, reply) => {
+  app.get<{ Querystring: { mode?: string; lang?: string; origin?: string; app?: string; device?: string; platform?: string } }>("/auth/google", async (req, reply) => {
     const lang = asLang(req.query.lang);
     const parent = allowedOrigin(req.query.origin);
     if (!clientId || !clientSecret) return dialogError(reply, "GOOGLE_NOT_CONFIGURED", lang, parent);
     const mode = req.query.mode === "signup" ? "signup" : "login";
     const state = randomId(24);
     const verifier = randomId(48);
-    s.db.prepare("INSERT INTO oauth_states (state, mode, lang, code_verifier, expires_at, parent_origin) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(state, mode, lang, verifier, isoIn(STATE_TTL_MS), parent);
+    // The dialog is a plain browser window: the add-in names its app and device in the query instead of headers.
+    const device = deviceClientOf({ ...req, headers: { ...req.headers, "x-qalam-device": req.query.device, "x-qalam-app": req.query.app } } as FastifyRequest);
+    const platform = /^(PC|Mac|OfficeOnline|iOS|Android|Universal)$/.test(req.query.platform ?? "") ? req.query.platform as string : null;
+    s.db.prepare("INSERT INTO oauth_states (state, mode, lang, code_verifier, expires_at, parent_origin, app, device_id, platform) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(state, mode, lang, verifier, isoIn(STATE_TTL_MS), parent, device.app, device.deviceId, platform);
     const url = new URL(AUTH_URL);
     url.search = new URLSearchParams({
       client_id: clientId,
@@ -122,7 +128,8 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
   app.get<{ Querystring: { state?: string; code?: string; error?: string } }>("/auth/google/callback", async (req, reply) => {
     const row = req.query.state
       ? (s.db.prepare("SELECT * FROM oauth_states WHERE state = ?").get(req.query.state) as
-          { mode: string; lang: string; code_verifier: string; expires_at: string; parent_origin: string | null } | undefined)
+          { mode: string; lang: string; code_verifier: string; expires_at: string; parent_origin: string | null;
+            app: string | null; device_id: string | null; platform: string | null } | undefined)
       : undefined;
     const lang = asLang(row?.lang ?? langOf(req.headers));
     const parent = row?.parent_origin ?? null;
@@ -133,10 +140,12 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
     try {
       const profile = await fetchProfile(s, req, req.query.code, row.code_verifier, clientId, clientSecret, redirectUri);
       const user = matchUser(s, profile, row.mode, req);
-      const session = await signIn(s, req, reply, user);
+      const session = await signIn(s, req, reply, user, {
+        ...clientOf(req), app: isProduct(row.app) ? row.app : "word", deviceId: row.device_id, platform: row.platform,
+      });
       return dialogPage(reply, session, lang, parent);
     } catch (err) {
-      if (err instanceof AppError) return dialogError(reply, err.code, lang, parent);
+      if (err instanceof AppError) return dialogError(reply, err.code, lang, parent, err);
       req.log.error({ err }, "google sign-in failed");
       return dialogError(reply, "GOOGLE_FAILED", lang, parent);
     }

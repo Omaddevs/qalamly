@@ -3,7 +3,7 @@ import { PaymentNotice } from "../components/PaymentNotice";
 import { InboxToast } from "../components/InboxToast";
 import { InboxProvider, type InboxTab } from "../hooks/useInbox";
 import { InboxView } from "../modules/inbox/InboxView";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Header } from "../components/Header";
 import { NavBar } from "../components/NavBar";
 import { useOfficeHost } from "../hooks/useOfficeHost";
@@ -56,8 +56,12 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
   const host = useOfficeHost();
   const [view, setView] = useState<View>(initialView);
   const [inboxTab, setInboxTab] = useState<InboxTab>("notes");
-  const { user } = useAuth();
+  const { user, removed } = useAuth();
   const { locale } = useI18n();
+  // Signed out because the account was opened on another device: show why, on the sign-in page.
+  useEffect(() => {
+    if (removed) setView("account");
+  }, [removed]);
   useHistorySyncEngine(user?.id ?? null, locale);
   const openInbox = (tab: InboxTab) => {
     setInboxTab(tab);

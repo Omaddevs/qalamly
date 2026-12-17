@@ -3,6 +3,7 @@
 
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
+import { Devices } from "./auth/devices.js";
 import { Sessions } from "./auth/sessions.js";
 import { Users } from "./auth/users.js";
 import type { Ai } from "./ai/service.js";
@@ -20,6 +21,8 @@ export interface Services {
   db: Db;
   users: Users;
   sessions: Sessions;
+  /** One device per paid app (auth/devices.ts). */
+  devices: Devices;
   quota: Quota;
   subs: Subscriptions;
   payments: Payments;
@@ -44,11 +47,13 @@ export function makeServices(
   const settings = new AppSettings(db, config);
   const subs = new Subscriptions(db);
   const payments = new Payments({ db, config, telegram: deps.telegram, settings }, subs);
+  const sessions = new Sessions(db, config);
   return {
     config,
     db,
     users: new Users(db),
-    sessions: new Sessions(db, config),
+    sessions,
+    devices: new Devices(db, sessions, subs, settings),
     quota: new Quota(db, settings, subs),
     subs,
     payments,

@@ -71,6 +71,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.unblock": "Blokdan chiqardi",
   "user.logout": "Hamma qurilmalardan chiqardi",
   "user.session_end": "Bitta sessiyani tugatdi",
+  "user.device_swaps_reset": "Qurilma almashtirishlarini nolga tushirdi",
+  "settings.devices": "Qurilma limitini oʻzgartirdi",
   "user.reset_usage": "Bugungi limitni tikladi",
   "user.message": "Telegramda xabar yubordi",
   "user.delete": "Hisobni oʻchirdi",
@@ -99,6 +101,7 @@ export const FIELD_LABEL: Record<string, string> = {
   phone: "Telefon",
   admin_note: "Izoh",
   daily_units: "Shaxsiy limit",
+  device_limit: "Qurilma limiti",
 };
 
 /** A short, readable device name from a User-Agent. */

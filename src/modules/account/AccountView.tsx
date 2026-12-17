@@ -9,6 +9,7 @@ import { ConnectionAlert } from "../../components/ConnectionAlert";
 import type { AuthUser } from "../../services/auth/authService";
 import { AuthPanel, GoogleMark } from "./AuthPanel";
 import { BillingPanel } from "./BillingPanel";
+import { DevicesSection } from "./DeviceGate";
 
 const initials = (u: AuthUser) => {
   const base = (u.name ?? u.email ?? u.phone ?? "?").trim();
@@ -111,6 +112,8 @@ function Profile({ user }: { user: AuthUser }) {
           </ul>
         </section>
       ) : null}
+
+      <DevicesSection />
 
       <button type="button" className="pf-signout" disabled={busy}
         onClick={async () => { setBusy(true); await signOut(); }}>

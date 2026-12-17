@@ -247,6 +247,26 @@ const MESSAGES = {
     en: "You have sent a lot of pictures today. You can send more tomorrow.",
     ru: "Сегодня вы отправили слишком много изображений. Можно будет снова завтра.",
   },
+  DEVICE_LIMIT: {
+    uz: "Hisobingiz boshqa qurilmada ochiq. Obuna bitta qurilmada ishlaydi: kirish uchun avvalgi qurilmani oʻchiring.",
+    en: "Your account is open on another device. A subscription works on one device: remove the other one to sign in here.",
+    ru: "Аккаунт открыт на другом устройстве. Подписка работает на одном устройстве: удалите прежнее, чтобы войти здесь.",
+  },
+  DEVICE_REMOVED: {
+    uz: "Hisobingizga boshqa qurilmadan kirildi, bu qurilma chiqarildi.",
+    en: "Your account was opened on another device, so this one was signed out.",
+    ru: "В аккаунт вошли с другого устройства, поэтому здесь выполнен выход.",
+  },
+  DEVICE_HOLD_EXPIRED: {
+    uz: "Kutish muddati tugadi. Qaytadan kiring.",
+    en: "This took too long. Please sign in again.",
+    ru: "Время ожидания истекло. Войдите снова.",
+  },
+  DEVICE_SWAP_LIMIT: {
+    uz: "Qurilmani juda koʻp almashtirdingiz. Keyingi imkoniyat: {date}. Shoshilinch boʻlsa, qalamly.uz orqali biz bilan bogʻlaning.",
+    en: "You have switched devices too often. Next chance: {date}. If it's urgent, contact us at qalamly.uz.",
+    ru: "Вы слишком часто меняли устройство. Следующая возможность: {date}. Если срочно, напишите нам через qalamly.uz.",
+  },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type ErrorCode = keyof typeof MESSAGES;
@@ -256,6 +276,8 @@ export class AppError extends Error {
     public readonly code: ErrorCode,
     public readonly status: number,
     public readonly params: Record<string, string | number> = {},
+    /** More for the client, sent inside the error body (e.g. the devices to choose from). */
+    public readonly data?: Record<string, unknown>,
   ) {
     super(code);
     this.name = "AppError";

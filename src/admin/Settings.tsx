@@ -3,7 +3,7 @@
 // and the admin password.
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, DeviceMobile, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
 import { admin, AdminError, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
@@ -26,11 +26,41 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
               <li><span /> <b>Manzil</b> <span className="ad-muted">{s.data.server.publicUrl} · {s.data.server.env}</span></li>
             </ul>
           </Card>
+          <DeviceRulesCard initial={s.data.devices} />
           <TelegramChat telegram={s.data.telegram} botReady={s.data.features.telegram} onSaved={s.reload} />
           <Password changedAt={s.data.adminPasswordChangedAt} onOut={onOut} />
         </div>
       )}
     </div>
+  );
+}
+
+/** One device per paid app, and how often an account may swap devices. */
+function DeviceRulesCard({ initial }: { initial: Settings["devices"] }) {
+  const [limit, setLimit] = useState(initial.limit);
+  const [swaps, setSwaps] = useState(initial.swaps);
+  const [saved, setSaved] = useState(initial);
+  const { busy, run } = useAction();
+  const changed = limit !== saved.limit || swaps !== saved.swaps;
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const res = await run(() => admin.saveDevices({ limit, swaps }), "Qurilma qoidalari saqlandi");
+    if (res) setSaved(res.devices);
+  };
+  return (
+    <Card title={<><DeviceMobile size={17} /> Qurilmalar</>} sub="Obuna bir vaqtda nechta qurilmada ishlaydi — akkauntni boshqalarga berib yuborishga qarshi">
+      <form onSubmit={save} className="ad-tg-chat">
+        <Field label="Har bir obunali ilovada qurilmalar" hint="1 — bitta qurilma (tavsiya). 0 — cheklanmagan. Bepul hisoblarga taʼsir qilmaydi.">
+          <input className="ad-input" type="number" min={0} max={10} value={limit} onChange={(e) => setLimit(Math.min(10, Math.max(0, Number(e.target.value) || 0)))} />
+        </Field>
+        <Field label="30 kunda qurilma almashtirish" hint="Yangi qurilmada kirish uchun eskisini oʻchirish shuncha marta mumkin. 0 — cheklanmagan.">
+          <input className="ad-input" type="number" min={0} max={100} value={swaps} onChange={(e) => setSwaps(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
+        </Field>
+        <div className="ad-tg-btns">
+          <button className="ad-btn ad-btn-primary" disabled={busy || !changed}>Saqlash</button>
+        </div>
+      </form>
+    </Card>
   );
 }
 
