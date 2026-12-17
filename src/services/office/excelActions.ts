@@ -220,6 +220,10 @@ export interface CfSnapshot {
   iconSet?: Record<string, unknown>;
 }
 
+/** The sheets an answer would delete. Deleting a sheet can't be undone, so such answers wait for the user to confirm. */
+export const sheetsDeleted = (actions: readonly ExcelAction[]): string[] =>
+  actions.flatMap((a) => (a.tool === "manage_sheet" && a.action === "delete" ? [a.sheet] : []));
+
 export interface ExcelApplyOutcome {
   results: ExcelActionResult[];
   /** Steps that undo every action that ran, or null when some of them cannot be undone. */

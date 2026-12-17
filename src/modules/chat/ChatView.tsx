@@ -9,7 +9,7 @@ import { AiProblem, type Problem } from "../../components/AiProblem";
 import { AiRequestError, streamChat } from "../../services/ai/chatApi";
 import { readDocumentOutline, readSelectionText } from "../../services/office/document";
 import { applyWordActions, insertMarkdown, reviewAllChanges } from "../../services/office/wordActions";
-import { applyExcelActions, undoExcelActions } from "../../services/office/excelActions";
+import { applyExcelActions, sheetsDeleted, undoExcelActions } from "../../services/office/excelActions";
 import { readWorkbook, type WorkbookSnapshot } from "../../services/office/excelWorkbook";
 import { ExcelActionsCard } from "./ExcelActionsCard";
 import { copyRich } from "./clipboard";
@@ -290,8 +290,11 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount, onOpe
       setMessages((all) => all.map((m) => (m.id === reply.id ? answer : m)));
       // The changes go straight into the document, marked as tracked changes to accept or reject.
       if (answer.actions?.length && inWord && !ctrl.signal.aborted) await apply(answer, history);
-      // In Excel the changes go in straight away too; the card can undo them.
-      if (answer.excelActions?.length && inExcel && !ctrl.signal.aborted) await applyExcel(answer, history);
+      // In Excel the changes go in straight away too; the card can undo them. An answer that deletes a sheet,
+      // which can't be undone, waits on the card for the user to confirm.
+      if (answer.excelActions?.length && inExcel && !ctrl.signal.aborted && !sheetsDeleted(answer.excelActions).length) {
+        await applyExcel(answer, history);
+      }
       if (out.truncated) setNotes((n) => ({ ...n, [reply.id]: "truncated" }));
     } catch (err) {
       if (ctrl.signal.aborted) return;

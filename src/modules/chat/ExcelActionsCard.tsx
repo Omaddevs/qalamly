@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
-import type { ExcelAction, ExcelActionResult, ExcelTool } from "../../services/office/excelActions";
+import { sheetsDeleted, type ExcelAction, type ExcelActionResult, type ExcelTool } from "../../services/office/excelActions";
 
 type T = ReturnType<typeof useI18n>["t"];
 
@@ -59,7 +59,8 @@ function resultText(t: T, r: ExcelActionResult): string {
 
 /**
  * The workbook changes of an answer. They are made as soon as the answer ends; the card shows the
- * result of each one and, when all of them can be undone, an Undo button.
+ * result of each one and, when all of them can be undone, an Undo button. An answer that deletes a sheet
+ * waits here until the user confirms it.
  */
 export function ExcelActionsCard({ actions, results, inExcel, applying, canUndo, undone, onApply, onUndo }: {
   actions: readonly ExcelAction[];
@@ -84,6 +85,7 @@ export function ExcelActionsCard({ actions, results, inExcel, applying, canUndo,
     }
   };
   const working = busy || !!applying;
+  const deleting = sheetsDeleted(actions);
   return (
     <div className="chat-acts">
       <div className="chat-acts-head"><MagicWand size={14} weight="fill" />{t("chat.xa.title", { count: actions.length })}</div>
@@ -123,10 +125,19 @@ export function ExcelActionsCard({ actions, results, inExcel, applying, canUndo,
       ) : applying ? (
         <div className="chat-acts-foot"><span className="chat-acts-hint"><CircleNotch size={12} weight="bold" className="au-spin" /> {t("chat.act.applying")}</span></div>
       ) : (
-        <button type="button" className="btn primary sm chat-acts-apply" disabled={!inExcel || working} onClick={() => void run(onApply)}>
-          {working ? <CircleNotch size={14} weight="bold" className="au-spin" /> : <CheckCircle size={14} weight="fill" />}
-          {working ? t("chat.act.applying") : t("chat.xa.apply")}
-        </button>
+        <>
+          {deleting.length ? (
+            <div className="chat-acts-warn">
+              <WarningCircle size={14} weight="fill" />
+              <span>{t("chat.xa.confirmDelete", { names: deleting.map(quote).join(", ") })}</span>
+            </div>
+          ) : null}
+          <button type="button" className={`btn primary sm chat-acts-apply${deleting.length ? " danger" : ""}`}
+            disabled={!inExcel || working} onClick={() => void run(onApply)}>
+            {working ? <CircleNotch size={14} weight="bold" className="au-spin" /> : deleting.length ? <Trash size={14} weight="bold" /> : <CheckCircle size={14} weight="fill" />}
+            {working ? t("chat.act.applying") : deleting.length ? t("chat.xa.applyDelete") : t("chat.xa.apply")}
+          </button>
+        </>
       )}
     </div>
   );

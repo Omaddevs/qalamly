@@ -692,6 +692,8 @@ export const en: Messages = {
   "chat.xa.undone": "Undone: the cells are back as they were.",
   "chat.xa.undoHint": "Don't like the result? Undo it:",
   "chat.xa.noUndo": "These changes can't be undone automatically: ask in the chat if needed.",
+  "chat.xa.confirmDelete": "These changes delete a sheet for good: {names}. This can't be undone automatically afterwards.",
+  "chat.xa.applyDelete": "Delete the sheet and apply",
   "chat.xa.err.unsupported": "not in this version of Excel",
   "chat.xa.err.undo": "Couldn't undo: the workbook may have changed since.",
   "chat.xa.write_cells": "Write data: {range}",

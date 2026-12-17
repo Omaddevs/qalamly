@@ -692,6 +692,8 @@ export const uz = {
   "chat.xa.undone": "Bekor qilindi: kataklar avvalgi holiga qaytdi.",
   "chat.xa.undoHint": "Natija yoqmasa, bekor qiling:",
   "chat.xa.noUndo": "Bu özgarişlarni avtomatik qaytarib bölmaydi: kerak bölsa, chatda söring.",
+  "chat.xa.confirmDelete": "Bu özgarişlar varaqni butunlay öçiradi: {names}. Uni keyin avtomatik qaytarib bölmaydi.",
+  "chat.xa.applyDelete": "Varaqni öçiriş va qöllaş",
   "chat.xa.err.unsupported": "Excel'ning bu versiyasida yöq",
   "chat.xa.err.undo": "Bekor qilib bölmadi: kitob keyin özgargan bölişi mumkin.",
   "chat.xa.write_cells": "Maʼlumot yoziş: {range}",

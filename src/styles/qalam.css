@@ -1553,6 +1553,10 @@ button.pf-chip:hover .pf-chip-copy { opacity: 1; }
 .chat-acts-text { padding-top: 1px; word-break: break-word; }
 .chat-acts-text i { margin-left: 6px; font-style: normal; font-size: 11.5px; color: var(--muted); }
 .chat-acts-apply { display: inline-flex; align-items: center; gap: 6px; }
+.chat-acts-apply.danger { background: #dc2626; }
+.chat-acts-apply.danger:hover:not(:disabled) { background: #b91c1c; color: #fff; }
+.chat-acts-warn { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 8px; font-size: 12px; line-height: 1.4; color: #b91c1c; }
+.chat-acts-warn svg { flex: none; margin-top: 1px; }
 .chat-acts-foot { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
 .chat-acts-hint { font-weight: 400; color: var(--muted); }
 .chat-acts-review { display: flex; gap: 8px; margin-top: 8px; }
