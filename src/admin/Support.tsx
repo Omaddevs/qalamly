@@ -3,13 +3,14 @@
 // replies. New messages arrive by themselves: the list is asked every 15 s, the open
 // conversation every 5 s.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, ArrowSquareOut, ChatsCircle, Check, Checks, Lifebuoy, LockSimple, LockSimpleOpen, MagnifyingGlass,
-  PaperPlaneTilt, TelegramLogo, UserCircle,
+  ArrowLeft, ArrowSquareOut, ChatsCircle, Check, Checks, CircleNotch, ImageSquare, Lifebuoy, LockSimple, LockSimpleOpen, MagnifyingGlass,
+  PaperPlaneTilt, Paperclip, TelegramLogo, UserCircle, X,
 } from "@phosphor-icons/react";
 import { admin, PRODUCT_LABEL, type ListedThread, type Product, type SupportDetail, type SupportMsg } from "./api";
 import { QalamNib } from "../components/Logo";
+import { formatBytes, IMAGE_MAX_MB, pictureIn, PictureProblem, preparePicture, type Picture } from "../services/inbox/picture";
 import { openSupport, openUser } from "./nav";
 import { ago, APP_LABEL, countryName, dateOnly, dateTime, displayName, flag, PLATFORM_LABEL } from "./format";
 import { Avatar, Empty, ErrorBox, PageHead, PlanBadge, RefreshButton, Segmented, Skeleton, useAction, useLoad, useToast } from "./ui";
@@ -109,6 +110,10 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
   const [text, setText] = useState("");
   const [telegram, setTelegram] = useState(false);
   const [sending, setSending] = useState(false);
+  const [pic, setPic] = useState<Picture | null>(null);
+  const [drag, setDrag] = useState(false);
+  const [viewer, setViewer] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const act = useAction();
   const lastId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -152,12 +157,44 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [text]);
 
+  const attach = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const next = await preparePicture(file);
+      setPic((old) => {
+        if (old) URL.revokeObjectURL(old.url);
+        return next;
+      });
+      boxRef.current?.focus();
+    } catch (e) {
+      toast(e instanceof PictureProblem && e.kind === "big" ? `Rasm ${IMAGE_MAX_MB} MB dan katta` : "Bu faylni rasm sifatida ochib boʻlmadi", "err");
+    }
+  };
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = pictureIn(e.clipboardData?.files);
+    if (!file) return;
+    e.preventDefault();
+    void attach(file);
+  };
+  const onDrag = (e: DragEvent<HTMLDivElement>, on: boolean) => {
+    if (!Array.from(e.dataTransfer?.types ?? []).includes("Files")) return;
+    e.preventDefault();
+    setDrag(on);
+  };
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDrag(false);
+    void attach(pictureIn(e.dataTransfer?.files));
+  };
+
   const send = async () => {
     const body = text.trim();
-    if (!body || sending) return;
+    if ((!body && !pic) || sending) return;
     setSending(true);
     try {
-      const r = await admin.reply(userId, body, telegram);
+      const r = await admin.reply(userId, body, telegram, pic ? { data: pic.data, w: pic.w, h: pic.h } : undefined);
+      if (pic && r.message.image) remember(r.message.id, pic.url);
+      setPic(null);
       setText("");
       merge({ ...(d as SupportDetail), thread: r.thread }, [r.message]);
       if (telegram && !r.telegram) toast("Add-in'ga yuborildi, Telegramga yetmadi", "err");
@@ -192,7 +229,10 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
   const readAt = d.thread?.userReadAt ? Date.parse(d.thread.userReadAt) : 0;
 
   return (
-    <div className="ad-conv">
+    <div className={`ad-conv${drag ? " dragging" : ""}`} onDragOver={(e) => onDrag(e, true)} onDragEnter={(e) => onDrag(e, true)}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }} onDrop={onDrop}>
+      {drag && <div className="ad-drop"><ImageSquare size={36} weight="duotone" /><b>Rasmni shu yerga tashlang</b></div>}
+      {viewer && <Viewer url={viewer} onClose={() => setViewer(null)} />}
       <header className="ad-conv-head">
         <button className="ad-btn ad-btn-icon ad-btn-ghost ad-conv-back" onClick={() => (window.location.hash = "support")} aria-label="Orqaga"><ArrowLeft size={18} /></button>
         <Avatar name={u.name} fallback={u.email ?? u.phone} url={u.avatarUrl} size={40} />
@@ -237,8 +277,9 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
               {day && <div className="ad-msg-day"><span>{dateOnly(m.createdAt)}</span></div>}
               <div className={`ad-msg ${m.author === "admin" ? "me" : "them"}${tail ? " tail" : ""}`}>
                 {m.author === "admin" && tail && <span className="ad-msg-av"><QalamNib height={14} /></span>}
-                <div className="ad-msg-bubble">
-                  <span>{m.body}</span>
+                <div className={`ad-msg-bubble${m.image ? " has-pic" : ""}`}>
+                  {m.image && <MsgPic id={m.id} w={m.image.w} h={m.image.h} onView={setViewer} />}
+                  {m.body && <span>{m.body}</span>}
                   <span className="ad-msg-meta" title={dateTime(m.createdAt)}>
                     {m.author === "user" && m.app ? `${APP_LABEL[m.app] ?? m.app}${m.platform ? ` · ${PLATFORM_LABEL[m.platform] ?? m.platform}` : ""} · ` : ""}
                     {new Date(m.createdAt).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
@@ -257,10 +298,22 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
         <div className="ad-quick">
           {QUICK.map((x) => <button key={x} type="button" className="ad-chip" onClick={() => { setText((cur) => (cur ? `${cur}\n${x}` : x)); boxRef.current?.focus(); }} title={x}>{x.length > 34 ? `${x.slice(0, 33)}…` : x}</button>)}
         </div>
+        {pic && (
+          <div className="ad-attached">
+            <img src={pic.url} alt="" onClick={() => setViewer(pic.url)} />
+            <span><b>Rasm</b><small className="ad-muted">{pic.w}×{pic.h} · {formatBytes(pic.size)}</small></span>
+            <button className="ad-btn ad-btn-icon ad-btn-ghost ad-btn-sm" onClick={() => { URL.revokeObjectURL(pic.url); setPic(null); }} aria-label="Olib tashlash"><X size={14} /></button>
+          </div>
+        )}
         <div className="ad-compose-row">
-          <textarea ref={boxRef} className="ad-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={2000}
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden
+            onChange={(e) => { void attach(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+          <button className="ad-btn ad-btn-icon ad-compose-clip" onClick={() => fileRef.current?.click()} title="Rasm biriktirish (yoki Ctrl+V / tortib tashlang)" aria-label="Rasm biriktirish">
+            <Paperclip size={18} />
+          </button>
+          <textarea onPaste={onPaste} ref={boxRef} className="ad-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={2000}
             placeholder={`${displayName(u)}ga javob… (⌘/Ctrl + Enter — yuborish)`} />
-          <button className="ad-btn ad-btn-primary ad-compose-send" disabled={!text.trim() || sending} onClick={() => void send()}>
+          <button className="ad-btn ad-btn-primary ad-compose-send" disabled={(!text.trim() && !pic) || sending} onClick={() => void send()}>
             <PaperPlaneTilt size={17} weight="bold" /> {sending ? "…" : "Yuborish"}
           </button>
         </div>
@@ -272,6 +325,50 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
           <button className="ad-link" onClick={() => openUser(u.id)}>Hisob tafsilotlari <ArrowSquareOut size={12} /></button>
         </div>
       </footer>
+    </div>
+  );
+}
+
+const pics = new Map<number, Promise<string>>();
+/** A picture this panel just sent: shown from memory, not downloaded again. */
+const remember = (id: number, url: string) => pics.set(id, Promise.resolve(url));
+const picUrl = (id: number) => {
+  let p = pics.get(id);
+  if (!p) {
+    p = admin.supportImage(id).then((b) => URL.createObjectURL(b));
+    p.catch(() => pics.delete(id));
+    pics.set(id, p);
+  }
+  return p;
+};
+
+function MsgPic({ id, w, h, onView }: { id: number; w: number | null; h: number | null; onView: (url: string) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    picUrl(id).then((u) => live && setUrl(u), () => live && setFailed(true));
+    return () => { live = false; };
+  }, [id]);
+  const ratio = w && h ? Math.min(Math.max(h / w, 0.3), 2.2) : 0.62;
+  return (
+    <button type="button" className={`ad-msg-pic${url ? "" : " wait"}`} style={{ aspectRatio: `${1 / ratio}` }} onClick={() => url && onView(url)} disabled={!url}>
+      {url ? <img src={url} alt="" /> : failed ? <span className="ad-muted">Rasm yuklanmadi</span> : <CircleNotch size={20} className="ad-spin" />}
+    </button>
+  );
+}
+
+function Viewer({ url, onClose }: { url: string; onClose: () => void }) {
+  useEffect(() => {
+    const on = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onClose]);
+  return (
+    <div className="ad-viewer" onClick={onClose}>
+      <button className="ad-btn ad-btn-icon ad-viewer-x" onClick={onClose} aria-label="Yopish"><X size={18} /></button>
+      <img src={url} alt="" onClick={(e) => e.stopPropagation()} />
+      <a className="ad-btn ad-btn-sm ad-viewer-open" href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><ArrowSquareOut size={14} /> Yangi oynada</a>
     </div>
   );
 }

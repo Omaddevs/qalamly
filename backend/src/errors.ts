@@ -232,6 +232,21 @@ const MESSAGES = {
     en: "You have sent a lot of messages today. Please wait for the team's answer or write tomorrow.",
     ru: "Сегодня вы отправили слишком много сообщений. Дождитесь ответа команды или напишите завтра.",
   },
+  IMAGE_TYPE: {
+    uz: "Rasm PNG, JPG, WEBP yoki GIF boʻlishi kerak.",
+    en: "The picture must be a PNG, JPG, WEBP or GIF.",
+    ru: "Изображение должно быть в формате PNG, JPG, WEBP или GIF.",
+  },
+  IMAGE_TOO_BIG: {
+    uz: "Rasm {mb} MB dan katta boʻlmasin.",
+    en: "The picture must be at most {mb} MB.",
+    ru: "Изображение должно быть не больше {mb} МБ.",
+  },
+  SUPPORT_IMAGE_LIMIT: {
+    uz: "Bugun juda koʻp rasm yubordingiz. Ertaga yana yuborishingiz mumkin.",
+    en: "You have sent a lot of pictures today. You can send more tomorrow.",
+    ru: "Сегодня вы отправили слишком много изображений. Можно будет снова завтра.",
+  },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type ErrorCode = keyof typeof MESSAGES;

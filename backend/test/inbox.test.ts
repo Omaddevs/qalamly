@@ -136,4 +136,47 @@ describe("support", () => {
     await adminCall("DELETE", `/admin/users/${userId}`, { confirm: userId });
     expect((await adminCall("GET", "/admin/support?status=all")).json().total).toBe(0);
   });
+
+  describe("pictures", () => {
+    const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
+    const png = (extra = "") => Buffer.concat([PNG, Buffer.from(extra)]).toString("base64");
+
+    it("a screenshot goes with or without text; only its own conversation can fetch it", async () => {
+      const res = await me("POST", "/me/support", { text: "", image: { data: png("a"), w: 1280, h: 800 } });
+      expect(res.statusCode).toBe(201);
+      const m = res.json().message;
+      expect(m).toMatchObject({ body: "", image: { mime: "image/png", w: 1280, h: 800 } });
+      expect(t.tg.sent.find((x) => x.chatId === "777")?.text).toContain("Rasm biriktirilgan");
+      expect((await adminCall("GET", "/admin/support?status=all")).json().items[0].lastText).toBe("📷 Rasm");
+
+      const own = await me("GET", `/me/support/images/${m.id}`);
+      expect(own.statusCode).toBe(200);
+      expect(own.headers["content-type"]).toBe("image/png");
+      expect(own.rawPayload.subarray(0, 8)).toEqual(PNG.subarray(0, 8));
+      const other = (await register(t.app, "vali@example.com")).body;
+      expect((await me("GET", `/me/support/images/${m.id}`, undefined, { authorization: `Bearer ${other.accessToken}` })).statusCode).toBe(404);
+      expect((await adminCall("GET", `/admin/support/images/${m.id}`)).statusCode).toBe(200);
+    });
+
+    it("the team can send one back", async () => {
+      const res = await adminCall("POST", `/admin/support/${userId}`, { text: "Mana bu yerni bosing", image: { data: png("b") } });
+      expect(res.json().message.image).toMatchObject({ mime: "image/png" });
+      const chat = (await me("GET", "/me/support")).json();
+      expect(chat.messages[0].image).toBeTruthy();
+    });
+
+    it("refuses what is not a picture, and a message with neither text nor picture", async () => {
+      const bad = await me("POST", "/me/support", { image: { data: Buffer.from("%PDF-1.4 hello").toString("base64") } });
+      expect(bad.json().error.code).toBe("IMAGE_TYPE");
+      expect((await me("POST", "/me/support", { text: "  " })).statusCode).toBe(400);
+    });
+
+    it("caps a day's pictures", async () => {
+      const now = new Date().toISOString();
+      const ins = t.s.db.prepare("INSERT INTO support_messages (user_id, author, body, created_at, image_mime) VALUES (?, 'user', '', ?, 'image/png')");
+      for (let i = 0; i < 15; i++) ins.run(userId, now);
+      expect((await me("POST", "/me/support", { image: { data: png("c") } })).json().error.code).toBe("SUPPORT_IMAGE_LIMIT");
+      expect((await me("POST", "/me/support", { text: "Matn baribir boradi" })).statusCode).toBe(201);
+    });
+  });
 });

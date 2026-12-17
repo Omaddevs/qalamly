@@ -1,17 +1,20 @@
 // The inbox: notifications from the team, and support — a conversation with the team, like a
 // messenger. Opened from the header's bell (or a card under the header).
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
 import {
-  ArrowSquareOut, ArrowUp, Bell, BellSimpleZ, Bug, ChatsCircle, Checks, Check, CircleNotch, CreditCard, Lightbulb,
-  Lock, Question, SignIn, Tray, WarningCircle,
+  ArrowSquareOut, ArrowUp, Bell, BellSimpleZ, Bug, ChatsCircle, Checks, Check, CircleNotch, CreditCard, ImageSquare, Lightbulb,
+  Lock, Paperclip, Question, SignIn, Tray, WarningCircle, X,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useI18n, type Locale, type MessageKey } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
 import { useInbox, type InboxTab } from "../../hooks/useInbox";
 import { QalamNib } from "../../components/Logo";
-import { getSupport, readSupport, sendSupport, SUPPORT_MAX, type Note, type SupportMessage } from "../../services/inbox/inboxApi";
+import {
+  getSupport, readSupport, rememberImage, sendSupport, SUPPORT_MAX, supportImageUrl, type Note, type SupportMessage,
+} from "../../services/inbox/inboxApi";
+import { formatBytes, IMAGE_MAX_MB, pictureIn, PictureProblem, preparePicture, type Picture } from "../../services/inbox/picture";
 import { ApiError } from "../../services/api/client";
 import { openExternal } from "../../services/office/dialog";
 import { fullTime, relativeTime } from "../history/time";
@@ -153,6 +156,7 @@ function NoteCard({ n, fresh, locale, delay }: { n: Note; fresh: boolean; locale
 interface Pending {
   key: string;
   body: string;
+  picture: Picture | null;
   state: "sending" | "failed";
   error?: string;
 }
@@ -181,6 +185,12 @@ function SupportChat() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState(false);
+  const [pic, setPic] = useState<Picture | null>(null);
+  const [picBusy, setPicBusy] = useState(false);
+  const [picError, setPicError] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
+  const [viewer, setViewer] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const lastId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -231,7 +241,8 @@ function SupportChat() {
   const deliver = async (p: Pending) => {
     setPending((xs) => xs.map((x) => (x.key === p.key ? { ...x, state: "sending", error: undefined } : x)));
     try {
-      const r = await sendSupport(locale, p.body);
+      const r = await sendSupport(locale, p.body, p.picture ? { data: p.picture.data, w: p.picture.w, h: p.picture.h } : undefined);
+      if (p.picture && r.message.image) rememberImage(r.message.id, p.picture.url);
       merge([r.message]);
       setThread(r.thread);
       setPending((xs) => xs.filter((x) => x.key !== p.key));
@@ -241,12 +252,56 @@ function SupportChat() {
     }
   };
 
+  const attach = async (file: File | null) => {
+    if (!file) return;
+    setPicError(null);
+    setPicBusy(true);
+    try {
+      const next = await preparePicture(file);
+      setPic((old) => {
+        if (old) URL.revokeObjectURL(old.url);
+        return next;
+      });
+      boxRef.current?.focus();
+    } catch (err) {
+      setPicError(err instanceof PictureProblem && err.kind === "big" ? t("ib.imgBig", { mb: IMAGE_MAX_MB }) : t("ib.imgBad"));
+    } finally {
+      setPicBusy(false);
+    }
+  };
+  const dropPic = () => {
+    setPic((old) => {
+      if (old) URL.revokeObjectURL(old.url);
+      return null;
+    });
+  };
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = pictureIn(e.clipboardData?.files);
+    if (!file) return;
+    e.preventDefault();
+    void attach(file);
+  };
+  const onDrag = (e: DragEvent<HTMLDivElement>, on: boolean) => {
+    if (!Array.from(e.dataTransfer?.types ?? []).includes("Files")) return;
+    e.preventDefault();
+    setDrag(on);
+  };
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDrag(false);
+    const file = pictureIn(e.dataTransfer?.files);
+    if (file) void attach(file);
+    else if (e.dataTransfer?.files?.length) setPicError(t("ib.imgBad"));
+  };
+
   const send = () => {
     const body = text.trim();
-    if (!body || body.length > SUPPORT_MAX) return;
-    const p: Pending = { key: `p${Date.now()}`, body, state: "sending" };
+    if ((!body && !pic) || body.length > SUPPORT_MAX || picBusy) return;
+    const p: Pending = { key: `p${Date.now()}`, body, picture: pic, state: "sending" };
     setPending((xs) => [...xs, p]);
     setText("");
+    setPic(null);
+    setPicError(null);
     void deliver(p);
     boxRef.current?.focus();
   };
@@ -274,7 +329,10 @@ function SupportChat() {
   const nowIso = new Date().toISOString();
 
   return (
-    <div className="ib-chat">
+    <div className={`ib-chat${drag ? " dragging" : ""}`} onDragOver={(e) => onDrag(e, true)} onDragEnter={(e) => onDrag(e, true)}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }} onDrop={onDrop}>
+      {drag && <div className="ib-drop" aria-hidden><ImageSquare size={34} weight="duotone" /><b>{t("ib.drop")}</b></div>}
+      {viewer && <Viewer url={viewer} onClose={() => setViewer(null)} />}
       <div className="ib-agent">
         <span className="ib-agent-av"><QalamNib height={22} /><i className={awake ? "on" : ""} /></span>
         <span className="ib-agent-txt">
@@ -307,7 +365,8 @@ function SupportChat() {
           return (
             <div key={m.id} className="ib-row-wrap">
               {newDay && <DaySep iso={m.createdAt} locale={locale} />}
-              <Bubble author={m.author} body={m.body} at={m.createdAt} locale={locale}
+              <Bubble author={m.author} body={m.body} at={m.createdAt} locale={locale} onView={setViewer}
+                image={m.image ? { id: m.id, w: m.image.w, h: m.image.h } : undefined}
                 tail={!messages[i + 1] || messages[i + 1]!.author !== m.author}
                 status={m.author === "user" && m.id === lastMine ? (teamRead >= Date.parse(m.createdAt) ? "seen" : "sent") : undefined} />
             </div>
@@ -315,7 +374,8 @@ function SupportChat() {
         })}
         {pending.map((p) => (
           <div key={p.key} className="ib-row-wrap">
-            <Bubble author="user" body={p.body} at={nowIso} locale={locale} tail status={p.state} />
+            <Bubble author="user" body={p.body} at={nowIso} locale={locale} tail status={p.state} onView={setViewer}
+              image={p.picture ? { url: p.picture.url, w: p.picture.w, h: p.picture.h } : undefined} />
             {p.state === "failed" && (
               <button type="button" className="ib-retry" onClick={() => void deliver(p)}>
                 <WarningCircle size={13} weight="fill" />{p.error ?? t("ib.failed")}
@@ -328,9 +388,31 @@ function SupportChat() {
       </div>
 
       <div className="ib-composer">
-        <textarea ref={boxRef} rows={1} value={text} maxLength={SUPPORT_MAX} placeholder={t("ib.placeholder")}
-          onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-label={t("ib.placeholder")} />
-        <button type="button" className="ib-send" disabled={!text.trim()} onClick={send} aria-label={t("ib.send")}>
+        {(pic || picBusy || picError) && (
+          <div className="ib-attached">
+            {picError ? (
+              <span className="ib-pic-err"><WarningCircle size={15} weight="fill" />{picError}
+                <button type="button" onClick={() => setPicError(null)} aria-label={t("pn.close")}><X size={12} weight="bold" /></button>
+              </span>
+            ) : picBusy ? (
+              <span className="ib-pic loading"><CircleNotch size={18} className="spin" /></span>
+            ) : pic ? (
+              <span className="ib-pic">
+                <img src={pic.url} alt="" onClick={() => setViewer(pic.url)} />
+                <span className="ib-pic-meta"><b>{t("ib.image")}</b><small>{pic.w}×{pic.h} · {formatBytes(pic.size)}</small></span>
+                <button type="button" className="ib-pic-x" onClick={dropPic} aria-label={t("ib.remove")}><X size={12} weight="bold" /></button>
+              </span>
+            ) : null}
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden
+          onChange={(e) => { void attach(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+        <button type="button" className="ib-clip" onClick={() => fileRef.current?.click()} aria-label={t("ib.attach")} title={t("ib.attachHint")}>
+          <Paperclip size={19} weight="bold" />
+        </button>
+        <textarea ref={boxRef} rows={1} value={text} maxLength={SUPPORT_MAX} placeholder={pic ? t("ib.captionPh") : t("ib.placeholder")}
+          onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onPaste={onPaste} aria-label={t("ib.placeholder")} />
+        <button type="button" className="ib-send" disabled={(!text.trim() && !pic) || picBusy} onClick={send} aria-label={t("ib.send")}>
           <ArrowUp size={18} weight="bold" />
         </button>
         <small className="ib-hint">
@@ -353,9 +435,11 @@ function DaySep({ iso, locale }: { iso: string; locale: Locale }) {
   return <div className="ib-day"><span>{label}</span></div>;
 }
 
-function Bubble({ author, body, at, locale, tail = true, status, intro }: {
+type BubbleImage = { id?: number; url?: string; w: number | null; h: number | null };
+
+function Bubble({ author, body, at, locale, tail = true, status, intro, image, onView }: {
   author: "user" | "admin"; body: string; at: string; locale: Locale; tail?: boolean;
-  status?: "sending" | "failed" | "sent" | "seen"; intro?: boolean;
+  status?: "sending" | "failed" | "sent" | "seen"; intro?: boolean; image?: BubbleImage; onView?: (url: string) => void;
 }) {
   const { t } = useI18n();
   const d = new Date(at);
@@ -363,8 +447,9 @@ function Bubble({ author, body, at, locale, tail = true, status, intro }: {
   return (
     <div className={`ib-row ${author === "user" ? "me" : "team"}${tail ? " tail" : ""}${intro ? " intro" : ""}`}>
       {author === "admin" && <span className="ib-av" aria-hidden>{tail ? <QalamNib height={16} /> : null}</span>}
-      <div className={`ib-bubble${status === "failed" ? " failed" : ""}`}>
-        <span className="ib-text">{body}</span>
+      <div className={`ib-bubble${status === "failed" ? " failed" : ""}${image ? " has-pic" : ""}${image && !body ? " pic-only" : ""}`}>
+        {image && <BubblePic image={image} onView={onView} sending={status === "sending"} />}
+        {body && <span className="ib-text">{body}</span>}
         {!intro && (
           <span className="ib-meta" title={fullTime(d.getTime(), locale)}>
             {clock}
@@ -374,6 +459,42 @@ function Bubble({ author, body, at, locale, tail = true, status, intro }: {
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A picture in a message: space kept at its shape while it loads; a tap opens it large. */
+function BubblePic({ image, onView, sending }: { image: BubbleImage; onView?: (url: string) => void; sending?: boolean }) {
+  const { t } = useI18n();
+  const [url, setUrl] = useState<string | null>(image.url ?? null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (image.url || image.id == null) return undefined;
+    let live = true;
+    supportImageUrl(image.id).then((u) => live && setUrl(u), () => live && setFailed(true));
+    return () => { live = false; };
+  }, [image.id, image.url]);
+  const ratio = image.w && image.h ? Math.min(Math.max(image.h / image.w, 0.3), 2.2) : 0.62;
+  return (
+    <button type="button" className={`ib-bpic${url ? "" : " wait"}${sending ? " sending" : ""}`} style={{ aspectRatio: `${1 / ratio}` }}
+      onClick={() => url && onView?.(url)} aria-label={t("ib.image")} disabled={!url}>
+      {url ? <img src={url} alt="" /> : failed ? <span className="ib-bpic-fail"><ImageSquare size={22} />{t("ib.imgFail")}</span> : <CircleNotch size={20} className="spin" />}
+    </button>
+  );
+}
+
+/** The picture large, over the pane; a tap or Esc closes it. */
+function Viewer({ url, onClose }: { url: string; onClose: () => void }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    const on = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onClose]);
+  return (
+    <div className="ib-viewer" role="dialog" aria-modal="true" onClick={onClose}>
+      <button type="button" className="ib-viewer-x" onClick={onClose} aria-label={t("pn.close")}><X size={18} weight="bold" /></button>
+      <img src={url} alt="" onClick={(e) => e.stopPropagation()} />
     </div>
   );
 }

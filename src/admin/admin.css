@@ -818,3 +818,35 @@ a.ad-don-receipt:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1p
 }
 .ad-sp-list .ad-seg { flex-wrap: nowrap; }
 .ad-sp-list .ad-seg button { padding: 6px 8px; font-size: 12.5px; }
+
+/* support: pictures */
+.ad-conv { position: relative; }
+.ad-compose-clip { height: 46px; width: 46px; border-radius: 14px; flex-shrink: 0; }
+.ad-attached {
+  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 6px 6px 6px 6px; border: 1px solid var(--ad-line);
+  border-radius: 12px; background: var(--ad-surface-2);
+}
+.ad-attached img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
+.ad-attached > span { display: flex; flex-direction: column; font-size: 12.5px; }
+.ad-msg-bubble.has-pic { padding: 4px 4px 7px; width: 320px; }
+.ad-msg-bubble.has-pic > span:not(.ad-msg-meta) { display: block; padding: 6px 8px 0; }
+.ad-msg-bubble.has-pic .ad-msg-meta { margin-right: 8px; }
+.ad-msg-pic {
+  display: grid; place-items: center; width: 100%; max-height: 420px; padding: 0; border: 0; border-radius: 14px; overflow: hidden;
+  background: var(--ad-line-2); cursor: zoom-in; color: var(--ad-muted);
+}
+.ad-msg-pic.wait { cursor: default; }
+.ad-msg-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ad-spin { animation: ad-spin .8s linear infinite; }
+.ad-drop {
+  position: absolute; inset: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 2px dashed var(--ad-c1); border-radius: 16px; background: color-mix(in srgb, var(--ad-brand-soft) 92%, transparent); color: var(--ad-brand-fg);
+  pointer-events: none; font-size: 15px;
+}
+.ad-viewer {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 56px 24px 24px; background: rgba(0, 0, 0, .82);
+  cursor: zoom-out;
+}
+.ad-viewer img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); cursor: default; }
+.ad-viewer-x { position: absolute; top: 14px; right: 14px; }
+.ad-viewer-open { position: absolute; top: 17px; right: 60px; }

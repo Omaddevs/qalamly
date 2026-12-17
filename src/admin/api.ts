@@ -426,6 +426,7 @@ export interface SupportMsg {
   app?: string | null;
   platform?: string | null;
   version?: string | null;
+  image: { mime: string; size: number; w: number | null; h: number | null } | null;
 }
 
 export interface SupportDetail {
@@ -511,7 +512,8 @@ export const admin = {
   deleteNote: (id: string) => request<{ ok: true }>("DELETE", `/notifications/${enc(id)}`),
   threads: (q: { status: "open" | "closed" | "unread" | "all"; q: string; page: number }) => request<ThreadList>("GET", `/support?${qs({ ...q })}`),
   thread: (userId: string, after = 0) => request<SupportDetail>("GET", `/support/${enc(userId)}${after ? `?after=${after}` : ""}`),
-  reply: (userId: string, text: string, telegram: boolean) =>
-    request<{ message: SupportMsg; thread: SupportThreadInfo; telegram: boolean }>("POST", `/support/${enc(userId)}`, { text, telegram }),
+  reply: (userId: string, text: string, telegram: boolean, image?: { data: string; w: number; h: number }) =>
+    request<{ message: SupportMsg; thread: SupportThreadInfo; telegram: boolean }>("POST", `/support/${enc(userId)}`, { text, telegram, ...(image ? { image } : {}) }),
+  supportImage: async (id: number) => (await call("GET", `/support/images/${id}`)).blob(),
   setThreadStatus: (userId: string, status: "open" | "closed") => request<{ thread: SupportThreadInfo }>("POST", `/support/${enc(userId)}/status`, { status }),
 };

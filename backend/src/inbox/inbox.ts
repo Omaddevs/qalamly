@@ -31,6 +31,9 @@ export const BODY_MAX = 2000;
 export const SUPPORT_MAX = 2000;
 /** Messages a user may send in 24 hours. */
 export const SUPPORT_DAILY = 40;
+/** A picture on a support message: at most this big, and this many a user sends in 24 hours. */
+export const IMAGE_MAX_MB = 5;
+export const IMAGES_DAILY = 15;
 /** How many notifications the add-in gets at once (newest first). */
 export const INBOX_SIZE = 30;
 /** Group notifications older than this before an account was made are not shown to it. */
@@ -74,6 +77,38 @@ export interface MessageRow {
   platform: string | null;
   version: string | null;
   created_at: string;
+  image_mime: string | null;
+  image_size: number | null;
+  image_w: number | null;
+  image_h: number | null;
+}
+
+/** A picture to keep with a message: checked bytes, and the size the sender measured. */
+export interface Picture {
+  bytes: Buffer;
+  mime: string;
+  w: number | null;
+  h: number | null;
+}
+
+/** The picture's type from its first bytes: only what every browser shows (no HEIC, no SVG). */
+export function imageType(bytes: Buffer): string | null {
+  const head = (n: number) => bytes.subarray(0, n).toString("latin1");
+  if (bytes[0] === 0x89 && head(4).slice(1) === "PNG") return "image/png";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (head(4) === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  if (head(6) === "GIF87a" || head(6) === "GIF89a") return "image/gif";
+  return null;
+}
+
+/** Decode and check a picture sent as base64; throws IMAGE_TOO_BIG / IMAGE_TYPE. */
+export function readPicture(input: { data: string; w?: number; h?: number }): Picture {
+  const bytes = Buffer.from(input.data, "base64");
+  if (bytes.length > IMAGE_MAX_MB * 1024 * 1024) throw new AppError("IMAGE_TOO_BIG", 413, { mb: IMAGE_MAX_MB });
+  const mime = bytes.length ? imageType(bytes) : null;
+  if (!mime) throw new AppError("IMAGE_TYPE", 415);
+  const dim = (v: number | undefined) => (v && Number.isInteger(v) && v > 0 && v <= 20_000 ? v : null);
+  return { bytes, mime, w: dim(input.w), h: dim(input.h) };
 }
 
 /** Plain text: no control characters, at most one blank line in a row, trimmed. */
@@ -89,6 +124,8 @@ export function cleanText(s: string): string {
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] as string);
 const snippet = (s: string) => (s.length > SNIPPET ? `${s.slice(0, SNIPPET - 1)}…` : s).replace(/\s+/g, " ");
+/** The conversation list's line for a message: its text, marked when a picture came with it. */
+const lastLine = (body: string, image: boolean) => snippet(image ? (body ? `📷 ${body}` : "📷 Rasm") : body);
 
 export const noteOut = (n: NotificationRow & { read_at?: string | null }) => ({
   id: n.id,
@@ -101,7 +138,10 @@ export const noteOut = (n: NotificationRow & { read_at?: string | null }) => ({
   read: !!n.read_at,
 });
 
-export const messageOut = (m: MessageRow) => ({ id: m.id, author: m.author, body: m.body, createdAt: m.created_at });
+export const messageOut = (m: MessageRow) => ({
+  id: m.id, author: m.author, body: m.body, createdAt: m.created_at,
+  image: m.image_mime ? { mime: m.image_mime, size: m.image_size ?? 0, w: m.image_w, h: m.image_h } : null,
+});
 
 /** The user's side of the conversation. */
 export const userThreadOut = (t: ThreadRow | undefined) => ({
@@ -271,27 +311,29 @@ export class Inbox {
   }
 
   /** A message from the user: the conversation opens again and the team is told. */
-  userSend(user: UserRow, text: string, env: { app: string | null; platform: string | null; version: string | null }): { message: MessageRow; thread: ThreadRow } {
+  userSend(
+    user: UserRow, text: string, env: { app: string | null; platform: string | null; version: string | null }, image: Picture | null = null,
+  ): { message: MessageRow; thread: ThreadRow } {
     const body = cleanText(text);
-    if (!body) throw new AppError("VALIDATION", 400, { details: "text" });
+    if (!body && !image) throw new AppError("VALIDATION", 400, { details: "text" });
     const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
-    const sent = (this.db.prepare("SELECT COUNT(*) AS n FROM support_messages WHERE user_id = ? AND author = 'user' AND created_at > ?")
-      .get(user.id, dayAgo) as { n: number }).n;
-    if (sent >= SUPPORT_DAILY) throw new AppError("SUPPORT_LIMIT", 429);
+    const sent = this.db.prepare(`
+      SELECT COUNT(*) AS n, COUNT(image_mime) AS images FROM support_messages WHERE user_id = ? AND author = 'user' AND created_at > ?`)
+      .get(user.id, dayAgo) as { n: number; images: number };
+    if (sent.n >= SUPPORT_DAILY) throw new AppError("SUPPORT_LIMIT", 429);
+    if (image && sent.images >= IMAGES_DAILY) throw new AppError("SUPPORT_IMAGE_LIMIT", 429);
     const now = nowIso();
     const id = tx(this.db, () => {
-      const res = this.db.prepare(`
-        INSERT INTO support_messages (user_id, author, body, app, platform, version, created_at) VALUES (?, 'user', ?, ?, ?, ?, ?)`)
-        .run(user.id, body, env.app, env.platform, env.version, now);
+      const id = this.insert(user.id, "user", body, now, image, env);
       this.db.prepare(`
         INSERT INTO support_threads (user_id, status, last_author, last_text, admin_unread, user_unread, user_read_at, created_at, updated_at)
         VALUES (:uid, 'open', 'user', :text, 1, 0, :now, :now, :now)
         ON CONFLICT(user_id) DO UPDATE SET status = 'open', last_author = 'user', last_text = :text,
           admin_unread = admin_unread + 1, user_unread = 0, user_read_at = :now, updated_at = :now`)
-        .run({ uid: user.id, text: snippet(body), now });
-      return Number(res.lastInsertRowid);
+        .run({ uid: user.id, text: lastLine(body, !!image), now });
+      return id;
     });
-    const message = this.db.prepare("SELECT * FROM support_messages WHERE id = ?").get(id) as unknown as MessageRow;
+    const message = this.message(id) as MessageRow;
     const thread = this.thread(user.id) as ThreadRow;
     this.announce(user, message, thread);
     return { message, thread };
@@ -308,7 +350,8 @@ export class Inbox {
       `👤 ${esc(u.name || u.email || u.phone || u.id)}${u.email && u.name ? ` · ${esc(u.email)}` : ""}`,
       where ? `💻 ${esc(where)}` : null,
       "",
-      `💬 ${esc(m.body.length > 1200 ? `${m.body.slice(0, 1200)}…` : m.body)}`,
+      m.body ? `💬 ${esc(m.body.length > 1200 ? `${m.body.slice(0, 1200)}…` : m.body)}` : null,
+      m.image_mime ? "📷 Rasm biriktirilgan — panelda koʻring." : null,
       "",
       "Javob berish: admin panel → Yordam.",
     ].filter((x) => x !== null).join("\n");
@@ -316,33 +359,62 @@ export class Inbox {
   }
 
   /** The team's message: an answer, or the start of a conversation. */
-  async adminSend(user: UserRow, text: string, telegram: boolean): Promise<{ message: MessageRow; thread: ThreadRow; telegram: boolean }> {
+  async adminSend(user: UserRow, text: string, telegram: boolean, image: Picture | null = null): Promise<{ message: MessageRow; thread: ThreadRow; telegram: boolean }> {
     const body = cleanText(text);
-    if (!body) throw new AppError("VALIDATION", 400, { details: "text" });
+    if (!body && !image) throw new AppError("VALIDATION", 400, { details: "text" });
     const now = nowIso();
     const id = tx(this.db, () => {
-      const res = this.db.prepare("INSERT INTO support_messages (user_id, author, body, created_at) VALUES (?, 'admin', ?, ?)").run(user.id, body, now);
+      const id = this.insert(user.id, "admin", body, now, image);
       this.db.prepare(`
         INSERT INTO support_threads (user_id, status, last_author, last_text, admin_unread, user_unread, admin_read_at, created_at, updated_at)
         VALUES (:uid, 'open', 'admin', :text, 0, 1, :now, :now, :now)
         ON CONFLICT(user_id) DO UPDATE SET last_author = 'admin', last_text = :text,
           admin_unread = 0, user_unread = user_unread + 1, admin_read_at = :now, updated_at = :now`)
-        .run({ uid: user.id, text: snippet(body), now });
-      return Number(res.lastInsertRowid);
+        .run({ uid: user.id, text: lastLine(body, !!image), now });
+      return id;
     });
-    const message = this.db.prepare("SELECT * FROM support_messages WHERE id = ?").get(id) as unknown as MessageRow;
+    const message = this.message(id) as MessageRow;
     let sent = false;
     if (telegram && this.s.telegram && user.telegram_id) {
       try {
         await this.s.telegram.sendMessage(user.telegram_id, [
-          "💬 <b>Qalamly jamoasidan javob</b>", "", esc(body), "", "<i>Javob yozish: add-in → 🔔 → Yordam.</i>",
-        ].join("\n"));
+          "💬 <b>Qalamly jamoasidan javob</b>", "", body ? esc(body) : null, image ? "📷 Rasm yuborildi — add-in'da koʻring." : null,
+          "", "<i>Javob yozish: add-in → 🔔 → Yordam.</i>",
+        ].filter((x) => x !== null).join("\n"));
         sent = true;
       } catch (err) {
         this.log?.warn({ err }, "inbox: telegram answer failed");
       }
     }
     return { message, thread: this.thread(user.id) as ThreadRow, telegram: sent };
+  }
+
+  /** Write a message (and its picture); returns its id. Runs inside the caller's transaction. */
+  private insert(
+    userId: string, author: "user" | "admin", body: string, now: string, image: Picture | null,
+    env: { app: string | null; platform: string | null; version: string | null } = { app: null, platform: null, version: null },
+  ): number {
+    const res = this.db.prepare(`
+      INSERT INTO support_messages (user_id, author, body, app, platform, version, created_at, image_mime, image_size, image_w, image_h)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      userId, author, body, env.app, env.platform, env.version, now,
+      image?.mime ?? null, image?.bytes.length ?? null, image?.w ?? null, image?.h ?? null,
+    );
+    const id = Number(res.lastInsertRowid);
+    if (image) this.db.prepare("INSERT INTO support_images (message_id, data) VALUES (?, ?)").run(id, image.bytes);
+    return id;
+  }
+
+  message(id: number): MessageRow | undefined {
+    return this.db.prepare("SELECT * FROM support_messages WHERE id = ?").get(id) as unknown as MessageRow | undefined;
+  }
+
+  /** A message's picture, with whose conversation it is in. */
+  image(messageId: number): { data: Buffer; mime: string; userId: string } | null {
+    const row = this.db.prepare(`
+      SELECT i.data, m.image_mime AS mime, m.user_id FROM support_images i JOIN support_messages m ON m.id = i.message_id WHERE i.message_id = ?`)
+      .get(messageId) as { data: Uint8Array; mime: string; user_id: string } | undefined;
+    return row ? { data: Buffer.from(row.data), mime: row.mime, userId: row.user_id } : null;
   }
 
   userRead(userId: string): void {

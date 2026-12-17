@@ -313,6 +313,16 @@ const MIGRATIONS: string[] = [
      created_at TEXT NOT NULL
    );
    CREATE INDEX support_messages_user ON support_messages(user_id, id);`,
+  // A picture on a support message (a screenshot of the problem, or one the team sends back): its
+  // type, size and dimensions on the message, the bytes in their own table (gone with the message).
+  `ALTER TABLE support_messages ADD COLUMN image_mime TEXT;
+   ALTER TABLE support_messages ADD COLUMN image_size INTEGER;
+   ALTER TABLE support_messages ADD COLUMN image_w INTEGER;
+   ALTER TABLE support_messages ADD COLUMN image_h INTEGER;
+   CREATE TABLE support_images (
+     message_id INTEGER PRIMARY KEY REFERENCES support_messages(id) ON DELETE CASCADE,
+     data       BLOB NOT NULL
+   );`,
 ];
 
 export function migrate(db: Db): void {
