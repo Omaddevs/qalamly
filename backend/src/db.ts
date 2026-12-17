@@ -259,6 +259,60 @@ const MIGRATIONS: string[] = [
   // The reminder before a subscription ends (billing/reminders.ts): "<expires_at>|<stage>" of the
   // last one sent, so each end date is reminded once a stage.
   `ALTER TABLE subscriptions ADD COLUMN remind_key TEXT;`,
+  // The inbox (inbox/): notifications the team sends to the add-in (to everyone, a group, or one
+  // account) and support, one conversation per account between the user and the team.
+  // A notification for a group is matched when the add-in asks (audience, app), so accounts made
+  // later see it too. Reads are kept per account, so the panel shows how many saw it.
+  `CREATE TABLE notifications (
+     id          TEXT PRIMARY KEY,
+     audience    TEXT NOT NULL,
+     user_id     TEXT REFERENCES users(id) ON DELETE CASCADE,
+     app         TEXT,
+     kind        TEXT NOT NULL,
+     title       TEXT NOT NULL,
+     body        TEXT NOT NULL,
+     link_url    TEXT,
+     link_label  TEXT,
+     created_at  TEXT NOT NULL,
+     expires_at  TEXT,
+     deleted_at  TEXT
+   );
+   CREATE INDEX notifications_created ON notifications(created_at);
+   CREATE INDEX notifications_user ON notifications(user_id, created_at);
+
+   CREATE TABLE notification_reads (
+     notification_id TEXT NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+     user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     read_at         TEXT NOT NULL,
+     PRIMARY KEY (notification_id, user_id)
+   );
+   CREATE INDEX notification_reads_user ON notification_reads(user_id);
+
+   CREATE TABLE support_threads (
+     user_id       TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     status        TEXT NOT NULL DEFAULT 'open',
+     last_author   TEXT NOT NULL,
+     last_text     TEXT NOT NULL,
+     admin_unread  INTEGER NOT NULL DEFAULT 0,
+     user_unread   INTEGER NOT NULL DEFAULT 0,
+     admin_read_at TEXT,
+     user_read_at  TEXT,
+     created_at    TEXT NOT NULL,
+     updated_at    TEXT NOT NULL
+   );
+   CREATE INDEX support_threads_updated ON support_threads(status, updated_at);
+
+   CREATE TABLE support_messages (
+     id         INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     author     TEXT NOT NULL,
+     body       TEXT NOT NULL,
+     app        TEXT,
+     platform   TEXT,
+     version    TEXT,
+     created_at TEXT NOT NULL
+   );
+   CREATE INDEX support_messages_user ON support_messages(user_id, id);`,
 ];
 
 export function migrate(db: Db): void {

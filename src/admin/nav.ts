@@ -9,3 +9,14 @@ export const openUsers = (filter: string) => {
   sessionStorage.setItem("qalamly.admin.filter", filter);
   window.location.hash = "users";
 };
+
+/** Open the support conversation with this account. */
+export const openSupport = (userId: string) => {
+  window.location.hash = `support/${encodeURIComponent(userId)}`;
+};
+
+/** Open the notifications page with a personal notification to this account ready to write. */
+export const notifyUser = (user: { id: string; name: string | null; email: string | null; phone: string | null }) => {
+  sessionStorage.setItem("qalamly.admin.noteTo", JSON.stringify(user));
+  window.location.hash = "notifications";
+};

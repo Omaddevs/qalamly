@@ -86,6 +86,11 @@ export const ACTION_LABEL: Record<string, string> = {
   "donation.reply": "Donatga tashakkurnoma yozdi",
   "settings.donations": "Donat sozlamalarini oʻzgartirdi",
   "settings.telegram": "Telegram xabarlari chatini oʻzgartirdi",
+  "notification.send": "Bildirishnoma yubordi",
+  "notification.delete": "Bildirishnomani qaytarib oldi",
+  "support.reply": "Yordamda javob yozdi",
+  "support.close": "Murojaatni yopdi",
+  "support.reopen": "Murojaatni qayta ochdi",
 };
 
 export const FIELD_LABEL: Record<string, string> = {

@@ -16,6 +16,7 @@ import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
 import { AppError, errorMessage, langOf } from "./errors.js";
 import { historyRoutes } from "./me/history.js";
+import { inboxRoutes } from "./inbox/routes.js";
 import { meRoutes } from "./me/routes.js";
 import type { Services } from "./services.js";
 
@@ -38,6 +39,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     ...(config.tls ? { https: { cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) } } : {}),
   }) as unknown as FastifyInstance;
   s.paymentCheck.log = app.log;
+  s.inbox.log = app.log;
 
   await app.register(helmet, {
     // A JSON API: nothing may embed it. The Google dialog page sets its own policy.
@@ -98,6 +100,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   }
   await meRoutes(app, s);
   await historyRoutes(app, s);
+  await inboxRoutes(app, s);
   await aiRoutes(app, s);
   await billingRoutes(app, s);
   await donationRoutes(app, s);

@@ -227,6 +227,11 @@ const MESSAGES = {
     en: "A rejected gift cannot get a thank-you note.",
     ru: "Нельзя отправить благодарность за отклонённое пожертвование.",
   },
+  SUPPORT_LIMIT: {
+    uz: "Bugun juda koʻp xabar yubordingiz. Jamoa javobini kuting yoki ertaga yozing.",
+    en: "You have sent a lot of messages today. Please wait for the team's answer or write tomorrow.",
+    ru: "Сегодня вы отправили слишком много сообщений. Дождитесь ответа команды или напишите завтра.",
+  },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type ErrorCode = keyof typeof MESSAGES;

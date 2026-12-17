@@ -5,15 +5,16 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwise, ArrowLeft, ChatCircleText, Copy, Crown, DeviceMobile, DownloadSimple, Gauge, GoogleLogo, Key, LinkBreak, NotePencil,
-  PaperPlaneTilt, PencilSimple, Prohibit, ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
+  Megaphone, PencilSimple, Prohibit, ShieldCheck, SignOut, TelegramLogo, Trash, UserCircle,
 } from "@phosphor-icons/react";
 import { admin, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type AdminUser, type AuditEntry, type Product, type ProductPlan, type Tier, type UserDetail } from "./api";
+import { notifyUser, openSupport } from "./nav";
 import { PaymentStatusBadge } from "./Payments";
 import { DayBars } from "./charts";
 import { ACTION_LABEL, ago, APP_LABEL, compact, countryName, dateOnly, dateTime, daysLeft, deviceOf, displayName, FIELD_LABEL, flag, fmt, METHOD_LABEL, PLATFORM_LABEL } from "./format";
 import { Avatar, Card, ErrorBox, Field, Kpi, Modal, PlanBadge, RefreshButton, Skeleton, useAction, useLoad, useToast } from "./ui";
 
-type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete" | "message";
+type Dialog = null | "plan" | "limit" | "block" | "edit" | "password" | "delete";
 const DAY_MS = 86_400_000;
 
 export function UserPage({ id }: { id: string }) {
@@ -42,7 +43,6 @@ export function UserPage({ id }: { id: string }) {
       {d.data && dialog === "edit" && <EditDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "password" && <PasswordDialog u={d.data.user} onClose={close} onDone={done} />}
       {d.data && dialog === "delete" && <DeleteDialog u={d.data.user} onClose={close} />}
-      {d.data && dialog === "message" && <MessageDialog u={d.data.user} onClose={close} onDone={done} />}
     </div>
   );
 }
@@ -96,9 +96,11 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
         <div className="ad-profile-actions">
           <button className="ad-btn ad-btn-primary" onClick={() => open("plan")}><Crown size={16} weight="bold" /> Obuna</button>
           <button className="ad-btn" onClick={() => open("edit")}><PencilSimple size={16} /> Tahrirlash</button>
-          <button className="ad-btn" onClick={() => open("message")} disabled={!d.canMessage}
-            title={d.canMessage ? "Telegram bot orqali xabar" : "Hisob Telegramga ulanmagan"}>
+          <button className="ad-btn" onClick={() => openSupport(u.id)} title="Yordam suhbati: add-in'ga (va xohlasangiz Telegramga) boradi">
             <ChatCircleText size={16} /> Xabar
+          </button>
+          <button className="ad-btn" onClick={() => notifyUser(u)} title="Shaxsiy bildirishnoma yuborish">
+            <Megaphone size={16} /> Bildirishnoma
           </button>
           <button className="ad-btn ad-btn-icon" onClick={() => exportJson(d)} title="Hamma maʼlumotni JSON qilib yuklab olish" aria-label="JSON yuklab olish">
             <DownloadSimple size={16} />
@@ -606,28 +608,6 @@ function PasswordDialog({ u, onClose, onDone }: DialogProps & { u: AdminUser }) 
         </div>
       </Field>
       <label className="ad-check"><input type="checkbox" checked={signOut} onChange={(e) => setSignOut(e.target.checked)} /> Hamma qurilmalardan chiqarish</label>
-    </Modal>
-  );
-}
-
-function MessageDialog({ u, onClose, onDone }: DialogProps & { u: AdminUser }) {
-  const [text, setText] = useState("");
-  const { busy, run } = useAction();
-  const send = async () => {
-    if (await run(() => admin.message(u.id, text.trim()), "Xabar yuborildi")) onDone();
-  };
-  return (
-    <Modal title={`${displayName(u)} — Telegram xabar`} onClose={onClose} footer={
-      <>
-        <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
-        <button className="ad-btn ad-btn-primary" disabled={busy || !text.trim()} onClick={send}><PaperPlaneTilt size={16} /> Yuborish</button>
-      </>
-    }>
-      <p className="ad-muted">Qalamly boti orqali foydalanuvchining Telegramiga boradi. Matn jurnalga yoziladi.</p>
-      <Field label="Xabar" hint={`${text.length} / 3500`}>
-        <textarea className="ad-input" rows={6} value={text} onChange={(e) => setText(e.target.value)} maxLength={3500} autoFocus
-          placeholder="Masalan: Toʻlovingiz tasdiqlandi, Word obunangiz 1 oyga uzaytirildi." />
-      </Field>
     </Modal>
   );
 }

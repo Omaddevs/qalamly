@@ -10,6 +10,7 @@ import { Donations } from "./billing/donations.js";
 import { Payments } from "./billing/payments.js";
 import { PaymentCheck, type ReceiptReader } from "./billing/check.js";
 import { Subscriptions } from "./billing/subscriptions.js";
+import { Inbox } from "./inbox/inbox.js";
 import { Quota } from "./me/quota.js";
 import { AppSettings } from "./settings.js";
 import type { TelegramApi } from "./auth/telegram.js";
@@ -25,6 +26,8 @@ export interface Services {
   /** The AI receipt check: reads each new receipt and approves the clean ones (billing/check.ts). */
   paymentCheck: PaymentCheck;
   donations: Donations;
+  /** Notifications to users and support conversations (inbox/). */
+  inbox: Inbox;
   settings: AppSettings;
   /** Null when ANTHROPIC_API_KEY is not set: AI routes answer AI_NOT_CONFIGURED. */
   ai: Ai | null;
@@ -51,6 +54,7 @@ export function makeServices(
     payments,
     paymentCheck: new PaymentCheck(payments, settings, deps.receipts ?? null),
     donations: new Donations({ db, config, telegram: deps.telegram, settings }),
+    inbox: new Inbox({ db, telegram: deps.telegram, settings }),
     settings,
     ai: deps.ai,
     telegram: deps.telegram,

@@ -1,16 +1,21 @@
 // qalamly admin panel: a password gate, then a shell with a sidebar. Pages are picked by the
-// hash: #users, #users/<id>, #payments, #donations, #audit, #settings (the dashboard has no hash).
+// hash: #users, #users/<id>, #payments, #donations, #notifications, #support, #support/<id>,
+// #audit, #settings (the dashboard has no hash). The sidebar counts what waits (unanswered
+// support, payments, donations), asked every 20 s; something new also shows in the tab title and,
+// when allowed, as a browser notification.
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChartLineUp, ClockCounterClockwise, CreditCard, GearSix, Heart, List, LockKey, Moon, SignOut, Sun, Users as UsersIcon, X } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { BellRinging, ChartLineUp, ClockCounterClockwise, CreditCard, GearSix, Heart, Lifebuoy, List, LockKey, Megaphone, Moon, SignOut, Sun, Users as UsersIcon, X } from "@phosphor-icons/react";
 import { QalamNib } from "../components/Logo";
-import { admin, AdminError, onSignedOut } from "./api";
+import { admin, AdminError, onSignedOut, type Badges } from "./api";
 import { Audit } from "./Audit";
 import { Dashboard } from "./Dashboard";
 import { DonationsPage } from "./Donations";
+import { NotificationsPage } from "./Notifications";
 import { PaymentsPage } from "./Payments";
 import { SettingsPage } from "./Settings";
-import { ToastProvider } from "./ui";
+import { SupportPage } from "./Support";
+import { ToastProvider, useToast } from "./ui";
 import { UserPage } from "./UserPage";
 import { UsersPage } from "./Users";
 
@@ -19,6 +24,8 @@ const NAV = [
   { id: "users", label: "Foydalanuvchilar", icon: UsersIcon },
   { id: "payments", label: "Toʻlovlar", icon: CreditCard },
   { id: "donations", label: "Donatlar", icon: Heart },
+  { id: "support", label: "Yordam", icon: Lifebuoy },
+  { id: "notifications", label: "Xabarnomalar", icon: Megaphone },
   { id: "audit", label: "Jurnal", icon: ClockCounterClockwise },
   { id: "settings", label: "Sozlamalar", icon: GearSix },
 ] as const;
@@ -32,7 +39,7 @@ interface Route {
 function readRoute(): Route {
   const [head, rest] = window.location.hash.slice(1).split("/");
   const page = NAV.some((n) => n.id === head) ? (head as PageId) : "stats";
-  return { page, userId: page === "users" && rest ? decodeURIComponent(rest) : null };
+  return { page, userId: (page === "users" || page === "support") && rest ? decodeURIComponent(rest) : null };
 }
 
 const THEME_KEY = "qalamly.admin.theme";
@@ -112,9 +119,53 @@ function Login({ onIn }: { onIn: () => void }) {
   );
 }
 
+const BADGE_OF: Partial<Record<PageId, keyof Badges>> = { support: "support", payments: "payments", donations: "donations" };
+const BADGES_MS = 20_000;
+
+/** What waits for the team; new arrivals are announced (toast, tab title, browser notification). */
+function useBadges(): Badges | null {
+  const [b, setB] = useState<Badges | null>(null);
+  const prev = useRef<Badges | null>(null);
+  const toast = useToast();
+  useEffect(() => {
+    let live = true;
+    const base = document.title.replace(/^\(\d+\) /, "");
+    const tick = () => admin.badges().then((next) => {
+      if (!live) return;
+      const was = prev.current;
+      prev.current = next;
+      setB(next);
+      const total = next.support + next.payments + next.donations;
+      document.title = total ? `(${total}) ${base}` : base;
+      if (!was) return;
+      const news: string[] = [];
+      if (next.support > was.support) news.push("Yordamda yangi xabar");
+      if (next.payments > was.payments) news.push("Yangi toʻlov keldi");
+      if (next.donations > was.donations) news.push("Yangi donat keldi");
+      if (!news.length) return;
+      toast(news.join(" · "));
+      if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification("qalamly admin", { body: news.join("\n"), tag: "qalamly-admin" });
+        } catch { /* some browsers allow notifications only from a service worker */ }
+      }
+    }, () => { /* the next tick tries again */ });
+    void tick();
+    const id = window.setInterval(tick, BADGES_MS);
+    return () => {
+      live = false;
+      window.clearInterval(id);
+      document.title = base;
+    };
+  }, [toast]);
+  return b;
+}
+
 function Shell({ theme, toggleTheme, onOut }: { theme: string; toggleTheme: () => void; onOut: () => void }) {
   const [route, setRoute] = useState(readRoute);
   const [menu, setMenu] = useState(false);
+  const badges = useBadges();
+  const [notifyPerm, setNotifyPerm] = useState(() => ("Notification" in window ? Notification.permission : "denied"));
 
   useEffect(() => {
     const on = () => {
@@ -143,14 +194,25 @@ function Shell({ theme, toggleTheme, onOut }: { theme: string; toggleTheme: () =
           <button className="ad-btn ad-btn-icon ad-btn-ghost ad-side-close" onClick={() => setMenu(false)} aria-label="Yopish"><X size={18} /></button>
         </div>
         <nav className="ad-nav">
-          {NAV.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`ad-nav-item ${route.page === id ? "on" : ""}`} onClick={() => go(id)}>
-              <Icon size={19} weight={route.page === id ? "fill" : "regular"} />
-              <span>{label}</span>
-            </button>
-          ))}
+          {NAV.map(({ id, label, icon: Icon }) => {
+            const key = BADGE_OF[id];
+            const n = key && badges ? badges[key] : 0;
+            return (
+              <button key={id} className={`ad-nav-item ${route.page === id ? "on" : ""}`} onClick={() => go(id)}>
+                <Icon size={19} weight={route.page === id ? "fill" : "regular"} />
+                <span>{label}</span>
+                {n > 0 && <b className={`ad-nav-count${id === "support" ? " hot" : ""}`}>{n > 99 ? "99+" : n}</b>}
+              </button>
+            );
+          })}
         </nav>
         <div className="ad-side-foot">
+          {notifyPerm === "default" && (
+            <button className="ad-nav-item" onClick={() => void Notification.requestPermission().then(setNotifyPerm)} title="Yangi xabar va toʻlovlar haqida brauzer xabari">
+              <BellRinging size={19} />
+              <span>Bildirishnomalarni yoqish</span>
+            </button>
+          )}
           <button className="ad-nav-item" onClick={toggleTheme}>
             {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             <span>{theme === "dark" ? "Yorugʻ rejim" : "Qorongʻi rejim"}</span>
@@ -171,6 +233,8 @@ function Shell({ theme, toggleTheme, onOut }: { theme: string; toggleTheme: () =
         {route.page === "users" && (route.userId ? <UserPage key={route.userId} id={route.userId} /> : <UsersPage />)}
         {route.page === "payments" && <PaymentsPage />}
         {route.page === "donations" && <DonationsPage />}
+        {route.page === "support" && <SupportPage userId={route.userId} />}
+        {route.page === "notifications" && <NotificationsPage />}
         {route.page === "audit" && <Audit />}
         {route.page === "settings" && <SettingsPage onOut={onOut} />}
       </main>

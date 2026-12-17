@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
 import { donationAdminRoutes } from "../billing/donations.js";
+import { inboxAdminRoutes } from "../inbox/routes.js";
 import { checkOut, paymentOut, type PaymentRow } from "../billing/payments.js";
 import { readCheckSettings, saveCheckSettings } from "../billing/check.js";
 import { PERIOD_DAYS, PRODUCTS, TIERS } from "../billing/products.js";
@@ -482,6 +483,10 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       /* ───────── donations ───────── */
 
       await donationAdminRoutes(a, s, audit);
+
+      /* ───────── notifications & support ───────── */
+
+      await inboxAdminRoutes(a, s, audit);
 
       /* ───────── log ───────── */
 

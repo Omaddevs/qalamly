@@ -361,6 +361,91 @@ export interface DonationList {
   items: ListedDonation[];
 }
 
+/* ───────── inbox: notifications and support ───────── */
+
+export type NoteKind = "info" | "update" | "promo" | "warning";
+export type Audience = "all" | "paid" | "free" | "user";
+
+export interface SentNote {
+  id: string;
+  kind: NoteKind;
+  title: string;
+  body: string;
+  link: { url: string; label: string | null } | null;
+  createdAt: string;
+  expiresAt: string | null;
+  audience: Audience;
+  app: Product | null;
+  reads: number;
+  reach: number;
+  expired: boolean;
+  user: { id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null } | null;
+}
+
+export interface NewNote {
+  audience: Audience;
+  userId?: string;
+  app: "" | Product;
+  kind: NoteKind;
+  title: string;
+  body: string;
+  link: { url: string; label: string } | null;
+  days: number | null;
+  telegram: boolean;
+}
+
+export interface SupportThreadInfo {
+  status: "open" | "closed";
+  lastAuthor: "user" | "admin";
+  lastText: string;
+  unread: number;
+  userUnread: number;
+  userReadAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListedThread extends SupportThreadInfo {
+  messages: number;
+  user: { id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null; app: string | null; platform: string | null };
+}
+
+export interface ThreadList {
+  total: number;
+  page: number;
+  limit: number;
+  counts: { open: number; closed: number; unread: number; all: number };
+  items: ListedThread[];
+}
+
+export interface SupportMsg {
+  id: number;
+  author: "user" | "admin";
+  body: string;
+  createdAt: string;
+  app?: string | null;
+  platform?: string | null;
+  version?: string | null;
+}
+
+export interface SupportDetail {
+  thread: SupportThreadInfo | null;
+  messages: SupportMsg[];
+  user: {
+    id: string; name: string | null; email: string | null; phone: string | null; avatarUrl: string | null;
+    plan: string; createdAt: string; lastSeenAt: string | null; blocked: boolean;
+    app: string | null; platform: string | null; officeVersion: string | null; country: string | null; lang: string | null;
+    telegram: boolean;
+    subscriptions: Partial<Record<Product, { expiresAt: string; unitsLeft: number; active: boolean }>>;
+  };
+}
+
+export interface Badges {
+  support: number;
+  payments: number;
+  donations: number;
+}
+
 /* ───────── calls ───────── */
 
 type One = Promise<{ user: AdminUser }>;
@@ -417,4 +502,16 @@ export const admin = {
   setDonationPublic: (id: string, isPublic: boolean) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/public`, { public: isPublic }),
   replyDonation: (id: string, text: string) => request<{ donation: ListedDonation }>("POST", `/donations/${enc(id)}/reply`, { text }),
   saveDonationSettings: (patch: Partial<DonationSettings>) => request<{ settings: DonationSettings }>("PUT", "/donation-settings", patch),
+
+  badges: () => request<Badges>("GET", "/badges"),
+  notes: (page: number) => request<{ total: number; page: number; limit: number; items: SentNote[] }>("GET", `/notifications?${qs({ page })}`),
+  noteAudience: (audience: Audience, app: "" | Product, userId?: string) =>
+    request<{ count: number }>("GET", `/notifications/audience?${qs({ audience, app, userId })}`),
+  sendNote: (body: NewNote) => request<{ notification: { id: string; reach: number; telegram: boolean } }>("POST", "/notifications", body),
+  deleteNote: (id: string) => request<{ ok: true }>("DELETE", `/notifications/${enc(id)}`),
+  threads: (q: { status: "open" | "closed" | "unread" | "all"; q: string; page: number }) => request<ThreadList>("GET", `/support?${qs({ ...q })}`),
+  thread: (userId: string, after = 0) => request<SupportDetail>("GET", `/support/${enc(userId)}${after ? `?after=${after}` : ""}`),
+  reply: (userId: string, text: string, telegram: boolean) =>
+    request<{ message: SupportMsg; thread: SupportThreadInfo; telegram: boolean }>("POST", `/support/${enc(userId)}`, { text, telegram }),
+  setThreadStatus: (userId: string, status: "open" | "closed") => request<{ thread: SupportThreadInfo }>("POST", `/support/${enc(userId)}/status`, { status }),
 };

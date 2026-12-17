@@ -1,5 +1,8 @@
 import { ExpiryNotice } from "../components/ExpiryNotice";
 import { PaymentNotice } from "../components/PaymentNotice";
+import { InboxToast } from "../components/InboxToast";
+import { InboxProvider, type InboxTab } from "../hooks/useInbox";
+import { InboxView } from "../modules/inbox/InboxView";
 import { useState } from "react";
 import { Header } from "../components/Header";
 import { NavBar } from "../components/NavBar";
@@ -45,28 +48,39 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
     case "settings": return <SettingsView host={host} />;
     case "account": return <AccountView />;
     case "donate": return <DonateView onOpenAccount={openAccount} />;
+    case "inbox": return <InboxView tab="notes" onTab={() => {}} onOpenAccount={openAccount} />;
   }
 }
 
 export function App({ initialView = "chat" }: { initialView?: View }) {
   const host = useOfficeHost();
   const [view, setView] = useState<View>(initialView);
+  const [inboxTab, setInboxTab] = useState<InboxTab>("notes");
   const { user } = useAuth();
   const { locale } = useI18n();
   useHistorySyncEngine(user?.id ?? null, locale);
+  const openInbox = (tab: InboxTab) => {
+    setInboxTab(tab);
+    setView("inbox");
+  };
   return (
-    <AutoConvertProvider inWord={host?.app === "word"}>
-      <div className="qa-app">
-        <div className="qa-top">
-          <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
-          <NavBar active={view} onSelect={setView} views={viewsFor(host?.app)} />
+    <InboxProvider>
+      <AutoConvertProvider inWord={host?.app === "word"}>
+        <div className="qa-app">
+          <div className="qa-top">
+            <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
+            <NavBar active={view} onSelect={setView} views={viewsFor(host?.app)} />
+          </div>
+          <main className="qa-main">
+            <PaymentNotice onOpenAccount={() => setView("account")} />
+            <ExpiryNotice onOpenAccount={() => setView("account")} />
+            {view !== "inbox" && <InboxToast onOpen={openInbox} />}
+            {view === "inbox"
+              ? <InboxView tab={inboxTab} onTab={setInboxTab} onOpenAccount={() => setView("account")} />
+              : renderView(view, host, setView)}
+          </main>
         </div>
-        <main className="qa-main">
-          <PaymentNotice onOpenAccount={() => setView("account")} />
-          <ExpiryNotice onOpenAccount={() => setView("account")} />
-          {renderView(view, host, setView)}
-        </main>
-      </div>
-    </AutoConvertProvider>
+      </AutoConvertProvider>
+    </InboxProvider>
   );
 }

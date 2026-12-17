@@ -4,6 +4,7 @@ import { Wordmark } from "./Logo";
 import { StatusPill } from "./StatusPill";
 import { DonateHeart } from "./DonateHeart";
 import { PlanButton } from "./PlanButton";
+import { InboxBell } from "./InboxBell";
 import { useI18n } from "../i18n";
 import type { View } from "../types/navigation";
 import type { HostInfo } from "../services/office/officeHost";
@@ -33,6 +34,7 @@ export function Header(props: { active: View; onOpen: (view: View) => void; host
             <span className="dn-heart-shine" aria-hidden />
           </button>
         </Tooltip>
+        <InboxBell on={props.active === "inbox"} onOpen={() => props.onOpen("inbox")} />
         <Tooltip content={t("nav.settings")} relationship="label">
           <button type="button" className={`icon-btn ${props.active === "settings" ? "on" : ""}`} onClick={() => props.onOpen("settings")}>
             <GearSix size={20} weight={props.active === "settings" ? "duotone" : "regular"} />
