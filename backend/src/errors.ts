@@ -182,6 +182,11 @@ const MESSAGES = {
     en: "The receipt must be at most {mb} MB.",
     ru: "Файл чека должен быть не больше {mb} МБ.",
   },
+  RECEIPT_TX_USED: {
+    uz: "Shu tranzaksiya raqamli chek bilan boshqa toʻlov ({id}) allaqachon tasdiqlangan.",
+    en: "Another payment ({id}) with this receipt's transaction number is already approved.",
+    ru: "Другой платёж ({id}) с этим номером транзакции уже подтверждён.",
+  },
   RECEIPT_DUPLICATE: {
     uz: "Bu chek avval yuborilgan.",
     en: "This receipt has already been sent.",

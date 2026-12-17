@@ -5,12 +5,12 @@
 
 import { useEffect, useState } from "react";
 import { ArrowClockwise, ArrowCounterClockwise, CheckCircle, FilePdf, Hourglass, Receipt, Robot, XCircle } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentCheck, type PaymentStatus } from "./api";
+import { admin, AdminError, PRODUCT_LABEL, TIER_LABEL, type ListedPayment, type PaymentCheck, type PaymentStatus } from "./api";
 import { CheckSettings } from "./CheckSettings";
 import { openUser } from "./nav";
 import { PayCards } from "./PayCards";
 import { dateTime, displayName, fmt } from "./format";
-import { Avatar, Empty, ErrorBox, Field, Modal, PageHead, Pager, RefreshButton, Segmented, Skeleton, useAction, useLoad } from "./ui";
+import { Avatar, Empty, ErrorBox, Field, Modal, PageHead, Pager, RefreshButton, Segmented, Skeleton, useAction, useLoad, useToast } from "./ui";
 
 const STATUS_LABEL: Record<PaymentStatus, string> = { pending: "Kutilmoqda", approved: "Tasdiqlangan", rejected: "Rad etilgan" };
 
@@ -144,6 +144,7 @@ function Review({ p: first, onClose, onDone }: { p: ListedPayment; onClose: () =
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const { busy, run } = useAction();
+  const toast = useToast();
   const recheck = async () => {
     const out = await run(() => admin.recheckPayment(p.id), "Chek qayta oʻqildi");
     if (out?.payment) setP((x) => ({ ...x, check: out.payment!.check }));
@@ -152,7 +153,21 @@ function Review({ p: first, onClose, onDone }: { p: ListedPayment; onClose: () =
     if (await run(() => admin.revokePayment(p.id, reason.trim()), "Toʻlov bekor qilindi, obunadan ayirildi")) onDone();
   };
   const approve = async () => {
-    if (await run(() => admin.approvePayment(p.id), `${PRODUCT_LABEL[p.product]} obunasi yoqildi`)) onDone();
+    const done = `${PRODUCT_LABEL[p.product]} obunasi yoqildi`;
+    const ok = await run(async () => {
+      try {
+        return await admin.approvePayment(p.id);
+      } catch (e) {
+        // The same transfer already paid for another payment: only when the admin is sure the AI misread it.
+        if (!(e instanceof AdminError && e.code === "RECEIPT_TX_USED")) throw e;
+        if (!confirm(`${e.message}\n\nBu chek qayta ishlatilgan boʻlishi mumkin. AI raqamni notoʻgʻri oʻqiganiga ishonchingiz komil boʻlsa, baribir tasdiqlaysizmi?`)) return undefined;
+        return await admin.approvePayment(p.id, true);
+      }
+    });
+    if (ok) {
+      toast(done);
+      onDone();
+    }
   };
   const reject = async () => {
     if (await run(() => admin.rejectPayment(p.id, reason.trim()), "Toʻlov rad etildi")) onDone();

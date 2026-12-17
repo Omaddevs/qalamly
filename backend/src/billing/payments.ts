@@ -144,8 +144,9 @@ export class Payments {
     const pending = (this.db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'pending'").get(user.id) as { n: number }).n;
     if (pending >= MAX_PENDING) throw new AppError("PAYMENTS_PENDING", 429, { max: MAX_PENDING });
     const hash = createHash("sha256").update(input.bytes).digest("hex");
-    // The same file again (a double tap, or someone else's receipt): not a new payment.
-    if (this.db.prepare("SELECT 1 FROM payments WHERE receipt_hash = ? AND status <> 'rejected'").get(hash)) {
+    // The same file again (a double tap, someone else's receipt, a donation's receipt): not a new payment.
+    if (this.db.prepare("SELECT 1 FROM payments WHERE receipt_hash = ? AND status <> 'rejected'").get(hash)
+      ?? this.db.prepare("SELECT 1 FROM donations WHERE receipt_hash = ? AND status <> 'rejected'").get(hash)) {
       throw new AppError("RECEIPT_DUPLICATE", 409);
     }
     const id = `pay_${randomId(9)}`;
@@ -197,9 +198,19 @@ export class Payments {
     this.s.telegram.sendMessage(u.telegram_id, text).catch((err: unknown) => this.log?.warn({ err }, "payments: buyer notify failed"));
   }
 
-  /** Approve once: the month and its units are added to the app's subscription. */
-  approve(id: string, by: "admin" | "auto" = "admin"): PaymentRow {
+  /**
+   * Approve once: the month and its units are added to the app's subscription. A receipt whose
+   * transaction number (read by the AI check) already paid for another approved payment is refused,
+   * unless the admin insists (`force`: the AI misread the number).
+   */
+  approve(id: string, by: "admin" | "auto" = "admin", force = false): PaymentRow {
     const row = tx(this.db, () => {
+      const cur = this.byId(id);
+      if (cur?.receipt_tx && !force) {
+        const used = this.db.prepare("SELECT id FROM payments WHERE id <> ? AND receipt_tx = ? AND status = 'approved' LIMIT 1")
+          .get(id, cur.receipt_tx) as { id: string } | undefined;
+        if (used) throw new AppError("RECEIPT_TX_USED", 409, { id: used.id.slice(-6) });
+      }
       const res = this.db.prepare("UPDATE payments SET status = 'approved', reason = NULL, reviewed_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'")
         .run(nowIso(), by, id);
       const p = this.byId(id);

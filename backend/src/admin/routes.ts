@@ -448,8 +448,11 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       });
 
       a.post<{ Params: { id: string } }>("/payments/:id/approve", async (req) => {
-        const p = s.payments.approve(req.params.id);
-        audit(req, "payment.approve", p.user_id, { payment: p.id, product: p.product, tier: p.tier, amount: p.pay_amount, units: p.units, days: p.days });
+        const { force } = parseBody(z.object({ force: z.boolean().optional() }).strict(), req.body ?? {});
+        const p = s.payments.approve(req.params.id, "admin", !!force);
+        audit(req, "payment.approve", p.user_id, {
+          payment: p.id, product: p.product, tier: p.tier, amount: p.pay_amount, units: p.units, days: p.days, ...(force ? { force: true } : {}),
+        });
         return { payment: paymentOut(s.payments.byId(p.id) as PaymentRow) };
       });
 

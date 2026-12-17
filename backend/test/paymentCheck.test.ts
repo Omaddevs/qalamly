@@ -166,3 +166,39 @@ describe("comparing a receipt with its order", () => {
     expect(autoDecision({ settings: on, check: ok, stats: { ...stats, badBefore: 1 } }).ok).toBe(false);
   });
 });
+
+describe("a receipt used twice", () => {
+  const approve = (id: string, payload: object = {}) => adminSend("POST", `/admin/payments/${id}/approve`, payload);
+  const pending = async () => (await t.app.inject({ url: "/admin/payments?status=pending", headers: { cookie: admin } })).json().items as { id: string }[];
+
+  it("refuses to approve a second payment with the same transaction number, unless the admin insists", async () => {
+    t.s.paymentCheck.useReader(reader(() => ({ txId: "TX 123-456-789" })));
+    await adminSend("PUT", "/admin/settings/check", { ai: true, auto: false });
+    await pay({ product: "word", method: "humo", receipt: { data: png("a") } });
+    await t.s.paymentCheck.idle();
+    const [first] = await pending();
+    expect((await approve(first!.id)).statusCode).toBe(200);
+
+    // the same transfer, a different file (cropped / saved again)
+    await pay({ product: "excel", method: "humo", receipt: { data: png("b") } });
+    await t.s.paymentCheck.idle();
+    const [second] = await pending();
+    const listed = (await t.app.inject({ url: "/admin/payments?status=pending", headers: { cookie: admin } })).json().items[0];
+    expect(JSON.stringify(listed.check.flags)).toContain("tranzaksiya raqami avval ishlatilgan");
+
+    const refused = await approve(second!.id);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe("RECEIPT_TX_USED");
+    expect(refused.json().error.message).toContain(first!.id.slice(-6));
+    expect((await approve(second!.id, { force: true })).statusCode).toBe(200);
+  });
+
+  it("a donation's receipt cannot pay for a subscription", async () => {
+    const data = png("donated");
+    const d = await t.app.inject({ method: "POST", url: "/donations", headers: auth, payload: { amount: 10_000, method: "humo", receipt: { data } } });
+    expect(d.statusCode).toBe(201);
+    const res = await pay({ product: "word", method: "humo", receipt: { data } });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe("RECEIPT_DUPLICATE");
+  });
+});

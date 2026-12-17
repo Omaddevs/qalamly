@@ -404,7 +404,7 @@ export const admin = {
 
   payments: (q: { status: PaymentStatus | "all"; page: number; user?: string }) => request<PaymentList>("GET", `/payments?${qs({ ...q })}`),
   receipt: async (id: string) => (await call("GET", `/payments/${enc(id)}/receipt`)).blob(),
-  approvePayment: (id: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/approve`),
+  approvePayment: (id: string, force = false) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/approve`, force ? { force } : {}),
   rejectPayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/reject`, { reason }),
   revokePayment: (id: string, reason: string) => request<{ payment: Payment }>("POST", `/payments/${enc(id)}/revoke`, { reason }),
   recheckPayment: (id: string) => request<{ payment: (Payment & { check: PaymentCheck }) | null }>("POST", `/payments/${enc(id)}/recheck`),
