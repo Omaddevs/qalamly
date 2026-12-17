@@ -25,6 +25,12 @@ const schema = z.object({
 
   /** Signs access tokens. At least 32 characters of randomness (see .env.example). */
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  /**
+   * Picks each buyer's own last söm (billing/payments.ts payTail), so it must never change: a new
+   * one changes every buyer's sum. Kept apart from JWT_SECRET so that one can be rotated freely.
+   * Unset: JWT_SECRET (what older installs used; set this to that value before rotating it).
+   */
+  PAY_TAIL_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32, "PAY_TAIL_SECRET must be at least 32 characters").optional()),
   ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().min(1).max(120).default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
 

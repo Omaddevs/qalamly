@@ -58,6 +58,9 @@ export interface PaymentRow {
   decided_by: "admin" | "auto" | null;
 }
 
+/** The secret the tails come from: PAY_TAIL_SECRET, else (older installs) JWT_SECRET. */
+export const tailSecret = (c: { PAY_TAIL_SECRET?: string; JWT_SECRET: string }) => c.PAY_TAIL_SECRET ?? c.JWT_SECRET;
+
 /** The buyer's own last söm (1–999), the same every time, from the server's secret. */
 export function payTail(userId: string, secret: string): number {
   const h = createHmac("sha256", secret).update(`tail:${userId}`).digest();
@@ -156,7 +159,7 @@ export class Payments {
         INSERT INTO payments (id, user_id, product, tier, amount, pay_amount, units, days, method, card, receipt_mime, receipt_size, receipt_hash, note, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        id, user.id, input.product, input.tier, input.price, input.price + payTail(user.id, this.s.config.JWT_SECRET), input.units, PERIOD_DAYS,
+        id, user.id, input.product, input.tier, input.price, input.price + payTail(user.id, tailSecret(this.s.config)), input.units, PERIOD_DAYS,
         input.method, JSON.stringify(input.card), input.mime, input.bytes.length, hash, input.note, now,
       );
       this.db.prepare("INSERT INTO payment_receipts (payment_id, data) VALUES (?, ?)").run(id, input.bytes);
@@ -288,7 +291,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
         tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
       })),
       cards: s.settings.liveCards(),
-      tail: payTail(user.id, s.config.JWT_SECRET),
+      tail: payTail(user.id, tailSecret(s.config)),
       receiptMaxMb: RECEIPT_MAX_MB,
       usage: s.quota.state(user, productOf(req)),
       payments: s.payments.mine(user.id).map(paymentOut),

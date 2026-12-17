@@ -31,6 +31,7 @@ async function main() {
   hourly();
 
   if (!ai) app.log.warn("ANTHROPIC_API_KEY is not set: AI endpoints answer AI_NOT_CONFIGURED");
+  if (!config.PAY_TAIL_SECRET && config.NODE_ENV === "production") app.log.warn("PAY_TAIL_SECRET is not set: payment tails come from JWT_SECRET, so rotating it changes every buyer's sum");
   if (!tg) app.log.info("Telegram bot not configured: Telegram sign-in is off");
   if (!config.tls) app.log.warn("Serving plain HTTP: the add-in in Word needs HTTPS (set TLS_CERT_FILE / TLS_KEY_FILE)");
 
