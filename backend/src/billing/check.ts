@@ -34,8 +34,8 @@ export interface CheckSettings {
   dayMax: number;
 }
 
-/** 100 000 covers the basic and standard plans (49 000 / 99 000 + the tail); pro waits for an admin. */
-export const CHECK_DEFAULTS: CheckSettings = { ai: true, auto: true, autoMax: 100_000, perUserDay: 2, dayMax: 500_000 };
+/** 200 000 covers every plan, pro too (199 000 + a tail of at most 999). */
+export const CHECK_DEFAULTS: CheckSettings = { ai: true, auto: true, autoMax: 200_000, perUserDay: 2, dayMax: 500_000 };
 const LIMITS: Record<"autoMax" | "perUserDay" | "dayMax", [number, number]> = {
   autoMax: [0, 10_000_000], perUserDay: [0, 50], dayMax: [0, 100_000_000],
 };

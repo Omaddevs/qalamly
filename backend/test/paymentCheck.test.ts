@@ -50,6 +50,7 @@ afterEach(() => t.app.close());
 describe("AI receipt check", () => {
   it("a clean receipt for the exact sum is approved by itself, and the admin can take it back", async () => {
     t.s.paymentCheck.useReader(reader());
+    expect(CHECK_DEFAULTS.autoMax).toBeGreaterThanOrEqual(199_000 + 999);
     const res = await pay({ product: "excel", method: "humo", receipt: { data: png() } });
     expect(res.json().checking).toBe(true);
     await t.s.paymentCheck.idle();
@@ -83,8 +84,9 @@ describe("AI receipt check", () => {
     expect(t.tg.sent.at(-1)?.text).toContain("Yangi toʻlov");
   });
 
-  it("the pro plan is above the default limit; the admin can raise it or turn auto-approval off", async () => {
+  it("a sum above the admin's limit waits; the admin can turn auto-approval off", async () => {
     t.s.paymentCheck.useReader(reader());
+    await adminSend("PUT", "/admin/settings/check", { autoMax: 100_000 });
     await pay({ product: "word", tier: "pro", method: "humo", receipt: { data: png("p") } });
     await t.s.paymentCheck.idle();
     let item = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json().items[0];
@@ -92,7 +94,7 @@ describe("AI receipt check", () => {
     expect(item.check.auto.why.join(" ")).toContain("avto-chegaradan");
 
     const saved = (await adminSend("PUT", "/admin/settings/check", { auto: false })).json().check;
-    expect(saved).toMatchObject({ ai: true, auto: false, autoMax: CHECK_DEFAULTS.autoMax });
+    expect(saved).toMatchObject({ ai: true, auto: false, autoMax: 100_000 });
     await pay({ product: "excel", method: "humo", receipt: { data: png("q") } });
     await t.s.paymentCheck.idle();
     item = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json().items.find((x: { product: string }) => x.product === "excel");
