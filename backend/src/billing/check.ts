@@ -34,8 +34,11 @@ export interface CheckSettings {
   dayMax: number;
 }
 
-/** 200 000 covers every plan, pro too (199 000 + a tail of at most 999). */
-export const CHECK_DEFAULTS: CheckSettings = { ai: true, auto: true, autoMax: 200_000, perUserDay: 2, dayMax: 500_000 };
+/**
+ * Off unless the admin turns it on: by default every receipt goes straight to the admins, who
+ * approve it themselves. 200 000 covers every plan, pro too (199 000 + a tail of at most 999).
+ */
+export const CHECK_DEFAULTS: CheckSettings = { ai: false, auto: false, autoMax: 200_000, perUserDay: 2, dayMax: 500_000 };
 const LIMITS: Record<"autoMax" | "perUserDay" | "dayMax", [number, number]> = {
   autoMax: [0, 10_000_000], perUserDay: [0, 50], dayMax: [0, 100_000_000],
 };

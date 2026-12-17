@@ -45,11 +45,15 @@ beforeEach(async () => {
   auth = { authorization: `Bearer ${body.accessToken}` };
   await adminSend("PUT", "/admin/settings/cards", { humo: { number: "9860 1234 5678 9012", holder: "Ali Valiyev", enabled: true } });
 });
+
+/** The check is off by default; most tests turn it on. */
+const checkOn = () => adminSend("PUT", "/admin/settings/check", { ai: true, auto: true });
 afterEach(() => t.app.close());
 
 describe("AI receipt check", () => {
   it("a clean receipt for the exact sum is approved by itself, and the admin can take it back", async () => {
     t.s.paymentCheck.useReader(reader());
+    await checkOn();
     expect(CHECK_DEFAULTS.autoMax).toBeGreaterThanOrEqual(199_000 + 999);
     const res = await pay({ product: "excel", method: "humo", receipt: { data: png() } });
     expect(res.json().checking).toBe(true);
@@ -74,6 +78,7 @@ describe("AI receipt check", () => {
 
   it("anything doubtful waits for the admin, with the reasons", async () => {
     t.s.paymentCheck.useReader(reader(() => ({ recipientCard: "8600 **** **** 1111" })));
+    await checkOn();
     await pay({ product: "word", method: "humo", receipt: { data: png("a") } });
     await t.s.paymentCheck.idle();
     const item = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json().items[0];
@@ -86,6 +91,7 @@ describe("AI receipt check", () => {
 
   it("a sum above the admin's limit waits; the admin can turn auto-approval off", async () => {
     t.s.paymentCheck.useReader(reader());
+    await checkOn();
     await adminSend("PUT", "/admin/settings/check", { autoMax: 100_000 });
     await pay({ product: "word", tier: "pro", method: "humo", receipt: { data: png("p") } });
     await t.s.paymentCheck.idle();
@@ -105,8 +111,12 @@ describe("AI receipt check", () => {
     expect(again).toMatchObject({ status: "pending", check: { state: "done", auto: { ok: false } } });
   });
 
-  it("with the check off (or no model) the team is told at once", async () => {
-    await pay({ product: "excel", method: "humo", receipt: { data: png("z") } });
+  it("by default (the check off) the receipt goes straight to the admins, even with a model", async () => {
+    const r = reader();
+    t.s.paymentCheck.useReader(r);
+    const res = await pay({ product: "excel", method: "humo", receipt: { data: png("z") } });
+    expect(res.json().checking).toBe(false);
+    expect(r.calls).toBe(0);
     expect(t.tg.sent.at(-1)?.text).toContain("Yangi toʻlov");
     const item = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json().items[0];
     expect(item).toMatchObject({ status: "pending", check: null });
@@ -114,6 +124,7 @@ describe("AI receipt check", () => {
 
   it("a model failure leaves the payment for the admin", async () => {
     t.s.paymentCheck.useReader({ model: "test", read: async () => { throw new Error("down"); } });
+    await checkOn();
     await pay({ product: "excel", method: "humo", receipt: { data: png("e") } });
     await t.s.paymentCheck.idle();
     const item = (await t.app.inject({ url: "/admin/payments", headers: { cookie: admin } })).json().items[0];
@@ -137,19 +148,21 @@ describe("comparing a receipt with its order", () => {
   it("only the exact sum with all green may pass", () => {
     const ok = evaluate({ o, reading: base });
     expect(ok.verdict).toBe("exact");
-    expect(autoDecision({ settings: CHECK_DEFAULTS, check: ok, stats }).ok).toBe(true);
+    expect(autoDecision({ settings: CHECK_DEFAULTS, check: ok, stats }).ok).toBe(false); // off by default
+    const on = { ...CHECK_DEFAULTS, ai: true, auto: true };
+    expect(autoDecision({ settings: on, check: ok, stats }).ok).toBe(true);
 
     const enough = evaluate({ o, reading: { ...base, amount: 49_000 } });
     expect(enough.verdict).toBe("enough");
-    expect(autoDecision({ settings: CHECK_DEFAULTS, check: enough, stats }).ok).toBe(false);
+    expect(autoDecision({ settings: on, check: enough, stats }).ok).toBe(false);
 
     const edited = evaluate({ o, reading: { ...base, tampering: ["summa boshqa shriftda"] } });
-    expect(autoDecision({ settings: CHECK_DEFAULTS, check: edited, stats }).ok).toBe(false);
+    expect(autoDecision({ settings: on, check: edited, stats }).ok).toBe(false);
 
     const later = evaluate({ o: { ...o, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString() }, reading: base });
     expect(later.flags.find((f) => f.k === "date")?.level).toBe("bad");
 
-    expect(autoDecision({ settings: CHECK_DEFAULTS, check: ok, stats: { ...stats, userToday: 2 } }).ok).toBe(false);
-    expect(autoDecision({ settings: CHECK_DEFAULTS, check: ok, stats: { ...stats, badBefore: 1 } }).ok).toBe(false);
+    expect(autoDecision({ settings: on, check: ok, stats: { ...stats, userToday: 2 } }).ok).toBe(false);
+    expect(autoDecision({ settings: on, check: ok, stats: { ...stats, badBefore: 1 } }).ok).toBe(false);
   });
 });
