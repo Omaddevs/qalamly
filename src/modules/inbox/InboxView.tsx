@@ -190,7 +190,6 @@ function SupportChat() {
   const [picError, setPicError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const lastId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -276,7 +275,8 @@ function SupportChat() {
     });
   };
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    const file = pictureIn(e.clipboardData?.files);
+    const items = Array.from(e.clipboardData?.items ?? []).filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter((f): f is File => !!f);
+    const file = pictureIn(e.clipboardData?.files) ?? pictureIn(items);
     if (!file) return;
     e.preventDefault();
     void attach(file);
@@ -405,11 +405,13 @@ function SupportChat() {
             ) : null}
           </div>
         )}
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden
-          onChange={(e) => { void attach(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-        <button type="button" className="ib-clip" onClick={() => fileRef.current?.click()} aria-label={t("ib.attach")} title={t("ib.attachHint")}>
-          <Paperclip size={19} weight="bold" />
-        </button>
+        {/* The file field itself lies over the clip, unseen, and takes the click: Office on Mac opens
+            the file picker only for a click on the field, never for one made from code. */}
+        <label className="ib-clip" title={t("ib.attachHint")}>
+          <Paperclip size={19} weight="bold" aria-hidden />
+          <input type="file" accept="image/*" className="ib-file" aria-label={t("ib.attach")}
+            onChange={(e) => { void attach(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+        </label>
         <textarea ref={boxRef} rows={1} value={text} maxLength={SUPPORT_MAX} placeholder={pic ? t("ib.captionPh") : t("ib.placeholder")}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onPaste={onPaste} aria-label={t("ib.placeholder")} />
         <button type="button" className="ib-send" disabled={(!text.trim() && !pic) || picBusy} onClick={send} aria-label={t("ib.send")}>
