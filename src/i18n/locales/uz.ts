@@ -570,6 +570,11 @@ export const uz = {
   "pl.perk3": "Uzun hujjatlar, fayllar va barça vositalar",
   "pl.all": "Hisob va tölovlar",
   "pl.save": "−{n}%",
+  "qc.subFree": "Obuna bilan hozirnoq davom eting.",
+  "qc.subPro": "Obunani uzaytiring — yangi birliklar darhol qöşiladi.",
+  "qc.orWait": "Yoki bepul limit {time} da yangilanadi.",
+  "qc.cta": "Obuna oliş",
+  "qc.from": "{price} söm dan",
 
   "status.title": "Ulaniş holati",
   "status.loading": "Microsoft Word bilan boğlanmoqda…",

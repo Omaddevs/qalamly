@@ -570,6 +570,11 @@ export const en: Messages = {
   "pl.perk3": "Long documents, files and every tool",
   "pl.all": "Account and payments",
   "pl.save": "−{n}%",
+  "qc.subFree": "Subscribe to keep going right now.",
+  "qc.subPro": "Renew the subscription — new units are added at once.",
+  "qc.orWait": "Or wait: the free limit resets at {time}.",
+  "qc.cta": "Subscribe",
+  "qc.from": "from {price} som",
 
   "status.title": "Connection status",
   "status.loading": "Connecting to Microsoft Word…",

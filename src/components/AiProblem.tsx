@@ -1,5 +1,8 @@
-import { Crown, SignIn, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, Crown, SignIn, WarningCircle } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
+import { usePlan } from "../hooks/usePlan";
+import { formatSom } from "../services/billing/billingApi";
+import { requestCheckout } from "../services/billing/checkoutIntent";
 import { AiRequestError } from "../services/ai/chatApi";
 
 /** "quota": the app's free or paid AI units are used up; the account page sells the next month. */
@@ -31,14 +34,44 @@ export function AiProblem({ problem, onOpenAccount }: { problem: Problem; onOpen
       </div>
     );
   }
-  if (problem.kind === "quota") {
-    return (
-      <div className="tl-notice info" role="alert">
-        <Crown size={16} weight="fill" />
-        <span>{problem.text}</span>
-        {onOpenAccount ? <button type="button" className="tr-chip" onClick={onOpenAccount}>{t("bl.subscribe")}</button> : null}
-      </div>
-    );
-  }
+  if (problem.kind === "quota") return <QuotaCard text={problem.text} onOpenAccount={onOpenAccount} />;
   return <div className="tl-notice error" role="alert"><WarningCircle size={16} weight="fill" /><span>{problem.text}</span></div>;
+}
+
+/** The AI units are used up: say so, and sell the subscription (or its renewal) right here. */
+function QuotaCard({ text, onOpenAccount }: { text: string; onOpenAccount?: () => void }) {
+  const { t, locale } = useI18n();
+  const st = usePlan();
+  const cheapest = st.plan?.tiers[0];
+  const resets = st.billing?.usage.resetsAt ? new Date(st.billing.usage.resetsAt) : null;
+  const time = resets && !Number.isNaN(resets.getTime())
+    ? resets.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : null;
+  const buy = () => {
+    requestCheckout({ product: st.product, tier: st.plan?.tiers[1]?.id ?? cheapest?.id });
+    onOpenAccount?.();
+  };
+  return (
+    <div className="qc" role="alert">
+      <i className="qc-glow" aria-hidden />
+      <div className="qc-top">
+        <span className="qc-orb" aria-hidden><Crown size={18} weight="fill" /></span>
+        <span className="qc-txt">
+          <b>{text}</b>
+          <small>
+            {st.pro ? t("qc.subPro") : t("qc.subFree")}
+            {!st.pro && time ? ` ${t("qc.orWait", { time })}` : ""}
+          </small>
+        </span>
+      </div>
+      {onOpenAccount ? (
+        <button type="button" className="pl-go qc-go" onClick={buy}>
+          <Crown size={16} weight="fill" className="pl-go-crown" />
+          <span>{st.pro ? t("pl.renew") : t("qc.cta")}</span>
+          {!st.pro && cheapest ? <em className="qc-price">{t("qc.from", { price: formatSom(cheapest.price) })}</em> : null}
+          <ArrowRight size={15} weight="bold" className="pl-go-arrow" />
+          <i className="pl-shine" aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  );
 }
