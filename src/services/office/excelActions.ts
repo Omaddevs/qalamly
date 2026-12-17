@@ -155,7 +155,24 @@ export type UndoStep =
   | { kind: "unTable"; name: string }
   | { kind: "deleteName"; name: string }
   | { kind: "deleteComment"; address: string }
-  | { kind: "deleteShape"; sheet: string; id: string };
+  | { kind: "deleteShape"; sheet: string; id: string }
+  /** A chart's settings as they were, for those that edit_chart changed. */
+  | {
+    kind: "chart"; sheet: string; name: string; type?: string; title?: { text: string; visible: boolean };
+    legend?: { visible: boolean; position: string }; dataLabels?: boolean;
+    xTitle?: { text: string; visible: boolean }; yTitle?: { text: string; visible: boolean }; colors?: string[];
+  }
+  /** Page settings as they were, for those that page_layout changed. */
+  | {
+    kind: "pageLayout"; sheet: string; orientation?: string; paperSize?: string;
+    margins?: { top: number; bottom: number; left: number; right: number }; zoom?: Excel.PageLayoutZoomOptions;
+    printArea?: string | null; titleRows?: string | null; centerHorizontally?: boolean; printGridlines?: boolean;
+    header?: string; footer?: string;
+  }
+  /** Protect the sheet again (with these options) or take the protection off, as it was. */
+  | { kind: "protection"; sheet: string; protect: boolean; password?: string; options?: Excel.WorksheetProtectionOptions }
+  /** Take the grouping back: ungroup what was grouped, or group again what was ungrouped. */
+  | { kind: "group"; sheet: string; address: string; by: "ByRows" | "ByColumns"; group: boolean };
 
 export interface ExcelApplyOutcome {
   results: ExcelActionResult[];
@@ -423,6 +440,73 @@ export async function undoExcelActions(steps: readonly UndoStep[]): Promise<void
         case "deleteName": wb.names.getItem(s.name).delete(); break;
         case "deleteComment": wb.comments.getItemByCell(s.address).delete(); break;
         case "deleteShape": wb.worksheets.getItem(s.sheet).shapes.getItem(s.id).delete(); break;
+        case "chart": {
+          const chart = wb.worksheets.getItem(s.sheet).charts.getItem(s.name);
+          if (s.type) chart.chartType = s.type as Excel.ChartType;
+          if (s.title) {
+            chart.title.text = s.title.text;
+            chart.title.visible = s.title.visible;
+          }
+          if (s.legend) {
+            chart.legend.visible = s.legend.visible;
+            if (s.legend.visible) chart.legend.position = s.legend.position as Excel.ChartLegendPosition;
+          }
+          if (s.dataLabels !== undefined) chart.dataLabels.showValue = s.dataLabels;
+          if (s.xTitle) {
+            chart.axes.categoryAxis.title.text = s.xTitle.text;
+            chart.axes.categoryAxis.title.visible = s.xTitle.visible;
+          }
+          if (s.yTitle) {
+            chart.axes.valueAxis.title.text = s.yTitle.text;
+            chart.axes.valueAxis.title.visible = s.yTitle.visible;
+          }
+          s.colors?.forEach((c, i) => {
+            if (c) chart.series.getItemAt(i).format.fill.setSolidColor(c);
+          });
+          break;
+        }
+        case "pageLayout": {
+          const ws = wb.worksheets.getItem(s.sheet);
+          const pl = ws.pageLayout;
+          if (s.orientation) pl.orientation = s.orientation as Excel.PageOrientation;
+          if (s.paperSize) pl.paperSize = s.paperSize as Excel.PaperType;
+          if (s.margins) {
+            pl.topMargin = s.margins.top;
+            pl.bottomMargin = s.margins.bottom;
+            pl.leftMargin = s.margins.left;
+            pl.rightMargin = s.margins.right;
+          }
+          if (s.zoom) pl.zoom = s.zoom;
+          // With no print area or title rows before, the sheet's built-in name for them is removed.
+          if (s.printArea !== undefined) {
+            if (s.printArea) pl.setPrintArea(s.printArea);
+            else ws.names.getItem("Print_Area").delete();
+          }
+          if (s.titleRows !== undefined) {
+            if (s.titleRows) pl.setPrintTitleRows(s.titleRows);
+            else ws.names.getItem("Print_Titles").delete();
+          }
+          if (s.centerHorizontally !== undefined) pl.centerHorizontally = s.centerHorizontally;
+          if (s.printGridlines !== undefined) pl.printGridlines = s.printGridlines;
+          if (s.header !== undefined) pl.headersFooters.defaultForAllPages.centerHeader = s.header;
+          if (s.footer !== undefined) pl.headersFooters.defaultForAllPages.centerFooter = s.footer;
+          break;
+        }
+        case "protection": {
+          const p = wb.worksheets.getItem(s.sheet).protection;
+          if (s.protect) p.protect(s.options, s.password || undefined);
+          else p.unprotect(s.password || undefined);
+          break;
+        }
+        case "group": {
+          const range = wb.worksheets.getItem(s.sheet).getRange(s.address);
+          if (s.group) range.group(s.by);
+          else {
+            range.showGroupDetails(s.by);
+            range.ungroup(s.by);
+          }
+          break;
+        }
       }
       await context.sync();
     }
@@ -517,6 +601,77 @@ async function saveRowsCols(context: Excel.RequestContext, undo: UndoLog, range:
   });
 }
 
+type ChartEdit = Extract<ExcelAction, { tool: "edit_chart" }>;
+type PageEdit = Extract<ExcelAction, { tool: "page_layout" }>;
+
+/** Save the chart settings that edit_chart is about to change. A new data source can't be put back. */
+async function saveChart(context: Excel.RequestContext, undo: UndoLog, chart: Excel.Chart, a: ChartEdit) {
+  if (undo.broken) return;
+  if (a.source || (a.colors && !excelSupports("1.15"))) {
+    undo.broken = true;
+    return;
+  }
+  chart.load("name,chartType");
+  chart.worksheet.load("name");
+  if (a.title !== undefined) chart.title.load("text,visible");
+  if (a.legend) chart.legend.load("visible,position");
+  if (a.data_labels !== undefined) chart.dataLabels.load("showValue");
+  if (a.x_title !== undefined) chart.axes.categoryAxis.title.load("text,visible");
+  if (a.y_title !== undefined) chart.axes.valueAxis.title.load("text,visible");
+  let colors: OfficeExtension.ClientResult<string>[] = [];
+  if (a.colors) {
+    chart.series.load("count");
+    await context.sync();
+    colors = Array.from({ length: Math.min(a.colors.length, chart.series.count) }, (_, i) =>
+      chart.series.getItemAt(i).format.fill.getSolidColor());
+  }
+  await context.sync();
+  const axisTitle = (t: Excel.ChartAxisTitle) => ({ text: t.text ?? "", visible: t.visible });
+  undo.add({
+    kind: "chart", sheet: chart.worksheet.name, name: chart.name,
+    ...(a.type ? { type: chart.chartType } : {}),
+    ...(a.title !== undefined ? { title: { text: chart.title.text ?? "", visible: chart.title.visible } } : {}),
+    ...(a.legend ? { legend: { visible: chart.legend.visible, position: chart.legend.position } } : {}),
+    ...(a.data_labels !== undefined ? { dataLabels: chart.dataLabels.showValue } : {}),
+    ...(a.x_title !== undefined ? { xTitle: axisTitle(chart.axes.categoryAxis.title) } : {}),
+    ...(a.y_title !== undefined ? { yTitle: axisTitle(chart.axes.valueAxis.title) } : {}),
+    ...(a.colors ? { colors: colors.map((c) => c.value) } : {}),
+  });
+}
+
+/** The page settings that page_layout is about to change, as an undo step. */
+async function savePageLayout(context: Excel.RequestContext, ws: Excel.Worksheet, a: PageEdit) {
+  const pl = ws.pageLayout;
+  ws.load("name");
+  pl.load("orientation,paperSize,topMargin,bottomMargin,leftMargin,rightMargin,zoom,centerHorizontally,printGridlines");
+  const hf = pl.headersFooters.defaultForAllPages;
+  hf.load("centerHeader,centerFooter");
+  const area = a.print_area ? pl.getPrintAreaOrNullObject() : null;
+  const titles = a.title_rows ? pl.getPrintTitleRowsOrNullObject() : null;
+  area?.load("address");
+  titles?.load("address");
+  await context.sync();
+  // A print area may have several areas ("Sheet!A1:B9,Sheet!D1:E9"): each is kept without its sheet.
+  const addr = (r: Excel.Range | Excel.RangeAreas | null) =>
+    (r ? (r.isNullObject ? null : r.address.split(",").map((x) => splitRef(x)[1]).join(",")) : undefined);
+  const step: Extract<UndoStep, { kind: "pageLayout" }> = {
+    kind: "pageLayout", sheet: ws.name,
+    ...(a.orientation ? { orientation: pl.orientation } : {}),
+    ...(a.paper ? { paperSize: pl.paperSize } : {}),
+    ...(a.margins_cm ? { margins: { top: pl.topMargin, bottom: pl.bottomMargin, left: pl.leftMargin, right: pl.rightMargin } } : {}),
+    ...(a.fit_width !== undefined || a.fit_height !== undefined
+      ? { zoom: Object.fromEntries(Object.entries(pl.zoom).filter(([, v]) => v !== null && v !== undefined)) as Excel.PageLayoutZoomOptions }
+      : {}),
+    ...(area ? { printArea: addr(area) } : {}),
+    ...(titles ? { titleRows: addr(titles) } : {}),
+    ...(a.center_horizontally !== undefined ? { centerHorizontally: pl.centerHorizontally } : {}),
+    ...(a.gridlines !== undefined ? { printGridlines: pl.printGridlines } : {}),
+    ...(a.header !== undefined ? { header: hf.centerHeader } : {}),
+    ...(a.footer !== undefined ? { footer: hf.centerFooter } : {}),
+  };
+  return step;
+}
+
 /** A structured-reference column name, with [ ] # ' escaped by an apostrophe. */
 const structured = (name: string) => name.replace(/([[\]#'])/g, "'$1");
 
@@ -531,7 +686,7 @@ const UNDOABLE = new Set<ExcelTool>([
   "add_comment", "insert_image", "select_range",
   // These save what they need themselves and break undo in the cases they can't restore.
   "insert_cells", "move_range", "merge_cells", "rows_columns", "conditional_format", "data_validation", "freeze_panes",
-  "set_hyperlink", "sheet_view",
+  "set_hyperlink", "sheet_view", "edit_chart", "page_layout", "protect_sheet", "group_rows_columns",
 ]);
 const UNDOABLE_SHEET = new Set(["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"]);
 
@@ -1065,7 +1220,7 @@ function run(a: ExcelAction): Run {
       undo.add({ kind: "deleteChart", sheet: ws.name, name: chart.name });
     };
 
-    case "edit_chart": return async (context, _undo, opts) => {
+    case "edit_chart": return async (context, undo, opts) => {
       need("1.7");
       const sheets = context.workbook.worksheets;
       sheets.load("items/name");
@@ -1082,10 +1237,12 @@ function run(a: ExcelAction): Run {
       }
       if (!chart) throw new Failure("notFound");
       if (a.delete) {
+        undo.broken = true;
         chart.delete();
         await context.sync();
         return;
       }
+      await saveChart(context, undo, chart, a);
       if (a.type) chart.chartType = CHART_TYPE[a.type] as Excel.ChartType;
       if (a.source) chart.setData((await resolve(context, a.source, opts)).range, "Auto");
       if (a.title !== undefined) {
@@ -1225,21 +1382,35 @@ function run(a: ExcelAction): Run {
       await context.sync();
     };
 
-    case "group_rows_columns": return async (context, _undo, opts) => {
+    case "group_rows_columns": return async (context, undo, opts) => {
       need("1.10");
-      const { range } = await resolve(context, a.range, opts);
-      range.load("isEntireColumn");
+      const r = await resolve(context, a.range, opts);
+      const { range } = r;
+      range.load("isEntireColumn,address");
       await context.sync();
       const by = range.isEntireColumn ? "ByColumns" : "ByRows";
+      // Hidden rows or columns are restored after the grouping is taken back (steps run newest first).
+      await saveRowsCols(context, undo, await clip(context, r), by === "ByColumns", by === "ByRows");
+      const [gs, ga] = splitRef(range.address);
       if (a.action === "group") {
         range.group(by);
         if (a.collapse) range.hideGroupDetails(by);
       } else range.ungroup(by);
       await context.sync();
+      undo.add({ kind: "group", sheet: gs ?? "", address: ga, by, group: a.action !== "group" });
     };
 
-    case "protect_sheet": return async (context, _undo, opts) => {
-      const p = sheetOf(context, a.sheet, opts).protection;
+    case "protect_sheet": return async (context, undo, opts) => {
+      const ws = sheetOf(context, a.sheet, opts);
+      const p = ws.protection;
+      ws.load("name");
+      p.load("protected,options");
+      await context.sync();
+      // The password that takes the protection off is the one that puts it back, and the other way round.
+      const back: UndoStep | null = p.protected === a.protect ? null : {
+        kind: "protection", sheet: ws.name, protect: p.protected, password: a.password,
+        ...(p.protected ? { options: JSON.parse(JSON.stringify(p.options)) as Excel.WorksheetProtectionOptions } : {}),
+      };
       if (a.protect) {
         p.protect({
           allowFormatCells: a.allow_formatting, allowFormatColumns: a.allow_formatting, allowFormatRows: a.allow_formatting,
@@ -1248,12 +1419,14 @@ function run(a: ExcelAction): Run {
         }, a.password || undefined);
       } else p.unprotect(a.password || undefined);
       await context.sync();
+      if (back) undo.add(back);
     };
 
-    case "page_layout": return async (context, _undo, opts) => {
+    case "page_layout": return async (context, undo, opts) => {
       need("1.9");
       const ws = sheetOf(context, a.sheet, opts);
       const pl = ws.pageLayout;
+      const saved = await savePageLayout(context, ws, a);
       if (a.orientation) pl.orientation = a.orientation === "landscape" ? "Landscape" : "Portrait";
       if (a.paper) pl.paperSize = a.paper as Excel.PaperType;
       if (a.margins_cm) {
@@ -1272,6 +1445,15 @@ function run(a: ExcelAction): Run {
       if (a.header !== undefined) pl.headersFooters.defaultForAllPages.centerHeader = a.header;
       if (a.footer !== undefined) pl.headersFooters.defaultForAllPages.centerFooter = a.footer;
       await context.sync();
+      // A print area or title rows set where there were none are undone by removing the sheet's built-in name:
+      // when Excel does not show that name here, the change can't be taken back.
+      const names = ["Print_Area", "Print_Titles"].filter((_, i) => (i === 0 ? saved.printArea : saved.titleRows) === null);
+      if (names.length) {
+        const items = names.map((n) => ws.names.getItemOrNullObject(n));
+        await context.sync();
+        if (items.some((n) => n.isNullObject)) undo.broken = true;
+      }
+      undo.add(saved);
     };
 
     case "sheet_view": return async (context, undo, opts) => {
