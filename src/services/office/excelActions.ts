@@ -190,8 +190,35 @@ export type UndoStep =
   | { kind: "addName"; name: string; formula: string; comment?: string; visible?: boolean }
   /** A name's formula and comment as they were before it was defined anew. */
   | { kind: "nameFormula"; name: string; formula: string; comment: string }
+  /**
+   * Conditional formats as they were: clear the areas, then add the rules again with their priorities.
+   * Every rule that touched the areas is in the list, and lies inside them.
+   */
+  | { kind: "restoreCf"; sheet: string; areas: string; rules: CfSnapshot[] }
   /** Take the grouping back: ungroup what was grouped, or group again what was ungrouped. */
   | { kind: "group"; sheet: string; address: string; by: "ByRows" | "ByColumns"; group: boolean };
+
+/** The look of a conditional format, as plain data. */
+interface CfFormat {
+  fill?: string;
+  font?: { bold?: boolean; italic?: boolean; color?: string; strikethrough?: boolean; underline?: string };
+  numberFormat?: unknown;
+  borders?: { side: string; style: string; color?: string }[];
+}
+
+/** One conditional format rule, enough to add it again. */
+export interface CfSnapshot {
+  type: string;
+  /** Where it applies, without the sheet. */
+  areas: string;
+  priority: number;
+  stopIfTrue?: boolean;
+  rule?: Record<string, unknown>;
+  format?: CfFormat;
+  colorScale?: Record<string, unknown>;
+  dataBar?: Record<string, unknown>;
+  iconSet?: Record<string, unknown>;
+}
 
 export interface ExcelApplyOutcome {
   results: ExcelActionResult[];
@@ -572,6 +599,13 @@ export async function undoExcelActions(steps: readonly UndoStep[]): Promise<void
           n.comment = s.comment;
           break;
         }
+        case "restoreCf": {
+          const ws = wb.worksheets.getItem(s.sheet);
+          ws.getRanges(s.areas).conditionalFormats.clearAll();
+          await context.sync();
+          for (const rule of [...s.rules].sort((x, y) => x.priority - y.priority)) addCf(ws, rule);
+          break;
+        }
         case "group": {
           const range = wb.worksheets.getItem(s.sheet).getRange(s.address);
           if (s.group) range.group(s.by);
@@ -673,6 +707,181 @@ async function saveRowsCols(context: Excel.RequestContext, undo: UndoLog, range:
     ...(c ? { columns: c.value.map((p) => ({ columnHidden: p.columnHidden, format: { columnWidth: p.format?.columnWidth } })) } : {}),
     ...(r ? { rows: r.value.map((p) => ({ rowHidden: p.rowHidden, format: { rowHeight: p.format?.rowHeight } })) } : {}),
   });
+}
+
+// ── Conditional formats, saved and added again ──────────────────────────────────
+
+/** An object's fields without the empty ones, as plain data. */
+function compact<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(compact) as T;
+  if (v && typeof v === "object") {
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>)
+      .filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => [k, compact(x)])) as T;
+  }
+  return v;
+}
+
+/** The part of a conditional format that holds its rule and look, for the types that have one. */
+function cfPart(cf: Excel.ConditionalFormat, type: string) {
+  switch (type) {
+    case "CellValue": return cf.cellValue;
+    case "ContainsText": return cf.textComparison;
+    case "TopBottom": return cf.topBottom;
+    case "PresetCriteria": return cf.preset;
+    default: return null;
+  }
+}
+
+const CF_TYPES = new Set(["CellValue", "ContainsText", "TopBottom", "PresetCriteria", "Custom", "ColorScale", "DataBar", "IconSet"]);
+
+function loadCfFormat(f: Excel.ConditionalRangeFormat) {
+  f.load("numberFormat");
+  f.fill.load("color");
+  f.font.load("bold,italic,color,strikethrough,underline");
+  f.borders.load("items/sideIndex,items/style,items/color");
+}
+
+function readCfFormat(f: Excel.ConditionalRangeFormat): CfFormat {
+  return compact({
+    fill: f.fill.color || undefined,
+    font: { bold: f.font.bold, italic: f.font.italic, color: f.font.color || undefined, strikethrough: f.font.strikethrough, underline: f.font.underline },
+    numberFormat: f.numberFormat ?? undefined,
+    borders: f.borders.items.filter((b) => b.style && b.style !== "None")
+      .map((b) => ({ side: b.sideIndex, style: b.style, color: b.color || undefined })),
+  }) as CfFormat;
+}
+
+function writeCfFormat(f: Excel.ConditionalRangeFormat, s: CfFormat | undefined) {
+  if (!s) return;
+  if (s.fill) f.fill.color = s.fill;
+  if (s.font) {
+    if (s.font.bold !== undefined) f.font.bold = s.font.bold;
+    if (s.font.italic !== undefined) f.font.italic = s.font.italic;
+    if (s.font.color) f.font.color = s.font.color;
+    if (s.font.strikethrough !== undefined) f.font.strikethrough = s.font.strikethrough;
+    if (s.font.underline) f.font.underline = s.font.underline as Excel.ConditionalRangeFontUnderlineStyle;
+  }
+  if (s.numberFormat !== undefined) f.numberFormat = s.numberFormat;
+  for (const b of s.borders ?? []) {
+    const side = f.borders.getItem(b.side as Excel.ConditionalRangeBorderIndex);
+    side.style = b.style as Excel.ConditionalRangeBorderLineStyle;
+    if (b.color) side.color = b.color;
+  }
+}
+
+/** Add a saved conditional format again, at its old priority. */
+function addCf(ws: Excel.Worksheet, s: CfSnapshot) {
+  const cf = ws.getRanges(s.areas).conditionalFormats.add(s.type as Excel.ConditionalFormatType);
+  const part = cfPart(cf, s.type);
+  if (part) {
+    writeCfFormat(part.format, s.format);
+    if (s.rule) part.rule = s.rule as never;
+  } else if (s.type === "Custom") {
+    writeCfFormat(cf.custom.format, s.format);
+    if (s.rule?.formula) cf.custom.rule.formula = s.rule.formula as string;
+  } else if (s.type === "ColorScale" && s.colorScale) {
+    cf.colorScale.criteria = s.colorScale as unknown as Excel.ConditionalColorScaleCriteria;
+  } else if (s.type === "DataBar" && s.dataBar) {
+    const { positive, negative, ...bar } = s.dataBar as { positive?: object; negative?: object };
+    cf.dataBar.set(bar as Excel.Interfaces.DataBarConditionalFormatUpdateData);
+    if (positive) cf.dataBar.positiveFormat.set(positive);
+    if (negative) cf.dataBar.negativeFormat.set(negative);
+  } else if (s.type === "IconSet" && s.iconSet) {
+    const { criteria, ...icons } = s.iconSet as { criteria?: Excel.ConditionalIconCriterion[] };
+    cf.iconSet.set(icons as Excel.Interfaces.IconSetConditionalFormatUpdateData);
+    if (criteria) cf.iconSet.criteria = criteria;
+  }
+  if (s.stopIfTrue !== undefined && s.type !== "DataBar" && s.type !== "ColorScale" && s.type !== "IconSet") cf.stopIfTrue = s.stopIfTrue;
+  cf.priority = s.priority;
+}
+
+const noSheet = (address: string) => address.split(",").map((x) => splitRef(x)[1]).join(",");
+
+/**
+ * Before clearing a range's conditional formats: save every rule there, so it can be added again. Rules that reach
+ * outside the range are cut down by the clear, so the areas to put back are widened to them; and every other rule in
+ * those areas is saved too. When a rule still reaches further, or is of a kind not known here, undo is given up.
+ */
+async function snapshotCf(context: Excel.RequestContext, undo: UndoLog, range: Excel.Range) {
+  const giveUp = () => {
+    undo.broken = true;
+    return null;
+  };
+  if (undo.broken) return null;
+  if (!excelSupports("1.9")) return giveUp();
+  const ws = range.worksheet;
+  ws.load("name");
+  range.load("address");
+  const first = range.conditionalFormats;
+  first.load("items/id");
+  await context.sync();
+  if (!first.items.length) return null;
+  const firstAreas = first.items.map((cf) => cf.getRanges());
+  firstAreas.forEach((r) => r.load("address"));
+  await context.sync();
+  const areas = [noSheet(range.address), ...firstAreas.map((r) => noSheet(r.address))].join(",");
+  const all = ws.getRanges(areas);
+  const cfs = all.conditionalFormats;
+  cfs.load("items/type,items/priority,items/stopIfTrue");
+  await context.sync();
+  const spans = cfs.items.map((cf) => cf.getRanges());
+  spans.forEach((r) => r.load("address,cellCount"));
+  await context.sync();
+  const inside = spans.map((r) => {
+    const i = all.getIntersectionOrNullObject(r);
+    i.load("cellCount");
+    return i;
+  });
+  await context.sync();
+  // Overlapping areas can count a cell twice, so only a smaller count means the rule reaches outside.
+  if (inside.some((i, k) => i.isNullObject || i.cellCount < (spans[k]?.cellCount ?? 0))) return giveUp();
+  if (cfs.items.some((cf) => !CF_TYPES.has(cf.type))) return giveUp();
+  for (const cf of cfs.items) {
+    const part = cfPart(cf, cf.type);
+    if (part) {
+      part.load("rule");
+      loadCfFormat(part.format);
+    } else if (cf.type === "Custom") {
+      cf.custom.rule.load("formula");
+      loadCfFormat(cf.custom.format);
+    } else if (cf.type === "ColorScale") cf.colorScale.load("criteria");
+    else if (cf.type === "DataBar") {
+      cf.dataBar.load("axisColor,axisFormat,barDirection,showDataBarOnly,lowerBoundRule,upperBoundRule");
+      cf.dataBar.positiveFormat.load("fillColor,gradientFill,borderColor");
+      cf.dataBar.negativeFormat.load("fillColor,matchPositiveFillColor,borderColor,matchPositiveBorderColor");
+    } else if (cf.type === "IconSet") cf.iconSet.load("style,reverseIconOrder,showIconOnly,criteria");
+  }
+  await context.sync();
+  const plain = <T>(v: T): T => compact(JSON.parse(JSON.stringify(v)) as T);
+  const rules: CfSnapshot[] = cfs.items.map((cf, k) => {
+    const part = cfPart(cf, cf.type);
+    const base = { type: cf.type, areas: noSheet(spans[k]?.address ?? ""), priority: cf.priority, stopIfTrue: cf.stopIfTrue ?? undefined };
+    if (part) return { ...base, rule: plain(part.rule) as unknown as Record<string, unknown>, format: readCfFormat(part.format) };
+    if (cf.type === "Custom") return { ...base, rule: { formula: cf.custom.rule.formula }, format: readCfFormat(cf.custom.format) };
+    if (cf.type === "ColorScale") return { ...base, colorScale: plain(cf.colorScale.criteria) as unknown as Record<string, unknown> };
+    if (cf.type === "DataBar") {
+      const d = cf.dataBar;
+      return {
+        ...base,
+        dataBar: plain({
+          axisColor: d.axisColor, axisFormat: d.axisFormat, barDirection: d.barDirection, showDataBarOnly: d.showDataBarOnly,
+          lowerBoundRule: d.lowerBoundRule, upperBoundRule: d.upperBoundRule,
+          positive: { fillColor: d.positiveFormat.fillColor, gradientFill: d.positiveFormat.gradientFill, borderColor: d.positiveFormat.borderColor },
+          negative: {
+            fillColor: d.negativeFormat.fillColor, matchPositiveFillColor: d.negativeFormat.matchPositiveFillColor,
+            borderColor: d.negativeFormat.borderColor, matchPositiveBorderColor: d.negativeFormat.matchPositiveBorderColor,
+          },
+        }),
+      };
+    }
+    const ic = cf.iconSet;
+    return {
+      ...base,
+      iconSet: plain({ style: ic.style, reverseIconOrder: ic.reverseIconOrder, showIconOnly: ic.showIconOnly, criteria: ic.criteria }),
+    };
+  });
+  const step: UndoStep = { kind: "restoreCf", sheet: ws.name, areas, rules };
+  return step;
 }
 
 /** Formulas in the workbook that say #REF!, or null when the workbook is too big to look through. */
@@ -1175,11 +1384,17 @@ function run(a: ExcelAction): Run {
       need("1.6");
       const range = await clip(context, await resolve(context, a.range, opts));
       const cfs = range.conditionalFormats;
-      // A new rule is undone by deleting it; clearing rules can't be undone.
+      // A new rule is undone by deleting it; cleared rules are added again.
       let added: Excel.ConditionalFormat | null = null;
       const add = (type: Excel.ConditionalFormatType) => (added = cfs.add(type));
       switch (a.type) {
-        case "clear": cfs.clearAll(); undo.broken = true; break;
+        case "clear": {
+          const saved = await snapshotCf(context, undo, range);
+          cfs.clearAll();
+          await context.sync();
+          if (saved) undo.add(saved);
+          break;
+        }
         case "color_scale": {
           const c = a.colors ?? ["#F8696B", "#FFEB84", "#63BE7B"];
           const cf = add(Excel.ConditionalFormatType.colorScale);
