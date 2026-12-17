@@ -1,3 +1,4 @@
+import { PaymentNotice } from "../components/PaymentNotice";
 import { useState } from "react";
 import { Header } from "../components/Header";
 import { NavBar } from "../components/NavBar";
@@ -59,7 +60,10 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
           <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
           <NavBar active={view} onSelect={setView} views={viewsFor(host?.app)} />
         </div>
-        <main className="qa-main">{renderView(view, host, setView)}</main>
+        <main className="qa-main">
+          <PaymentNotice onOpenAccount={() => setView("account")} />
+          {renderView(view, host, setView)}
+        </main>
       </div>
     </AutoConvertProvider>
   );

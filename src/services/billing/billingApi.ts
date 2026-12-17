@@ -3,7 +3,7 @@
 // app's month and AI units are added.
 
 import { ApiClient, ApiError } from "../api/client";
-import { authService, getAccessToken } from "../auth/authService";
+import { authService, getAccessToken, type AuthUser } from "../auth/authService";
 
 export type Product = "word" | "excel";
 
@@ -88,6 +88,9 @@ async function authed<T>(path: string, lang: string, init: { method?: "GET" | "P
 }
 
 export const getBilling = (lang: string) => authed<Billing>("billing", lang);
+
+/** The signed-in account again (its plan changes when a payment is approved). */
+export const getMe = (lang: string) => authed<{ user: AuthUser }>("me", lang);
 
 export function sendPayment(
   req: { product: Product; tier: Tier; method: PayCard["id"]; receipt: string; note?: string },

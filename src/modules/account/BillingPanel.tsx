@@ -16,6 +16,7 @@ import {
   type Billing, type PayCard, type Payment, type Product, type ProductPlan, type Tier,
 } from "../../services/billing/billingApi";
 import { onCheckout, takeCheckout } from "../../services/billing/checkoutIntent";
+import { onPaymentDecided } from "../../services/billing/paymentWatch";
 
 const METHOD_LABEL: Record<PayCard["id"], string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
 
@@ -244,6 +245,9 @@ export function BillingPanel() {
     getBilling(locale).then((b) => { setBilling(b); setFailed(false); }).catch(() => setFailed(true));
   }, [locale]);
   useEffect(load, [load]);
+
+  // The team decided on a payment: show the fresh state, not the "receipt sent" screen.
+  useEffect(() => onPaymentDecided(() => { setPaying(null); load(); }), [load]);
 
   // The header's plan button: open the payment for the app (and plan) it asked for.
   useEffect(() => {
