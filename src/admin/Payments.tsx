@@ -128,7 +128,7 @@ function ReceiptView({ id, mime }: { id: string; mime: string }) {
       if (made) URL.revokeObjectURL(made);
     };
   }, [id]);
-  if (error) return <p className="ad-form-error">Chekni yuklab boʻlmadi.</p>;
+  if (error) return <p className="ad-form-error">Chekni yuklab boʻlmadi. 1 yildan eski cheklar avtomatik oʻchiriladi.</p>;
   if (!url) return <Skeleton h={280} />;
   if (mime === "application/pdf") {
     return <a className="ad-btn" href={url} target="_blank" rel="noreferrer"><FilePdf size={16} /> PDF chekni ochish</a>;

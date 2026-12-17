@@ -406,4 +406,12 @@ export function sweep(db: Db): void {
   db.prepare("DELETE FROM device_holds WHERE expires_at < ?").run(now);
   db.prepare("DELETE FROM device_swaps WHERE at < ?").run(isoIn(-90 * 24 * 3600_000));
   db.prepare("DELETE FROM telegram_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
+  // Receipt files are kept for a year (privacy policy, section 6); the payment or donation row, with
+  // its sum, date and receipt hash (one receipt pays once), stays.
+  const receiptCutoff = isoIn(-RECEIPT_KEEP_DAYS * 24 * 3600_000);
+  db.prepare("DELETE FROM payment_receipts WHERE payment_id IN (SELECT id FROM payments WHERE created_at < ?)").run(receiptCutoff);
+  db.prepare("DELETE FROM donation_receipts WHERE donation_id IN (SELECT id FROM donations WHERE created_at < ?)").run(receiptCutoff);
 }
+
+/** How long payment and donation receipt files are kept. */
+export const RECEIPT_KEEP_DAYS = 365;
