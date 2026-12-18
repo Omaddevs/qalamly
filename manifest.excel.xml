@@ -12,7 +12,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>f55c6985-3c60-40cd-b2a1-5e302e5739bc</Id>
-  <Version>1.0.2.0</Version>
+  <Version>1.0.3.0</Version>
   <ProviderName>qalamly</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="qalamly">
@@ -35,7 +35,7 @@
   </Hosts>
   <Requirements>
     <Sets DefaultMinVersion="1.1">
-      <Set Name="ExcelApi" MinVersion="1.1"/>
+      <Set Name="ExcelApi" MinVersion="1.7"/>
     </Sets>
   </Requirements>
   <DefaultSettings>

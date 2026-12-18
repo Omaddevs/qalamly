@@ -76,40 +76,13 @@ the backend replaceable and makes business logic unit-testable without Word.
 
 1. **Capability detection, not platform detection.** Before using an API, check
    `Office.context.requirements.isSetSupported("WordApi", "x.y")` (see
-   `services/office/officeHost.ts`). The manifests ask only for **WordApi 1.1 /
-   ExcelApi 1.1**, so Office 2016 and 2019 load the add-in too. Higher features
-   (e.g. tables 1.3+, fonts, page margins via `WordApiDesktop`) are enabled per
-   feature and hidden or disabled with an explanation when unsupported.
-   **Lite pane.** Office 2016/2019 open the pane in Internet Explorer 11, where
-   the React app cannot run. `taskpane.html`'s inline ES5 check then loads
-   `legacy/qalamly-legacy.js` instead: `src/legacy/main.ts` compiled to ES5 by
-   `scripts/build-legacy.mjs` (TypeScript 5.9 as `typescript-es5`, since
-   TypeScript 7 no longer emits ES5; the output is parsed as ES5 by acorn, so
-   a modern construct fails the build). It uses only Office's Common API
-   (`get/setSelectedDataAsync`) and XMLHttpRequest, and offers sign-in
-   (password, Telegram, device limit), AI chat on the selection (answers put into
-   Word as HTML, so headings and lists keep their form), translation, Cyrillic ↔
-   Latin (shared `alifbo.ts`, whose word regex falls back from `\p{L}`), in Excel
-   formulas, and subscriptions with the receipt upload (`legacy/billing.ts`).
-   Sections that need the whole document use Word's and Excel's own API at 1.1,
-   which Office 2016 has: the spelling check (`legacy/spell.ts`, Word paragraphs
-   or Excel cells), AI Writer (`legacy/writer.ts`, Word), templates
-   (`legacy/templates.ts`: the main catalog, planned and written section by
-   section; `legacy/xtemplates.ts`: the Excel workbooks, whose action lists a
-   small ES5 executor runs), formatting (`legacy/format.ts`, Word presets;
-   `legacy/xformat.ts`, Excel formats and cleaning with Undo), the history
-   (`legacy/history.ts`, the server's `/me/history`) and the inbox with support
-   (`legacy/inbox.ts`). A tool that needs a newer API set than the user's Office
-   is left out or skipped, never failing the section. The sections in their
-   own files get what they need from `main.ts` as one object (`legacy/kit.ts`),
-   so the build's require() has no cycles. Texts: the pane's own, else the main
-   app's locale files, compiled in; modules of the main app that read the
-   language through `useI18n()` or need two helpers of the async Office services
-   get small shims instead (`legacy/i18n-shim.ts`, `legacy/xl-shim.ts`, mapped
-   in the build). Icons: `scripts/legacy-icons.mjs`.
-   It looks like the main app (same palette, wordmark, Phosphor icons in
-   `src/legacy/icons.ts`, hero cards) in IE11-safe CSS; the build copies the
-   fonts as woff to `legacy/fonts/`, since IE11 cannot read woff2.
+   `services/office/officeHost.ts`). The manifests require **WordApi 1.3 /
+   ExcelApi 1.7** as the baseline. Higher features (e.g. tables 1.3+, fonts,
+   page margins via `WordApiDesktop`) are enabled per feature and hidden or
+   disabled with an explanation when unsupported. There is one pane for
+   everyone: Office 2016/2019 open add-ins in Internet Explorer 11, where it
+   cannot run, so `taskpane.html`'s inline ES5 check shows a "too old" message
+   there pointing to Microsoft 365, 2021+ or Office on the web.
 2. **Batching.** Queue operations inside one `Word.run`, `load()` only the
    properties needed, minimise `context.sync()` round trips (each is
    cross-process on desktop and a network call on the web).

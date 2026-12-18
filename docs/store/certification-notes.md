@@ -33,6 +33,6 @@ HOW TO TEST
 NOTES
 - Signing in is needed only for the AI features (steps 3, 4, 6, 7 and 8). Cyrillic ↔ Latin and Format work without an account.
 - Sign-up is free at the same screen ("Create account"); every account gets a free daily number of AI requests. More requests are available through a monthly subscription, bought in the add-in ("Upgrade" button at the top of the pane). The test account already has one, so you do not need to buy anything.
-- Supported: Microsoft 365 and Word 2021 or later on Windows and Mac, and Word on the web. Word 2016 and 2019 open add-ins in Internet Explorer 11, where the main app cannot run; there the pane loads a lite version (sign-in, AI chat on the selection, translation, Cyrillic ↔ Latin) built for that engine with Office's Common API, and says that the full version is in Microsoft 365, Word 2021+ or Word on the web.
+- Supported: Microsoft 365 and Word 2021 or later on Windows and Mac, and Word on the web. Word 2016 and 2019 open add-ins in Internet Explorer / legacy Edge, which the add-in cannot run in; there the pane shows a message explaining this and pointing to Word on the web instead of staying blank.
 - The add-in sends document text to our server only when the user runs an AI action, and only the part they chose. Privacy policy: https://qalamly.uz/privacy.html
 - Support: https://qalamly.uz/support.html · Contact: https://t.me/omadbek_egamberdiyev

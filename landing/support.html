@@ -50,7 +50,7 @@
       <li>Qidiruvga <code>qalamly</code> deb yozing va <b>Qöşiş</b> (Add) ni bosing.</li>
       <li>Lentada paydo bölgan <b>qalamly</b> tugmasi panelni oçadi.</li>
     </ol>
-    <p>Talablar: Microsoft 365, Word yoki Excel 2021 va undan yangi versiya (yoki brauzerdagi Word / Excel), internet aloqasi. 2016 va 2019 versiyalarda yengil versiya oçiladi: AI chat, tarjima, Kirill ↔ Lotin va formulalar.</p>
+    <p>Talablar: Microsoft 365, Word yoki Excel 2021 va undan yangi versiya (yoki brauzerdagi Word / Excel), internet aloqasi. 2016 va 2019 versiyalarda işlamaydi.</p>
 
     <h3 id="manifest">Beta: manifest faylini qölda qöşiş</h3>
     <p>Plagin Microsoft dökonida eʼlon qilingunga qadar uni manifest fayli orqali qöşiş mumkin. Word va Excel uçun fayllar alohida — keraklisini yuklab oling:</p>
@@ -70,7 +70,7 @@
     <p><b>Windows (eng oson usul — bitta fayl)</b></p>
     <ol>
       <li><a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> faylini yuklab oling. Brauzer „bu fayl xavfli bölişi mumkin" deb söraşi mumkin — <b>Saqlaş</b> (Keep) ni bosing.</li>
-      <li>Faylni iki marta bosing. Windows ogohlantirsa: <b>Batafsil</b> (More info) → <b>Baribir işga tuşiriş</b> (Run anyway). Fayl ikki manifestni yuklab oladi va Word hamda Excel'ga faqat sizning foydalanuvçingiz uçun qöşadi — administrator huquqi kerak emas. Office 2016 yoki 2019 bölsa, qalamly yengil versiyada oçiladi — fayl buni aytadi.</li>
+      <li>Faylni iki marta bosing. Windows ogohlantirsa: <b>Batafsil</b> (More info) → <b>Baribir işga tuşiriş</b> (Run anyway). Fayl ikki manifestni yuklab oladi va Word hamda Excel'ga faqat sizning foydalanuvçingiz uçun qöşadi — administrator huquqi kerak emas. Office 2016 yoki 2019 bölsa, fayl buni aytadi va brauzerdagi versiyani taklif qiladi.</li>
       <li>Word va Excel'ni töliq yoping va qayta oching: <b>Bosh sahifa</b> (Home) → <b>qalamly</b>.</li>
     </ol>
     <p class="small">Olib taşlaş uçun: <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> ni yuklab olib, iki marta bosing. Fayl nima qiliş yozilgan oddiy matn — uni Bloknot'da oçib körişingiz mumkin.</p>
@@ -89,7 +89,7 @@
 
     <h3>Muammolarni hal qiliş</h3>
     <ul>
-      <li><b>„Shared Folder" röyxati böş yoki panelda „versiyangiz eski" yozuvi.</b> <b>Fayl → Hisob → Word / Excel haqida</b> (File → Account → About) dagi versiyani tekşiring. 2016 va 2019 versiyalarda qalamly yengil versiyada oçiladi; „Shared Folder" faqat qölda qöşiş usuli uçun — fayl orqali qöşilgan plagin lentada (<b>Bosh sahifa → qalamly</b>) yoki <b>Mening qöşimçalarim → Developer Add-ins</b> da çiqadi. Barça imkoniyatlar uçun Microsoft 365 yoki 2021+ versiyani örnating, yoki <b>office.com</b> dagi bepul Word / Excel'dan foydalaning.</li>
+      <li><b>„Shared Folder" röyxati böş yoki panelda „versiyangiz eski" yozuvi.</b> <b>Fayl → Hisob → Word / Excel haqida</b> (File → Account → About) dagi versiyani tekşiring. 2016 va 2019 versiyalar plagin panelini eski Internet Explorer / Edge dvigatelida oçadi, qalamly unda işlamaydi. Microsoft 365 yoki 2021+ versiyani örnating, yoki <b>office.com</b> dagi bepul Word / Excel'dan foydalaning.</li>
       <li><b>Panel böş yoki oçilmayapti.</b> Internet aloqasini tekşiring, ilovani yopib qayta oching. Yordam bermasa, Office keşini tozalang: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (Excel uçun <code>com.microsoft.Excel</code>) papkasini öçirib, ilovani qayta oching.</li>
       <li><b>„Server bilan aloqa yöq".</b> Bir oz kutib, „Qayta uriniş" tugmasini bosing. Korporativ tarmoqda firewall plagin manzilini blokirovka qilayotgan bölişi mumkin.</li>
       <li><b>„Kunlik limit tugadi".</b> Bepul AI sörovlar ertaga (UTC böyiça yarim tunda) tiklanadi. Kutmaslik uçun şu ilovaga oylik obuna oling.</li>
@@ -112,7 +112,7 @@
       <li>Введите в поиске <code>qalamly</code> и нажмите <b>Добавить</b> (Add).</li>
       <li>Кнопка <b>qalamly</b> на ленте открывает панель.</li>
     </ol>
-    <p>Требования: Microsoft 365, Word или Excel 2021 и новее (или Word / Excel в браузере), подключение к интернету. В версиях 2016 и 2019 открывается облегчённая версия: AI-чат, перевод, кириллица ↔ латиница и формулы.</p>
+    <p>Требования: Microsoft 365, Word или Excel 2021 и новее (или Word / Excel в браузере), подключение к интернету. В версиях 2016 и 2019 не работает.</p>
     <h3 id="manifest-ru">Бета: добавление файла манифеста вручную</h3>
     <p>Пока надстройка не опубликована в магазине Microsoft, её можно добавить через файл манифеста. Для Word и Excel файлы разные — скачайте нужный:</p>
     <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Манифест для Word</a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Манифест для Excel</a></p>
@@ -131,7 +131,7 @@
     <p><b>Windows (самый простой способ — один файл)</b></p>
     <ol>
       <li>Скачайте файл <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a>. Браузер может спросить, не опасен ли файл, — нажмите <b>Сохранить</b> (Keep).</li>
-      <li>Дважды щёлкните по файлу. Если Windows предупредит: <b>Подробнее</b> (More info) → <b>Выполнить в любом случае</b> (Run anyway). Файл скачает оба манифеста и добавит надстройку в Word и Excel только для вашего пользователя — права администратора не нужны. Если стоит Office 2016 или 2019, qalamly откроется в облегчённой версии — файл сообщит об этом.</li>
+      <li>Дважды щёлкните по файлу. Если Windows предупредит: <b>Подробнее</b> (More info) → <b>Выполнить в любом случае</b> (Run anyway). Файл скачает оба манифеста и добавит надстройку в Word и Excel только для вашего пользователя — права администратора не нужны. Если стоит Office 2016 или 2019, файл сообщит об этом и предложит версию в браузере.</li>
       <li>Полностью закройте Word и Excel и откройте снова: <b>Главная</b> (Home) → <b>qalamly</b>.</li>
     </ol>
     <p class="small">Чтобы удалить: скачайте <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> и дважды щёлкните по нему. Файл — обычный текст с описанием действий, его можно открыть в Блокноте.</p>
@@ -148,7 +148,7 @@
     <p>В каждом приложении есть бесплатные AI-запросы на день. Если нужно больше — оформите месячную подписку. Подписки на Word и Excel отдельные: каждая добавляет AI-единицы на 30 дней. Оплата картой в самой надстройке: <b>Аккаунт</b> → <b>Подписки</b>; после проверки платежа (обычно за несколько часов) подписка включается.</p>
     <h3>Решение проблем</h3>
     <ul>
-      <li><b>Список «Shared Folder» пуст или в панели «версия устарела».</b> Проверьте версию: <b>Файл → Учётная запись → О программе</b> Word / Excel. В версиях 2016 и 2019 qalamly открывается в облегчённой версии; «Shared Folder» нужен только для ручного способа — надстройка, добавленная файлом, появляется на ленте (<b>Главная → qalamly</b>) или в <b>Мои надстройки → Developer Add-ins</b>. Для всех возможностей установите Microsoft 365 или версию 2021+, либо используйте бесплатный Word / Excel на <b>office.com</b>.</li>
+      <li><b>Список «Shared Folder» пуст или в панели «версия устарела».</b> Проверьте версию: <b>Файл → Учётная запись → О программе</b> Word / Excel. Версии 2016 и 2019 открывают панель надстройки на старом движке Internet Explorer / Edge, qalamly в нём не работает. Установите Microsoft 365 или версию 2021+, либо используйте бесплатный Word / Excel на <b>office.com</b>.</li>
       <li><b>Панель пустая или не открывается.</b> Проверьте интернет, закройте и снова откройте приложение. Если не помогло, очистите кэш Office: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (для Excel — <code>com.microsoft.Excel</code>), затем перезапустите приложение.</li>
       <li><b>«Нет связи с сервером».</b> Подождите немного и нажмите «Повторить». В корпоративной сети адрес надстройки может блокировать файрвол.</li>
       <li><b>«Дневной лимит исчерпан».</b> Бесплатные AI-запросы обновятся завтра (в полночь по UTC). Чтобы не ждать, оформите месячную подписку на это приложение.</li>
@@ -170,7 +170,7 @@
       <li>Search for <code>qalamly</code> and click <b>Add</b>.</li>
       <li>The <b>qalamly</b> button on the ribbon opens the pane.</li>
     </ol>
-    <p>Requirements: Microsoft 365, Word or Excel 2021 or later (or Word / Excel on the web), an internet connection. Versions 2016 and 2019 get a lite version: AI chat, translation, Cyrillic ↔ Latin and formulas.</p>
+    <p>Requirements: Microsoft 365, Word or Excel 2021 or later (or Word / Excel on the web), an internet connection. Versions 2016 and 2019 aren't supported.</p>
     <h3 id="manifest-en">Beta: adding the manifest file by hand</h3>
     <p>Until the add-in is listed in Microsoft's store, you can add it with its manifest file. Word and Excel have separate files — download the one you need:</p>
     <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Manifest for Word</a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" style="color:var(--ink);margin:0"><svg><use href="#i-down"/></svg>Manifest for Excel</a></p>
@@ -189,7 +189,7 @@
     <p><b>Windows (easiest — one file)</b></p>
     <ol>
       <li>Download <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a>. Your browser may ask whether the file is safe — click <b>Keep</b>.</li>
-      <li>Double-click the file. If Windows warns you: <b>More info</b> → <b>Run anyway</b>. It downloads both manifests and adds the add-in to Word and Excel for your Windows user only — no admin rights needed. If the PC has Office 2016 or 2019, qalamly opens in its lite version — the file says so.</li>
+      <li>Double-click the file. If Windows warns you: <b>More info</b> → <b>Run anyway</b>. It downloads both manifests and adds the add-in to Word and Excel for your Windows user only — no admin rights needed. If the PC has Office 2016 or 2019, the file says so and points you to the web version instead.</li>
       <li>Close Word and Excel completely and open them again: <b>Home</b> → <b>qalamly</b>.</li>
     </ol>
     <p class="small">To remove it: download <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> and double-click it. The file is plain text that says what it does — you can open it in Notepad.</p>
@@ -206,7 +206,7 @@
     <p>Each app comes with free AI requests every day. If you need more, take a monthly subscription. Word and Excel are subscribed to separately: each subscription adds AI units for 30 days. Pay by card inside the add-in under <b>Account</b> → <b>Subscriptions</b>; the subscription turns on once the payment is checked (usually within a few hours).</p>
     <h3>Troubleshooting</h3>
     <ul>
-      <li><b>The Shared Folder list is empty, or the pane says your version is too old.</b> Check the version under <b>File → Account → About</b> Word / Excel. In 2016 and 2019 qalamly opens in its lite version; Shared Folder is only for the manual method — an add-in added with the file shows on the ribbon (<b>Home → qalamly</b>) or under <b>My Add-ins → Developer Add-ins</b>. For everything, install Microsoft 365 or a 2021+ version, or use the free Word / Excel at <b>office.com</b>.</li>
+      <li><b>The Shared Folder list is empty, or the pane says your version is too old.</b> Check the version under <b>File → Account → About</b> Word / Excel. Versions 2016 and 2019 open the add-in pane in the old Internet Explorer / Edge engine, which qalamly can't run in. Install Microsoft 365 or a 2021+ version, or use the free Word / Excel at <b>office.com</b>.</li>
       <li><b>The pane is blank or won't open.</b> Check your connection, then close and reopen the app. If that doesn't help, clear the Office cache: Windows — <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code>, Mac — <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> (<code>com.microsoft.Excel</code> for Excel), then restart the app.</li>
       <li><b>“Can't reach the server.”</b> Wait a moment and click Retry. On a company network, a firewall may be blocking the add-in's address.</li>
       <li><b>“Daily limit reached.”</b> Free AI requests reset tomorrow (midnight UTC). To keep going now, take a monthly subscription for that app.</li>

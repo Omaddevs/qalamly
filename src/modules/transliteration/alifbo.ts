@@ -9,8 +9,8 @@ export type Script = (typeof SCRIPTS)[number];
 
 const APOS = "ʻ‘'`’ʼ";
 /**
- * Letters for engines without Unicode property escapes (Internet Explorer 11 in Office 2016/2019,
- * where the lite pane runs): Latin with its accented forms, modifier letters (ʻ ʼ), Greek, Cyrillic.
+ * Letters for engines without Unicode property escapes
+ * (older web views): Latin with its accented forms, modifier letters (ʻ ʼ), Greek, Cyrillic.
  */
 export const LETTERS_FALLBACK = "A-Za-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤͰ-ͽΆ-ϿЀ-ԯ";
 
