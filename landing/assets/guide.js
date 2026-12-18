@@ -146,7 +146,7 @@
       </div>
       <div class="ap-body">${word ? doc : grid()}
         <div class="ap-pane pop" data-k="pane"><div class="pn-h">${NIB}qalamly<span style="margin-left:auto;font-weight:400;color:#999">✕</span></div>
-          <div class="pn-b"><div class="pn-msg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div></div>
+          <div class="pn-b"><div class="pn-msg" data-k="pmsg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div></div>
       <div class="bs pop${bs ? " on" : ""}" data-k="bs"><div class="bs-l"><span>←</span><span>Home</span><span>New</span><span>Open</span><span>Info</span><span>Save</span><span>Save As</span><span>Print</span><span>Share</span><span>Export</span><span>Close</span><span class="sp">Account</span><span>Feedback</span><span data-k="opt">Options</span></div>
         <div class="bs-r"><h3>Good afternoon</h3><div class="tpl"><span></span><span></span><span></span><span></span></div></div></div>
     </div>`;
@@ -246,7 +246,7 @@
           ["go", "sft"], ["one", "sft", "on"], ["off", "oa-my"], ["on", "oa-sf"], ["w", 600], ["go", "card"], ["cl", "card", "sel"], ["w", 400], ["go", "oadd"], ["off", "oad"], ["on", "qbtn"], ["w", 1400]]],
 
       [desk(c, office(c, { q: true }), ["app"]),
-        [["w", 400], ["go", "qbtn"], ["on", "pane"], ["w", 900], ["key", L.ready, "ok"], ["w", 2400]]],
+        [["w", 400], ["go", "qbtn"], ["on", "pane"], ["w", 500], ["m", "pmsg"], ["w", 300], ["key", L.ready, "ok"], ["w", 2200]]],
     ].map(([html, steps]) => ({ html, steps: expand(steps) }));
   }
 
