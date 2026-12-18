@@ -14,9 +14,9 @@
   <link rel="preload" href="assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=4">
+  <link rel="stylesheet" href="assets/site.css?v=5">
   <link rel="stylesheet" href="assets/hero.css?v=3">
-  <link rel="stylesheet" href="assets/excel.css?v=4">
+  <link rel="stylesheet" href="assets/excel.css?v=5">
   <link rel="stylesheet" href="assets/stage.css?v=1">
 </head>
 <body>
@@ -272,7 +272,9 @@
           <a class="os-pill" data-get data-os-link="web" href="#ornatis"><svg><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></a>
         </div>
         <div class="box-3d" aria-hidden="true"><span class="lid-3d"></span><span class="face"><img src="assets/apps/excel.png" alt=""></span><span class="side"></span></div>
-        <a class="bc-beta" href="manifest.xml" download="qalamly.xml" data-beta><svg><use href="#i-down"/></svg><span data-i18n="get.manifest">Beta: manifest faylini yuklab oliş</span></a>
+        <a class="bc-beta" href="manifest.xml" download="qalamly.xml" data-beta data-dev="mac other"><svg><use href="#i-down"/></svg><span data-i18n="get.manifest">Beta: manifest faylini yuklab oliş</span></a>
+        <a class="bc-beta" href="qalamly-windows.cmd" download data-beta data-dev="win" hidden><svg><use href="#i-down"/></svg><span data-i18n="get.win">Beta: Windows uçun yuklab oliş</span></a>
+        <a class="bc-beta" href="#beta" data-beta data-dev="phone" hidden><svg><use href="#i-arrow"/></svg><span data-i18n="get.phone">Beta: kompyuterda örnatiladi</span></a>
       </article>
     </div>
   </section>
@@ -1054,9 +1056,14 @@
       <div class="panel beta reveal" id="beta">
         <span class="state"><i></i><span data-i18n="beta.badge">Beta</span></span>
         <h3 data-i18n="beta.title">Dökonda eʼlon qilingunga qadar</h3>
-        <p data-i18n="beta.text">Qalamly tez orada Microsoft dökonida paydo böladi. Hozir sinab körmoqçi bölsangiz, kerakli ilova uçun plagin faylini (manifest) yuklab oling va qölda qöşing — bu bir martalik iş.</p>
-        <div class="beta-btns"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml"><img src="assets/apps/word.png" alt=""><span data-i18n="beta.dlWord">Word uçun manifest</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml"><img src="assets/apps/excel.png" alt=""><span data-i18n="beta.dlExcel">Excel uçun manifest</span><svg><use href="#i-down"/></svg></a></div>
-        <p class="small" data-i18n="beta.how">Qanday qöşiş — <a href="support.html#manifest">bosqiçma-bosqiç qöllanma</a>. Eng osoni: brauzerdagi Word (<a href="https://word.new" target="_blank" rel="noopener">word.new</a>) yoki Excel (<a href="https://excel.new" target="_blank" rel="noopener">excel.new</a>) → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in. Windows'dagi Word va Excel uçun — <a href="qalamly-windows.cmd" download>bitta fayl</a>: yuklab oling, iki marta bosing va ilovani qayta oching.</p>
+        <p data-dev="mac other" data-i18n="beta.text">Qalamly tez orada Microsoft dökonida paydo böladi. Hozir sinab körmoqçi bölsangiz, kerakli ilova uçun plagin faylini (manifest) yuklab oling va qölda qöşing — bu bir martalik iş.</p>
+        <p data-dev="win" data-i18n="beta.win" hidden>Bitta fayl qalamly'ni Word va Excel'ga birdaniga qöşadi. Yuklab oling va iki marta bosing. Windows ogohlantirsa: <b>Batafsil</b> (More info) → <b>Baribir işga tuşiriş</b> (Run anyway). Keyin Word va Excel'ni töliq yopib, qayta oçing: <b>Boş sahifa</b> → <b>qalamly</b>.</p>
+        <p data-dev="phone" data-i18n="beta.phone" hidden>Qalamly kompyuterdagi Word va Excel içida işlaydi, telefonga örnatilmaydi. Havolani özingizga yuboring va kompyuterda oçing — örnatiş şu yerdan davom etadi.</p>
+        <div class="beta-btns" data-dev="mac other"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml"><img src="assets/apps/word.png" alt=""><span data-i18n="beta.dlWord">Word uçun manifest</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml"><img src="assets/apps/excel.png" alt=""><span data-i18n="beta.dlExcel">Excel uçun manifest</span><svg><use href="#i-down"/></svg></a></div>
+        <div class="beta-btns" data-dev="win" hidden><a class="btn btn-brand" href="qalamly-windows.cmd" download><svg><use href="#i-down"/></svg><span data-i18n="beta.dlWin">Word va Excel'ga örnatiş</span></a></div>
+        <div class="beta-btns" data-dev="phone" hidden><a class="btn btn-brand" id="beta-tg" href="https://t.me/share/url?url=https%3A%2F%2Fqalamly.uz%2F%23beta" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="beta.toTg">Telegram orqali yuboriş</span></a><button class="btn btn-light" id="beta-copy" type="button"><svg><use href="#i-file"/></svg><span data-i18n="beta.copy">Havolani nusxalaş</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
+        <p class="small" data-dev="mac other" data-i18n="beta.how">Qanday qöşiş — <a href="support.html#manifest">bosqiçma-bosqiç qöllanma</a>. Eng osoni: brauzerdagi Word (<a href="https://word.new" target="_blank" rel="noopener">word.new</a>) yoki Excel (<a href="https://excel.new" target="_blank" rel="noopener">excel.new</a>) → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in. Windows'dagi Word va Excel uçun — <a href="qalamly-windows.cmd" download>bitta fayl</a>: yuklab oling, iki marta bosing va ilovani qayta oching.</p>
+        <p class="small" data-dev="win" data-i18n="beta.winHow" hidden>Brauzerdagi Word yoki Excel uçun fayllar: <a href="manifest.xml" download="qalamly.xml">Word</a>, <a href="manifest-excel.xml" download="qalamly-excel.xml">Excel</a>. <a href="support.html#manifest">Bosqiçma-bosqiç qöllanma</a></p>
       </div>
     </div>
   </div>
@@ -1113,7 +1120,7 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=5" defer></script>
+<script src="assets/site.js?v=6" defer></script>
 <script src="assets/hero.js?v=3" defer></script>
 <script src="assets/stage.js?v=1" defer></script>
 </body>

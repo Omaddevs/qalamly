@@ -174,6 +174,15 @@ const T = {
     "inst.web.1": "Откройте Word или Excel на <b>office.com</b> (с учётной записью Microsoft).",
     "inst.req2": "Word или Excel 2016 и новее, Microsoft 365",
     "beta.text": "Скоро qalamly появится в магазине Microsoft. Чтобы попробовать сейчас, скачайте файл надстройки (манифест) для нужного приложения и добавьте его вручную — это делается один раз.",
+    "get.win": "Бета: скачать для Windows",
+    "get.phone": "Бета: устанавливается на компьютере",
+    "beta.win": "Один файл добавляет qalamly сразу в Word и Excel. Скачайте его и дважды щёлкните. Если Windows предупредит: <b>Подробнее</b> → <b>Выполнить в любом случае</b>. Затем полностью закройте Word и Excel и откройте снова: <b>Главная</b> → <b>qalamly</b>.",
+    "beta.dlWin": "Установить в Word и Excel",
+    "beta.winHow": "Файлы для Word и Excel в браузере: <a href=\"manifest.xml\" download=\"qalamly.xml\">Word</a>, <a href=\"manifest-excel.xml\" download=\"qalamly-excel.xml\">Excel</a>. <a href=\"support.html#manifest\">Пошаговая инструкция</a>",
+    "beta.phone": "qalamly работает внутри Word и Excel на компьютере, на телефон он не устанавливается. Отправьте ссылку себе и откройте её на компьютере — установка продолжится отсюда.",
+    "beta.toTg": "Отправить в Telegram",
+    "beta.copy": "Скопировать ссылку",
+    "beta.copied": "Скопировано",
     "beta.dlWord": "Манифест для Word",
     "beta.dlExcel": "Манифест для Excel",
     "beta.how": "Как добавить — <a href=\"support.html#manifest\">пошаговая инструкция</a>. Проще всего: Word (<a href=\"https://word.new\" target=\"_blank\" rel=\"noopener\">word.new</a>) или Excel (<a href=\"https://excel.new\" target=\"_blank\" rel=\"noopener\">excel.new</a>) в браузере → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in. Для Word и Excel на Windows — <a href=\"qalamly-windows.cmd\" download>один файл</a>: скачайте, дважды щёлкните и перезапустите приложение.",
@@ -529,6 +538,15 @@ const T = {
     "inst.web.1": "Open Word or Excel on <b>office.com</b> (with a Microsoft account).",
     "inst.req2": "Word or Excel 2016 or newer, Microsoft 365",
     "beta.text": "qalamly is coming to Microsoft's store soon. To try it now, download the add-in file (manifest) for the app you need and add it by hand — you only do this once.",
+    "get.win": "Beta: download for Windows",
+    "get.phone": "Beta: installs on a computer",
+    "beta.win": "One file adds qalamly to both Word and Excel. Download it and double-click it. If Windows warns you: <b>More info</b> → <b>Run anyway</b>. Then close Word and Excel completely and open them again: <b>Home</b> → <b>qalamly</b>.",
+    "beta.dlWin": "Install in Word and Excel",
+    "beta.winHow": "Files for Word and Excel on the web: <a href=\"manifest.xml\" download=\"qalamly.xml\">Word</a>, <a href=\"manifest-excel.xml\" download=\"qalamly-excel.xml\">Excel</a>. <a href=\"support.html#manifest\">Step-by-step guide</a>",
+    "beta.phone": "qalamly works inside Word and Excel on a computer; it can't be installed on a phone. Send yourself the link and open it on your computer to carry on from here.",
+    "beta.toTg": "Send with Telegram",
+    "beta.copy": "Copy the link",
+    "beta.copied": "Copied",
     "beta.dlWord": "Manifest for Word",
     "beta.dlExcel": "Manifest for Excel",
     "beta.how": "How to add it — <a href=\"support.html#manifest\">step-by-step guide</a>. Easiest: Word (<a href=\"https://word.new\" target=\"_blank\" rel=\"noopener\">word.new</a>) or Excel (<a href=\"https://excel.new\" target=\"_blank\" rel=\"noopener\">excel.new</a>) on the web → Add-ins → More Add-ins → My Add-ins → Manage My Add-ins → Upload My Add-in. For Word and Excel on Windows — <a href=\"qalamly-windows.cmd\" download>one file</a>: download it, double-click it and restart the app.",
@@ -745,7 +763,9 @@ const uzTitle = document.title;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The visitor's system, to open the right install steps.
 const ua = navigator.userAgent;
-const detectedOs = /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : null;
+// iPhones say "like Mac OS X", and iPads call themselves a Mac (with a touch screen).
+const onPhone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const detectedOs = onPhone ? null : /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : null;
 
 function initialLang() {
   const asked = new URLSearchParams(location.search).get("lang");
@@ -817,7 +837,41 @@ if (STORE_URL) {
     a.rel = "noopener";
   });
   document.getElementById("beta")?.setAttribute("hidden", "");
+} else {
+  // Show what this visitor can use: the one-click file on Windows, "open it on a computer" on a
+  // phone, the manifests elsewhere.
+  const dev = onPhone ? "phone" : detectedOs ?? "other";
+  document.querySelectorAll("[data-dev]").forEach((el) => { el.hidden = !el.dataset.dev.split(" ").includes(dev); });
+  if (dev === "phone" || dev === "win") {
+    // The install buttons go straight there; the steps above are for the store, where it isn't listed yet.
+    document.querySelectorAll(`[data-get]:not(.os-pill)${dev === "win" ? ', .os-pill[data-os-link="win"]' : ""}`).forEach((a) => {
+      a.href = a.getAttribute("href").replace(/#.*$/, "#beta");
+    });
+  }
+  // The files do nothing on a phone: explain instead of downloading (support page included).
+  if (onPhone) document.addEventListener("click", (e) => {
+    if (!e.target.closest?.("a[download]")) return;
+    e.preventDefault();
+    const box = document.getElementById("beta");
+    if (box) box.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    else location.href = "index.html#beta";
+  });
 }
+
+const copyBtn = document.getElementById("beta-copy");
+copyBtn?.addEventListener("click", async () => {
+  const link = "https://qalamly.uz/#beta";
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch {
+    // In-app browsers (Instagram) may refuse the clipboard: show the link to copy by hand.
+    prompt("", link);
+    return;
+  }
+  const [label, done] = copyBtn.querySelectorAll("[data-i18n]");
+  label.hidden = true; done.hidden = false;
+  setTimeout(() => { label.hidden = false; done.hidden = true; }, 2000);
+});
 
 /* ───────── product mock: a rewrite, typed out, then put into the page ───────── */
 

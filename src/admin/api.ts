@@ -333,6 +333,8 @@ export interface Downloads {
   files: Record<"word" | "excel" | "win" | "winRemove" | "winRun", number>;
   devices: { device: string; total: number; visitors: number; files: Partial<Record<string, number>> }[];
   series: { day: string; value: number }[];
+  /** From the download to an account: people a day; signedUp: accounts made. */
+  funnel: { downloaded: number; onPhone: number; installed: number; opened: number; signedUp: number };
 }
 
 export interface Settings {

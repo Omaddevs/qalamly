@@ -50,4 +50,24 @@ describe("downloads", () => {
     expect(d.series).toHaveLength(7);
     expect(d.series.at(-1).value).toBe(5);
   });
+
+  it("follows people from the download to an account", async () => {
+    const IE = "Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko";
+    const open = (info: string | undefined, ua: string) =>
+      t.app.inject({ method: "POST", url: "/downloads/open", headers: { "user-agent": ua, ...(info ? { "x-host-info": info } : {}) } });
+    await hit("win", WIN);
+    await hit("word", ANDROID, "5.6.7.8");
+    await hit("word", "curl/8.9.1");
+    expect((await open("Excel|Win32|16.00|en-US", IE)).statusCode).toBe(204);
+    await open("Excel|Win32|16.00|en-US", IE); // the same person again
+    await open("Word$Mac$16.01$en-US$$$$0", MAC);
+    await open(undefined, MAC); // the page without Office
+    await open("Word|Win32", "curl/8.9.1");
+    await t.app.inject({ method: "POST", url: "/auth/register", payload: { login: "a@example.com", password: "parol-12345" } });
+
+    const d = (await t.app.inject({ method: "GET", url: "/admin/downloads?days=7", headers: { cookie } })).json();
+    expect(d.funnel).toEqual({ downloaded: 2, onPhone: 1, installed: 1, opened: 2, signedUp: 1 });
+    expect(d).toMatchObject({ total: 2, visitors: 2 }); // openings are not downloads
+    expect(d.devices.map((r: { device: string }) => r.device).sort()).toEqual(["Android", "Windows"]);
+  });
 });

@@ -1,7 +1,7 @@
 // Statistika: accounts, activity and AI use over a period, top users and newest accounts.
 
 import { useState } from "react";
-import { DownloadSimple, Crown, Hourglass, Lightning, Money, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
+import { DownloadSimple, Crown, Hourglass, Lightning, Money, Path, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
 import { admin, PRODUCT_LABEL, PRODUCTS, type Downloads, type Overview } from "./api";
 import { openUser, openUsers as goUsers } from "./nav";
 import { AreaChart, BarList, DayBars } from "./charts";
@@ -20,7 +20,7 @@ export function Dashboard() {
         <RefreshButton onClick={reload} busy={o.busy || d.busy} />
       </PageHead>
       {o.error && !o.data ? <ErrorBox error={o.error} onRetry={o.reload} /> : o.data ? <Body o={o.data} /> : <Loading />}
-      {d.error && !d.data ? <ErrorBox error={d.error} onRetry={d.reload} /> : d.data ? <DownloadsCard d={d.data} /> : o.data ? <Skeleton h={260} /> : null}
+      {d.error && !d.data ? <ErrorBox error={d.error} onRetry={d.reload} /> : d.data ? <><FunnelCard d={d.data} /><DownloadsCard d={d.data} /></> : o.data ? <Skeleton h={260} /> : null}
     </div>
   );
 }
@@ -157,6 +157,22 @@ const FILE_COLS = [
   { key: "win", label: "Windows fayli" },
   { key: "winRemove", label: "Oʻchirish fayli" },
 ] as const;
+
+/** Where people stop between the download and an account. */
+function FunnelCard({ d }: { d: Downloads }) {
+  const f = d.funnel;
+  return (
+    <Card title={<><Path size={15} weight="bold" /> Yuklab olishdan hisobgacha</>}
+      sub={`Oxirgi ${d.days} kun, kuniga noyob kishilar. Bir kishi boshqa kuni yana sanaladi; panelni ochganlar ichida hisobi borlar ham bor.`}>
+      <BarList items={[
+        { key: "downloaded", label: f.onPhone ? `Saytdan yuklab oldi (${fmt(f.onPhone)} tasi telefonda)` : "Saytdan yuklab oldi", n: f.downloaded },
+        { key: "installed", label: "Windows oʻrnatgichini ishga tushirdi", n: f.installed },
+        { key: "opened", label: "Word yoki Excelʼda panelni ochdi", n: f.opened },
+        { key: "signedUp", label: "Roʻyxatdan oʻtdi (hisoblar)", n: f.signedUp },
+      ]} />
+    </Card>
+  );
+}
 
 /** Files downloaded from the site (qalamly.uz), by device. */
 function DownloadsCard({ d }: { d: Downloads }) {
