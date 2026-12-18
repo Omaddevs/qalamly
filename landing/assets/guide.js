@@ -80,6 +80,45 @@
     },
   };
 
+  const MX = {
+    uz: {
+      sub: "Mac · wef papkasi orqali",
+      note: "<code>wef</code> papkasi Word va Excel uçun alohida: Word uçun <code>com.microsoft.Word</code>, Excel uçun <code>com.microsoft.Excel</code> içida. <b>Library</b> papkasi Finder'da yaşirin, şuning uçun unga <b>Go to Folder</b> orqali kiring.",
+      steps: [
+        ["Manifestni yuklab oliş", "Saytdagi <b>{btn}</b> tugmasini bosing — <code>{file}</code> fayli <b>Downloads</b> (Yuklanmalar) papkasiga tuşadi."],
+        ["wef papkasini yaratiş", "Finder'da <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) ni tanlang va <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code> ni kiriting. Böş joyda öng tugma → <b>New Folder</b>, nomiga <code>wef</code> deb yozing va oching. (<code>wef</code> bor bölsa, şunçaki oching.)"],
+        ["Manifestni wef'ga köçiriş", "<b>Downloads</b> dagi <code>{file}</code> faylida öng tugma → <b>Copy</b>. <b>‹</b> bilan orqaga qayting va <code>wef</code> içida öng tugma → <b>Paste Item</b>."],
+        ["{app}'ni qayta oçiş", "{app}'ni töliq yoping (<b>⌘Q</b>) va Dock'dan qayta oching."],
+        ["qalamly'ni oçiş", "<b>Insert</b> (Qöşiş) → <b>My Add-ins ▾</b> → <b>Developer Add-ins</b> ostidagi <b>qalamly</b> ni bosing."],
+        ["Tayyor!", "qalamly paneli oçildi — endi undan foydalanişingiz mumkin."],
+      ],
+    },
+    ru: {
+      sub: "Mac · через папку wef",
+      note: "Папка <code>wef</code> у Word и Excel своя: для Word — в <code>com.microsoft.Word</code>, для Excel — в <code>com.microsoft.Excel</code>. Папка <b>Library</b> в Finder скрыта, поэтому заходите в неё через <b>Go to Folder</b>.",
+      steps: [
+        ["Скачиваем манифест", "Нажмите на сайте <b>{btn}</b> — файл <code>{file}</code> попадёт в папку <b>Загрузки</b> (Downloads)."],
+        ["Создаём папку wef", "В Finder выберите <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) и введите <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code>. Правый клик по пустому месту → <b>New Folder</b>, назовите её <code>wef</code> и откройте. (Если <code>wef</code> уже есть — просто откройте её.)"],
+        ["Копируем манифест в wef", "В <b>Downloads</b> правый клик по <code>{file}</code> → <b>Copy</b>. Вернитесь назад кнопкой <b>‹</b> и в <code>wef</code> правый клик → <b>Paste Item</b>."],
+        ["Перезапускаем {app}", "Полностью закройте {app} (<b>⌘Q</b>) и снова откройте его из Dock."],
+        ["Открываем qalamly", "<b>Insert</b> (Вставка) → <b>My Add-ins ▾</b> → в разделе <b>Developer Add-ins</b> нажмите <b>qalamly</b>."],
+        ["Готово!", "Панель qalamly открыта — можно работать."],
+      ],
+    },
+    en: {
+      sub: "Mac · through the wef folder",
+      note: "Word and Excel each have their own <code>wef</code> folder: inside <code>com.microsoft.Word</code> for Word and <code>com.microsoft.Excel</code> for Excel. The <b>Library</b> folder is hidden in Finder, so get there with <b>Go to Folder</b>.",
+      steps: [
+        ["Download the manifest", "Click <b>{btn}</b> on the site — <code>{file}</code> lands in your <b>Downloads</b> folder."],
+        ["Create the wef folder", "In Finder choose <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) and enter <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code>. Right-click an empty spot → <b>New Folder</b>, name it <code>wef</code> and open it. (If <code>wef</code> is already there, just open it.)"],
+        ["Copy the manifest into wef", "In <b>Downloads</b>, right-click <code>{file}</code> → <b>Copy</b>. Go back with <b>‹</b> and right-click inside <code>wef</code> → <b>Paste Item</b>."],
+        ["Restart {app}", "Quit {app} completely (<b>⌘Q</b>) and open it again from the Dock."],
+        ["Open qalamly", "<b>Insert</b> → <b>My Add-ins ▾</b> → click <b>qalamly</b> under <b>Developer Add-ins</b>."],
+        ["Done!", "The qalamly pane is open — you're all set."],
+      ],
+    },
+  };
+
   /* ─── screen pieces ─── */
   const ICON_DOWN = '<svg viewBox="0 0 24 24" width="15" height="15"><use href="#i-down"/></svg>';
   const NIB = '<svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>';
@@ -115,7 +154,7 @@
       <div class="ex-status" data-k="status">&nbsp;</div></div>`;
   }
 
-  function office(c, { on = true, q = false, bs = false } = {}) {
+  function officeBody(c) {
     const word = c.app === "word";
     const grid = () => {
       let h = '<span class="hd"></span>' + "ABCDEFGH".split("").map((l) => `<span class="hd">${l}</span>`).join("");
@@ -134,6 +173,13 @@
       return `<div class="ap-grid">${h}</div>`;
     };
     const doc = `<div class="ap-doc"><div class="ap-page"><i class="h"></i>${'<i></i>'.repeat(4)}<i style="width:70%"></i><br>${'<i></i>'.repeat(5)}<i style="width:40%"></i></div></div>`;
+    return `${word ? doc : grid()}
+        <div class="ap-pane pop" data-k="pane"><div class="pn-h">${NIB}qalamly<span style="margin-left:auto;font-weight:400;color:#999">✕</span></div>
+          <div class="pn-b"><div class="pn-msg" data-k="pmsg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div>`;
+  }
+
+  function office(c, { on = true, q = false, bs = false } = {}) {
+    const word = c.app === "word";
     return `<div class="w-win ap ${c.app} pop${on ? " on" : ""}" data-k="app" style="left:14px;top:10px;width:772px;height:446px">
       <div class="ap-title"><span>AutoSave ○ Off</span><span style="margin-left:auto">${word ? "Document1" : "Book1"} — ${c.A}</span><span class="ctl"><i>—</i><i>▢</i><i data-k="xclose">✕</i></span></div>
       <div class="ap-tabs"><span class="file" data-k="file">File</span><span class="on">Home</span><span>Insert</span>${word ? "<span>Design</span><span>Layout</span><span>References</span>" : "<span>Page Layout</span><span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span><span>Help</span></div>
@@ -144,9 +190,7 @@
         <div class="rgp"><div class="rr sty">${word ? "<span>Normal</span><span>No Spac…</span><span><b>Heading</b></span>" : "<span>General</span><span>%</span><span>Cond. Fmt</span>"}</div><span>Styles</span></div>
         <div class="rgp" style="border:0"><div class="rr"><span class="rbig" data-k="addins"><i class="sq add"></i>Add-ins</span><span class="rbig ql pop${q ? " on" : ""}" data-k="qbtn"><i class="sq">${NIB}</i>qalamly</span></div><span>Add-ins</span></div>
       </div>
-      <div class="ap-body">${word ? doc : grid()}
-        <div class="ap-pane pop" data-k="pane"><div class="pn-h">${NIB}qalamly<span style="margin-left:auto;font-weight:400;color:#999">✕</span></div>
-          <div class="pn-b"><div class="pn-msg" data-k="pmsg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div></div>
+      <div class="ap-body">${officeBody(c)}</div>
       <div class="bs pop${bs ? " on" : ""}" data-k="bs"><div class="bs-l"><span>←</span><span>Home</span><span>New</span><span>Open</span><span>Info</span><span>Save</span><span>Save As</span><span>Print</span><span>Share</span><span>Export</span><span>Close</span><span class="sp">Account</span><span>Feedback</span><span data-k="opt">Options</span></div>
         <div class="bs-r"><h3>Good afternoon</h3><div class="tpl"><span></span><span></span><span></span><span></span></div></div></div>
     </div>`;
@@ -258,13 +302,100 @@
     }
     return out;
   }
+  /* ─── macOS ─── */
+  const APPLE = '<svg viewBox="0 0 14 17" width="11" height="13"><path d="M11.6 9c0-2 1.7-3 1.8-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8s-1.6-.7-2.7-.7C3.2 4.5 1.9 5.3 1.2 6.6c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2 1-.04 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3 0 0-2.2-.8-2.2-3.3zM9.6 3c.6-.7 1-1.7.9-2.7-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6.9.1 1.9-.5 2.5-1.2z" fill="currentColor"/></svg>';
+  const FINDER_MENUS = "File Edit View Go Window Help", OFFICE_MENUS = "File Edit View Insert Format Tools Window Help";
+
+  const menuSpans = (menus) => menus.split(" ").map((m) => `<span${m === "Go" ? ' data-k="mb-go"' : ""}>${m}</span>`).join("");
+  const mdesk = (c, inner, { app = "Finder", menus = FINDER_MENUS, run = [] } = {}) => `<div class="m-desk"></div>
+    <div class="m-bar"><span class="m-apple">${APPLE}</span><b data-k="mb-app">${app}</b><span class="m-menus" data-k="mb-menus">${menuSpans(menus)}</span><span class="m-clock">Fri 18 Dec  14:32</span></div>
+    ${inner}
+    <div class="m-dock"><span data-k="d-finder" class="${run.includes("finder") ? "run" : ""}"><i class="m-ic finder"></i></span><span data-k="d-safari" class="${run.includes("safari") ? "run" : ""}"><i class="m-ic safari"></i></span>
+      <span data-k="d-app" class="${run.includes("app") ? "run" : ""}"><i class="ic iapp ${c.app === "word" ? "iw" : "ix"} m-ic">${c.app === "word" ? "W" : "X"}</i></span><span><i class="m-ic set"></i></span></div>`;
+
+  const lights = '<span class="m-lights"><i></i><i></i><i></i></span>';
+
+  function finder({ on = true, title, path, side, views }) {
+    const s = (k, label) => `<div data-k="${k}" class="${side === k ? "act" : ""}"><i class="m-si"></i>${label}</div>`;
+    return `<div class="m-win pop${on ? " on" : ""}" data-k="fw" style="left:70px;top:40px;width:660px;height:380px">
+      <div class="m-tb">${lights}<span class="m-nav"><b data-k="f-back">‹</b><b>›</b></span><span class="m-title" data-k="ttl">${title}</span><span class="m-tools">☰ ▾   ⇪   ⌕</span></div>
+      <div class="ex-main"><div class="m-side"><small>Favourites</small>${s("sd-rec", "Recents")}${s("sd-apps", "Applications")}${s("sd-desk", "Desktop")}${s("sd-docs", "Documents")}${s("sd-dl", "Downloads")}<small>Locations</small>${s("sd-hd", "Macintosh HD")}</div>
+        <div class="ex-view">${views}</div></div>
+      <div class="m-path" data-k="addr">${path}</div></div>`;
+  }
+
+  function macOffice(c, { on = true, ins = false } = {}) {
+    const word = c.app === "word";
+    const big = (label, bg, k) => `<span class="rbig"${k ? ` data-k="${k}"` : ""}><i class="sq" style="background:${bg}"></i>${label}</span>`;
+    return `<div class="m-win ap ${c.app} pop${on ? " on" : ""}" data-k="app" style="left:20px;top:32px;width:760px;height:402px">
+      <div class="m-atb">${lights}<span>⌂  ↶  ↷</span><span class="m-title">${word ? "Document1" : "Book1"}</span><span class="m-srch">⌕ Search</span></div>
+      <div class="m-tabs"><span data-k="t-home" class="${ins ? "" : "on"}">Home</span><span data-k="t-ins" class="${ins ? "on" : ""}">Insert</span><span>Draw</span>${word ? "<span>Design</span><span>Layout</span><span>References</span><span>Mailings</span>" : "<span>Page Layout</span><span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span></div>
+      <div class="ap-rib">
+        <div class="m-rv pop${ins ? "" : " on"}" data-k="rib-home">
+          <div class="rgp"><div class="rr"><span class="rbig"><i class="sq paste"></i>Paste</span></div><span>&nbsp;</span></div>
+          <div class="rgp"><div class="rr" style="flex-direction:column;align-items:flex-start;gap:5px"><span><span class="inp" style="width:84px;height:20px">Aptos</span> <span class="inp" style="width:30px;height:20px">12</span></span><span><b>B</b>  <i>I</i>  <u>U</u>   A</span></div><span>&nbsp;</span></div>
+          <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>&nbsp;</span></div>
+          <div class="rgp" style="border:0"><div class="rr sty">${word ? "<span>Normal</span><span>No Spac…</span><span><b>Heading</b></span>" : "<span>General</span><span>%</span><span>Cond. Fmt</span>"}</div><span>&nbsp;</span></div></div>
+        <div class="m-rv pop${ins ? " on" : ""}" data-k="rib-ins">
+          <div class="rgp"><div class="rr">${word ? big("Pages", "linear-gradient(#e9eef5,#b8c6d9)") : big("PivotTable", "linear-gradient(#e6f2ea,#a9d1b6)")}${big("Table", "repeating-linear-gradient(0deg,#2b7cd3 0 2px,#fff 2px 8px)")}</div><span>&nbsp;</span></div>
+          <div class="rgp"><div class="rr">${big("Pictures", "linear-gradient(#7fc6ff,#3b8a4e)")}${big("Shapes", "radial-gradient(circle at 35% 40%,#f5b400 0 30%,transparent 31%),linear-gradient(#e94c3d,#e94c3d) 60% 70%/45% 45% no-repeat")}${big("Chart", "linear-gradient(90deg,#2b7cd3 0 25%,transparent 25% 37%,#21a366 37% 62%,transparent 62% 75%,#f5b400 75%) bottom/100% 70% no-repeat")}</div><span>&nbsp;</span></div>
+          <div class="rgp" style="border:0"><div class="rr">${big("Get Add-ins", "conic-gradient(#e94c3d 0 25%,#f5b400 0 50%,#2e9e4f 0 75%,#2b7cd3 0)")}<span class="rbig" data-k="myadd"><i class="sq" style="background:linear-gradient(#8a8f98,#5b6068)"></i>My Add-ins ▾</span></div><span>&nbsp;</span></div></div>
+      </div>
+      <div class="ap-body">${officeBody(c)}</div></div>`;
+  }
+
+  function macScenes(c) {
+    const L = c.L, A = c.A;
+    const PATH = `~/Library/Containers/com.microsoft.${A}/Data/Documents`;
+    const crumbs = (...x) => ["Macintosh HD", "Users", "user", ...x].join("  ›  ");
+    const DOCS = crumbs("Library", "Containers", `Microsoft ${A}`, "Data", "Documents"), WEF = DOCS + "  ›  wef";
+    const BG = menu("cm-fbg", [["New Folder", "cm-newf"], "-", ["Get Info"], ["Paste Item", "cm-paste"], "-", ["Use Stacks"], ["Sort By", 0, 1], ["Show View Options"]]);
+    const FILE = menu("cm-ffile", [["Open"], ["Open With", 0, 1], "-", ["Move to Bin"], "-", ["Get Info"], ["Rename"], ["Duplicate"], ["Quick Look"], "-", [`Copy “${c.file}”`, "cm-copy"], ["Share…"]]);
+    const GO = menu("cm-go", [["Back"], ["Forward"], ["Enclosing Folder"], "-", ["Recents"], ["Documents"], ["Desktop"], ["Downloads"], ["Home"], ["Applications"], ["Utilities"], "-", ["Go to Folder…<small>⇧⌘G</small>", "go-to"], ["Connect to Server…"]]);
+    const GTF = `<div class="m-gtf pop" data-k="gtf"><div class="m-gtf-in"><i class="ic fo" style="transform:scale(.8)"></i><span data-k="gtf-t"></span></div>
+      <div class="m-gtf-sug pop" data-k="gtf-sug"><i class="ic fo" style="transform:scale(.7)"></i>Documents<small>${PATH}</small></div></div>`;
+    const recents = view("v-rec", true, item("", "xm", c.file) + item("", "fo", "Projects") + item("", "fo", "Invoices"));
+    return [
+      [mdesk(c, `<div class="m-win pop on" style="left:40px;top:34px;width:720px;height:396px">
+          <div class="m-tb">${lights}<span class="m-nav"><b>‹</b><b>›</b></span><div class="b-url" style="justify-content:center">qalamly.uz</div><span class="b-dlbtn" data-k="dlb">${ICON_DOWN}</span></div>
+          <div class="b-page"><div class="b-card"><h4>${L.betaH}</h4><p>${L.betaP}</p>
+            <span class="b-btn" data-k="${c.app === "word" ? "dl" : "dw"}">${ICON_DOWN}${L.btn.word}</span><span class="b-btn" data-k="${c.app === "excel" ? "dl" : "dx"}">${ICON_DOWN}${L.btn.excel}</span></div></div>
+          <div class="b-fly pop" data-k="fly" style="top:44px"><h5>Downloads</h5><div class="b-dl"><i class="fi xm"></i><div><b>${c.file}</b><small>3.1 KB</small></div></div></div></div>`, { app: "Safari", menus: "File Edit View History Bookmarks Window Help", run: ["finder", "safari"] }),
+        [["w", 500], ["go", "dl"], ["w", 300], ["on", "dlb"], ["on", "fly"], ["w", 600], ["m", "fly"], ["w", 1200]]],
+
+      [mdesk(c, finder({ on: false, title: "Recents", path: crumbs(), side: "sd-rec",
+          views: recents + view("v-docs", false, `<div class="it pop" data-k="it-nf"><i class="fi fo"></i><span class="ren selt" data-k="nf">untitled folder</span></div>`) + view("v-wef", false, "") }) + GO + GTF + BG, { run: ["finder"] }),
+        [["w", 400], ["go", "d-finder"], ["on", "fw"], ["w", 500], ["go", "mb-go"], ["drop", "cm-go", "mb-go"], ["w", 300], ["go", "go-to"], ["off", "cm-go"], ["on", "gtf"], ["w", 300],
+          ["t", "gtf-t", PATH, 45], ["on", "gtf-sug"], ["w", 400], ["key", "↩"], ["off", "gtf"], ["off", "v-rec"], ["on", "v-docs"], ["txt", "ttl", "Documents"], ["txt", "addr", DOCS], ["cl", "sd-rec", "act", false], ["w", 500],
+          ["rc", "v-docs", 60, 30], ["menu", "cm-fbg"], ["w", 300], ["go", "cm-newf"], ["off", "cm-fbg"], ["on", "it-nf"], ["w", 500], ["cl", "nf", "selt", false], ["t", "nf", "wef"], ["key", "↩"], ["txt", "nf", "wef"], ["cl", "nf", "ren", false], ["one", "it-nf", "sel"], ["w", 400],
+          ["dbl", "it-nf"], ["off", "v-docs"], ["on", "v-wef"], ["txt", "ttl", "wef"], ["txt", "addr", WEF], ["w", 700]]],
+
+      [mdesk(c, finder({ title: "wef", path: WEF, side: "",
+          views: view("v-wef", true, `<div class="it pop" data-k="q-file"><i class="fi xm"></i><span>${c.file}</span></div>`) + view("v-dl", false, item("f-xml", "xm", c.file) + item("", "fo", "Screenshots")) }) + FILE + BG, { run: ["finder"] }),
+        [["w", 400], ["go", "sd-dl"], ["one", "sd-dl", "act"], ["off", "v-wef"], ["on", "v-dl"], ["txt", "ttl", "Downloads"], ["txt", "addr", crumbs("Downloads")], ["w", 400],
+          ["rc", "f-xml"], ["one", "f-xml", "sel"], ["menu", "cm-ffile"], ["w", 300], ["go", "cm-copy"], ["off", "cm-ffile"], ["w", 300],
+          ["go", "f-back"], ["cl", "sd-dl", "act", false], ["off", "v-dl"], ["on", "v-wef"], ["txt", "ttl", "wef"], ["txt", "addr", WEF], ["w", 400],
+          ["rc", "v-wef", 40, 30], ["menu", "cm-fbg"], ["w", 300], ["go", "cm-paste"], ["off", "cm-fbg"], ["on", "q-file"], ["one", "q-file", "sel"], ["w", 900]]],
+
+      [mdesk(c, macOffice(c), { app: A, menus: OFFICE_MENUS, run: ["finder", "app"] }),
+        [["w", 600], ["key", "⌘ + Q"], ["off", "app"], ["cl", "d-app", "run", false], ["txt", "mb-app", "Finder"], ["txt", "mb-menus", menuSpans(FINDER_MENUS)], ["w", 800], ["go", "d-app"], ["cl", "d-app", "run"], ["txt", "mb-app", A], ["txt", "mb-menus", menuSpans(OFFICE_MENUS)], ["on", "app"], ["w", 1000]]],
+
+      [mdesk(c, macOffice(c) + menu("cm-my", [["<small>Developer Add-ins</small>"], [`<span style="display:flex;gap:8px;align-items:center"><i class="m-dq">${NIB}</i>qalamly</span>`, "dq"], "-", ["See My Add-ins…"]]), { app: A, menus: OFFICE_MENUS, run: ["finder", "app"] }),
+        [["w", 400], ["go", "t-ins"], ["one", "t-ins", "on"], ["off", "rib-home"], ["on", "rib-ins"], ["w", 600], ["go", "myadd"], ["menu", "cm-my"], ["w", 500], ["go", "dq"], ["off", "cm-my"], ["w", 300]]],
+
+      [mdesk(c, macOffice(c, { ins: true }), { app: A, menus: OFFICE_MENUS, run: ["finder", "app"] }),
+        [["w", 300], ["on", "pane"], ["w", 600], ["m", "pmsg"], ["w", 300], ["key", L.ready, "ok"], ["w", 2200]]],
+    ].map(([html, steps]) => ({ html, steps: expand(steps) }));
+  }
+
   const PAD_IN = 350, PAD_OUT = 1100;
-  const dur = (s) => ({ m: 650, c: 300, r: 300, d: 450, key: 950, w: s[1] || 0, t: 300 + 110 * (s[2] || "").length }[s[0]] || 0);
+  const dur = (s) => ({ m: 650, c: 300, r: 300, d: 450, key: 950, w: s[1] || 0, t: 300 + (s[3] || 110) * (s[2] || "").length }[s[0]] || 0);
 
   /* ─── player ─── */
   function mount(root) {
     const lang = (root.closest("[lang]") || document.documentElement).getAttribute("lang") || "uz";
-    const L = TX[lang] || TX.uz;
+    const os = root.dataset.wg === "mac" ? "mac" : "win";
+    const L = Object.assign({}, TX[lang] || TX.uz, os === "mac" ? (MX[lang] || MX.uz) : {});
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
     const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor"/></svg>';
     const REPLAY = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -278,6 +409,7 @@
       <ol class="wg-ch"></ol><p class="wg-note">${L.note}</p>`;
     const $ = (s) => root.querySelector(s);
     const frame = $(".wg-frame"), screen = $(".wg-screen"), big = $(".wg-big"), pp = $(".wg-pp"), bar = $(".wg-bar"), time = $(".wg-time"), chs = $(".wg-ch");
+    screen.classList.toggle("macos", os === "mac");
     let scale = 1, app = "word", list = [], durs = [], total = 0;
     let si = 0, inT = 0, playing = false, started = false, ended = false, token = 0;
     let cx = 400, cy = 250, cur, keyBox;
@@ -306,7 +438,7 @@
 
     function build() {
       const c = { app, A: app === "word" ? "Word" : "Excel", file: app === "word" ? "qalamly.xml" : "qalamly-excel.xml", L };
-      list = scenes(c);
+      list = os === "mac" ? macScenes(c) : scenes(c);
       durs = list.map((s) => PAD_IN + PAD_OUT + s.steps.reduce((a, x) => a + dur(x), 0));
       total = durs.reduce((a, b) => a + b, 0);
       bar.innerHTML = durs.map((d) => `<span style="flex:${d}"><i></i></span>`).join("");
@@ -377,7 +509,7 @@
           screen.querySelectorAll(".hov").forEach((h) => h.classList.remove("hov"));
           await span(dur(s), (p) => { const e = ease(p); cx = x0 + (tx - x0) * e; cy = y0 + (ty - y0) * e; place(); });
           target = el;
-          if (el.matches(".mi, .rbig, .bs-l span")) el.classList.add("hov");
+          if (el.matches(".mi, .rbig, .bs-l span, .m-bar span")) el.classList.add("hov");
           break;
         }
         case "c": case "r": ring(o === "r"); await span(dur(s)); break;
@@ -390,7 +522,7 @@
         case "t": {
           el.innerHTML = '<span class="caret"></span>';
           await span(300);
-          for (let n = 1; n <= b.length; n++) { el.innerHTML = b.slice(0, n) + '<span class="caret"></span>'; await span(110); }
+          for (let n = 1; n <= b.length; n++) { el.innerHTML = b.slice(0, n) + '<span class="caret"></span>'; await span(c2 || 110); }
           break;
         }
         case "key": {
@@ -404,6 +536,12 @@
           const w = el.offsetWidth, h = el.offsetHeight;
           el.style.left = (cx + w + 4 > 798 ? cx - w : cx + 2) + "px";
           el.style.top = (cy + h + 2 > 462 ? Math.max(4, cy - h) : cy + 2) + "px";
+          break;
+        }
+        case "drop": { // a menu-bar menu: hangs from its title
+          const r = q(b).getBoundingClientRect(), sr = screen.getBoundingClientRect();
+          el.classList.add("on");
+          el.style.left = Math.max(4, (r.left - sr.left) / scale - 6) + "px"; el.style.top = "22px";
           break;
         }
         case "sub": {

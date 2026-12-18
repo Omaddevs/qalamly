@@ -34,7 +34,7 @@
 .wg-cap { display: flex; gap: 12px; align-items: flex-start; min-height: 74px; padding: 4px 18px 16px; font-size: 15px; line-height: 1.5; color: #e8eaee; }
 .wg-cap > b { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--brand); color: var(--ink); font: 700 12.5px/1.4 var(--font); }
 .wg-cap span b, .wg-ch span b { color: #fff; }
-.wg code { word-break: normal !important; white-space: nowrap; }
+.wg code { word-break: normal !important; overflow-wrap: anywhere; }
 .wg-ch { margin: 0; padding: 6px 10px 14px 10px !important; list-style: none; counter-reset: wg; border-top: 1px solid #22262e; }
 .wg-ch li { counter-increment: wg; }
 .wg-ch button { display: flex; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; font-size: 14px; line-height: 1.45; color: #a4a9b3; transition: background .15s, color .15s; }
@@ -244,6 +244,75 @@ html.wg-lock, html.wg-lock body { overflow: hidden; }
 .oa-card .lg svg { width: 22px; height: 34px; }
 .oa-card small { color: #777; font-size: 10px; }
 .oa-card.sel { background: #e5f1fb; border-color: #9fcdf2; }
+
+
+/* macOS screen (data-wg="mac") */
+.wg-screen.macos { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; }
+.m-desk { position: absolute; inset: 0; background: radial-gradient(80% 70% at 15% 10%, #8f7cf5 0, transparent 60%), radial-gradient(70% 70% at 95% 95%, #f59f6b 0, transparent 60%), linear-gradient(135deg, #4b3fc4, #b45fcf 55%, #f08a6a); }
+.m-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 50; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 10px; background: rgba(246,240,255,.6); backdrop-filter: blur(12px); font-size: 11.5px; color: #111; }
+.m-bar > * { padding: 2px 7px; border-radius: 4px; }
+.m-bar span.hov, .m-bar span.k-act { background: rgba(0,0,0,.14); transform: none; filter: none; }
+.m-apple { display: flex; }
+.m-menus { display: contents; }
+.m-menus > span { padding: 2px 7px; border-radius: 4px; }
+.m-menus > span.hov, .m-menus > span.k-act { background: rgba(0,0,0,.14); transform: none; filter: none; }
+.m-clock { margin-left: auto; }
+.m-dock { position: absolute; z-index: 50; left: 50%; bottom: 5px; transform: translateX(-50%); display: flex; gap: 8px; padding: 5px 8px; border-radius: 16px; background: rgba(255,255,255,.32); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+.m-dock > span { position: relative; display: block; }
+.m-dock > span.run::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgba(0,0,0,.6); }
+.m-dock > span.k-act { transform: translateY(-6px); filter: none; transition: transform .15s; }
+.m-ic { display: block; width: 36px; height: 36px; border-radius: 9px; position: relative; }
+.ic.iapp.m-ic { display: grid; width: 36px; height: 36px; border-radius: 9px; font-size: 17px; }
+.m-ic.finder { background: linear-gradient(90deg, #1f8ef1 50%, #e7f2ff 50%); }
+.m-ic.finder::before { content: ""; position: absolute; left: 11px; top: 10px; width: 14px; height: 5px; border-left: 2px solid #0c2f57; border-right: 2px solid #0c2f57; }
+.m-ic.finder::after { content: ""; position: absolute; left: 9px; right: 9px; top: 20px; height: 6px; border-bottom: 2px solid #0c2f57; border-radius: 0 0 10px 10px; }
+.m-ic.safari { background: #f4f6f9; }
+.m-ic.safari::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: linear-gradient(45deg, transparent 46%, #ff3b30 46% 54%, transparent 54%) center/60% 60% no-repeat, linear-gradient(135deg, #3fb3ff, #1162d8); }
+.m-ic.set { background: radial-gradient(circle, #6e6e73 0 22%, #c7c7cc 23% 40%, #8e8e93 41%); }
+
+.m-win { position: absolute; z-index: 10; display: flex; flex-direction: column; overflow: hidden; border-radius: 11px; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.3), 0 22px 60px rgba(0,0,0,.4); }
+.m-tb { flex: none; display: flex; align-items: center; gap: 14px; height: 38px; padding: 0 12px; background: #f6f5f8; border-bottom: 1px solid #e3e1e6; font-size: 12px; }
+.m-lights { display: flex; gap: 7px; flex: none; }
+.m-lights i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
+.m-lights i:nth-child(2) { background: #febc2e; }
+.m-lights i:nth-child(3) { background: #28c840; }
+.m-nav { display: flex; gap: 6px; color: #666; font-size: 19px; line-height: 1; }
+.m-nav b { padding: 0 5px 2px; border-radius: 5px; font-weight: 400; }
+.m-nav b.k-act { background: rgba(0,0,0,.1); }
+.m-title { font-weight: 700; color: #222; }
+.m-tools { margin-left: auto; color: #666; white-space: pre; }
+.m-side { width: 150px; flex: none; padding: 8px; background: #efedf2; border-right: 1px solid #e3e1e6; }
+.m-side small { display: block; margin: 6px 6px 3px; font-size: 10px; font-weight: 600; color: #9a98a0; }
+.m-side div { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; }
+.m-side div.act { background: rgba(0,0,0,.09); }
+.m-si { width: 12px; height: 10px; border-radius: 2px; background: #3a8ee6; opacity: .85; }
+.m-path { flex: none; height: 22px; display: flex; align-items: center; padding: 0 12px; border-top: 1px solid #eee; background: #fbfbfc; font-size: 10.5px; color: #555; white-space: nowrap; overflow: hidden; }
+.macos .fi.fo, .macos .ic.fo { background: linear-gradient(#7cc0ff, #3d93ea); }
+.macos .fi.fo::before, .macos .ic.fo::before { background: #5aa8f5; }
+.macos .it.sel { background: none; border-color: transparent; }
+.macos .it.sel .fi { box-shadow: 0 0 0 4px rgba(0,0,0,.09); border-radius: 4px; }
+.macos .it.sel span { padding: 0 4px; border-radius: 4px; background: #0a64d8; color: #fff; }
+.macos .it .ren { border-color: #0a64d8; }
+.macos .it .ren.selt { background: #b3d7ff; color: #111; }
+.macos .cm { min-width: 190px; padding: 5px; border-radius: 8px; background: rgba(242,241,245,.97); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,.3), 0 0 0 .5px rgba(0,0,0,.25); }
+.macos .cm .mi { height: 22px; padding: 0 10px 0 14px; border-radius: 4px; }
+.macos .cm .mi.hov, .macos .cm .mi.k-act { background: #0a64d8; color: #fff; }
+.macos .cm .mi small { color: #8a8a90; font-size: 10.5px; }
+.macos .cm .mi.hov small, .macos .cm .mi.k-act small { color: #dbe9ff; }
+.macos .cm hr { margin: 4px 8px; }
+.m-gtf { position: absolute; z-index: 45; left: 170px; top: 110px; width: 460px; padding: 8px; border-radius: 12px; background: rgba(246,245,248,.97); box-shadow: 0 20px 50px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.25); }
+.m-gtf-in { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.m-gtf-sug { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #0a64d8; color: #fff; font-size: 11.5px; }
+.m-gtf-sug small { margin-left: auto; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; opacity: .85; }
+.m-atb { flex: none; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 12px; background: var(--app); color: #fff; font-size: 11.5px; }
+.m-atb .m-title { margin: 0 auto; color: #fff; font-weight: 600; }
+.m-srch { width: 150px; height: 20px; padding: 3px 8px; border-radius: 5px; background: rgba(255,255,255,.22); font-size: 10.5px; }
+.m-tabs { flex: none; display: flex; gap: 2px; height: 30px; align-items: flex-end; padding: 0 10px; background: #f3f3f3; border-bottom: 1px solid #e2e2e2; font-size: 11.5px; color: #333; }
+.m-tabs span { padding: 6px 10px; border-bottom: 2px solid transparent; }
+.m-tabs span.on { border-color: var(--app); color: var(--app); font-weight: 600; }
+.m-rv { display: flex; }
+.m-dq { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: #c6f432; }
+.m-dq svg { width: 9px; height: 14px; }
 
 /* cursor, click ring, key badge */
 .wg-cur { position: absolute; left: 0; top: 0; z-index: 100; width: 20px; height: 26px; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
