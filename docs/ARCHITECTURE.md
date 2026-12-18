@@ -93,10 +93,20 @@ the backend replaceable and makes business logic unit-testable without Word.
    formulas, and subscriptions with the receipt upload (`legacy/billing.ts`).
    Sections that need the whole document use Word's and Excel's own API at 1.1,
    which Office 2016 has: the spelling check (`legacy/spell.ts`, Word paragraphs
-   or Excel cells) and AI Writer (`legacy/writer.ts`, Word). The sections in their
+   or Excel cells), AI Writer (`legacy/writer.ts`, Word), templates
+   (`legacy/templates.ts`: the main catalog, planned and written section by
+   section; `legacy/xtemplates.ts`: the Excel workbooks, whose action lists a
+   small ES5 executor runs), formatting (`legacy/format.ts`, Word presets;
+   `legacy/xformat.ts`, Excel formats and cleaning with Undo), the history
+   (`legacy/history.ts`, the server's `/me/history`) and the inbox with support
+   (`legacy/inbox.ts`). A tool that needs a newer API set than the user's Office
+   is left out or skipped, never failing the section. The sections in their
    own files get what they need from `main.ts` as one object (`legacy/kit.ts`),
    so the build's require() has no cycles. Texts: the pane's own, else the main
-   app's locale files, compiled in. Icons: `scripts/legacy-icons.mjs`.
+   app's locale files, compiled in; modules of the main app that read the
+   language through `useI18n()` or need two helpers of the async Office services
+   get small shims instead (`legacy/i18n-shim.ts`, `legacy/xl-shim.ts`, mapped
+   in the build). Icons: `scripts/legacy-icons.mjs`.
    It looks like the main app (same palette, wordmark, Phosphor icons in
    `src/legacy/icons.ts`, hero cards) in IE11-safe CSS; the build copies the
    fonts as woff to `legacy/fonts/`, since IE11 cannot read woff2.

@@ -52,7 +52,7 @@ export function mdToHtml(src: string): string {
       flushList();
       const level = Math.min(3, (m[1] as string).length);
       html += "<h" + level + ">" + inline(m[2] as string) + "</h" + level + ">";
-    } else if ((m = /^\s*[-*•–]\s+(.*)$/.exec(line)) || (m = /^\s*\d{1,3}[.)]\s+(.*)$/.exec(line))) {
+    } else if ((m = /^\s*[-*\u2022\u2013]\s+(.*)$/.exec(line)) || (m = /^\s*\d{1,3}[.)]\s+(.*)$/.exec(line))) {
       flushPara();
       const ordered = /^\s*\d/.test(line);
       if (list && (list as { ordered: boolean }).ordered !== ordered) flushList();
@@ -72,9 +72,108 @@ export function mdToHtml(src: string): string {
 export function mdToText(src: string): string {
   return String(src || "").replace(/\r\n?/g, "\n").split("\n").map((line) => {
     const h = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
-    const l = /^\s*[-*•–]\s+(.*)$/.exec(line);
-    const s = h ? h[1] as string : l ? "• " + l[1] : line;
+    const l = /^\s*[-*\u2022\u2013]\s+(.*)$/.exec(line);
+    const s = h ? h[1] as string : l ? "\u2022 " + l[1] : line;
     return s.replace(/\*\*\*([^*]+?)\*\*\*|\*\*(.+?)\*\*|__(.+?)__/g, (_a, a, b, c) => a || b || c)
       .replace(/\*([^\s*][^*]*?)\*/g, "$1").replace(/`([^`]+)`/g, "$1");
   }).join("\n");
+}
+
+// ── templates ─────────────────────────────────────────────────────────────
+// The template writer's Markdown (backend/src/ai/templates.ts): besides the above, "^^ " centres
+// a line and ">> " puts it on the right, "| a | b |" rows under a "|---|" rule make a table, and
+// "____" is a line to fill in, not emphasis. As HTML Word turns into its own styles.
+
+const BLANK = "\uE000";
+const blankless = (s: string) => s.replace(/_{2,}/g, (m) => new Array(m.length + 1).join(BLANK));
+const inlineT = (s: string) => inline(blankless(s)).split(BLANK).join("_");
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const cellsOf = (line: string) => line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.replace(/^\s+|\s+$/g, ""));
+
+export interface TplLook { font: string; sizePt: number; indentCm: number; align: "justify" | "left" }
+
+/**
+ * Template Markdown to HTML. shift 0 (a whole short document): "#" is the document's title, "##" a
+ * heading. shift 1 (a section of a long work, its heading added apart): "#" and "##" are h2, "###" h3.
+ */
+export function tplToHtml(src: string, shift: 0 | 1, look: TplLook, skipHeading?: string): string {
+  const p = "font-family:'" + look.font + "';font-size:" + look.sizePt + "pt;";
+  const body = p + "text-align:" + look.align + ";text-indent:" + look.indentCm + "cm;margin:0;";
+  const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u0400-\u04FF]+/g, "");
+  let html = "";
+  let list: { ordered: boolean; items: string[] } | null = null;
+  let first = true;
+  const flushList = () => {
+    if (!list) return;
+    const tag = list.ordered ? "ol" : "ul";
+    html += "<" + tag + ' style="margin-top:0;margin-bottom:0">';
+    for (let i = 0; i < list.items.length; i++) html += '<li style="' + p + 'text-align:' + look.align + '">' + list.items[i] + "</li>";
+    html += "</" + tag + ">";
+    list = null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    let m: RegExpExecArray | null;
+    if (!/\S/.test(line) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line) && !/^\s*_{2,}\s*$/.test(line)) {
+      flushList();
+      continue;
+    }
+    if ((m = /^\s*(\^\^|>>)\s?(.*)$/.exec(line)) && /\S/.test(m[2] as string)) {
+      flushList();
+      html += '<p style="' + p + "margin:0;text-indent:0;text-align:" + (m[1] === "^^" ? "center" : "right") + '">' + inlineT(m[2] as string) + "</p>";
+      first = false;
+      continue;
+    }
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] || "")) {
+      flushList();
+      const rows: string[][] = [cellsOf(line)];
+      i += 1;
+      while (i + 1 < lines.length && TABLE_ROW.test(lines[i + 1] as string)) rows.push(cellsOf(lines[++i] as string));
+      const width = (rows[0] as string[]).length;
+      html += '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%">';
+      for (let r = 0; r < rows.length; r++) {
+        html += "<tr>";
+        for (let c = 0; c < width; c++) {
+          const cell = inlineT((rows[r] as string[])[c] || "");
+          html += '<td style="' + p + 'border:1px solid #000">' + (r === 0 ? "<b>" + cell + "</b>" : cell) + "</td>";
+        }
+        html += "</tr>";
+      }
+      html += "</table><p style=\"" + p + "margin:0\">&nbsp;</p>";
+      first = false;
+      continue;
+    }
+    if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
+      flushList();
+      const n = (m[1] as string).length;
+      const text = m[2] as string;
+      if (first && skipHeading && norm(text) === norm(skipHeading)) {
+        first = false;
+        continue;
+      }
+      first = false;
+      if (shift === 0 && n === 1) {
+        html += '<p style="' + p + 'margin:0 0 12pt;text-indent:0;text-align:center;font-size:' + (look.sizePt + 2) + 'pt"><b>' + inlineT(text).toUpperCase() + "</b></p>";
+      } else {
+        const level = shift === 0 ? Math.min(3, n - 1) : n >= 3 ? 3 : 2;
+        html += "<h" + level + ' style="font-family:\'' + look.font + "'\">" + inlineT(text) + "</h" + level + ">";
+      }
+      continue;
+    }
+    if ((m = /^\s*[-*\u2022\u2013]\s+(.*)$/.exec(line)) || (m = /^\s*\d{1,3}[.)]\s+(.*)$/.exec(line))) {
+      const ordered = /^\s*\d/.test(line);
+      if (list && (list as { ordered: boolean }).ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      (list as { items: string[] }).items.push(inlineT(m[1] as string));
+      first = false;
+      continue;
+    }
+    flushList();
+    html += '<p style="' + body + '">' + inlineT(line.replace(/^\s+|\s+$/g, "")) + "</p>";
+    first = false;
+  }
+  flushList();
+  return html;
 }

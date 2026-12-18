@@ -15,6 +15,14 @@ export interface Ctx {
   /** An authenticated call to the server. */
   api<T>(method: string, path: string, body: unknown, done: Done<T>): void;
   errorText(err: ApiErr): string;
+  /** A streamed AI call (Server-Sent Events): onText gets the text so far, done the last event's data. */
+  stream(path: string, body: unknown, onText: (text: string) => void, done: (err: ApiErr | null, data?: Record<string, unknown>, text?: string) => void): void;
+  /** Go to a section of the pane. */
+  goTab(tab: string): void;
+  /** Continue a chat from the history. */
+  openChat(id: string, createdAt: number, messages: Array<{ role: "user" | "assistant"; text: string }>): void;
+  /** A picture from the server (with the account's token) as an object URL; null when it fails. */
+  blobUrl(path: string, done: (url: string | null) => void): void;
   /** Read the AI units left again (after a call that spent some). */
   loadUnits(): void;
   rerender(): void;

@@ -9,8 +9,18 @@ const NAMES = [
   "ChatCircleDots", "Translate", "TextAa", "Function", "User", "SignIn", "PaperPlaneRight", "Sparkle", "Copy", "ArrowRight",
   "PenNib", "TextAUnderline", "SealCheck", "Check", "CheckCircle", "XCircle", "Hourglass", "Crown", "CreditCard", "Paperclip",
   "ArrowLeft", "SkipForward", "Checks", "MicrosoftWordLogo", "MicrosoftExcelLogo", "Stop", "ArrowsClockwise", "SignOut",
+  "FilePlus", "FileText", "Paragraph", "TextAlignLeft", "TextAlignCenter", "TextAlignRight", "TextAlignJustify", "Stamp",
+  "Briefcase", "SlidersHorizontal", "ClockCounterClockwise", "Bell", "Trash", "Image", "Table", "Broom",
+  "Coins", "Hash", "ListNumbers", "CurrencyDollar", "Percent", "CalendarBlank", "TextT", "PaintBrush", "GridFour",
+  "ArrowsOutLineHorizontal", "ArrowsInLineHorizontal", "PushPin", "Eraser", "ChartBar", "Thermometer", "TrendUp",
+  "SortAscending", "SortDescending", "Stack", "Rows", "ArrowCounterClockwise",
+  "Wallet", "Receipt", "Users", "Package", "CalendarCheck", "Bank", "ListChecks", "ChartLineUp",
 ];
-const DUO = new Set(["ChatCircleDots", "Translate", "TextAa", "Function", "PenNib", "TextAUnderline", "SealCheck", "Crown"]);
+const DUO = new Set([
+  "ChatCircleDots", "Translate", "TextAa", "Function", "PenNib", "TextAUnderline", "SealCheck", "Crown", "FilePlus", "FileText",
+  "Paragraph", "ClockCounterClockwise", "Bell", "Table", "Broom", "PaintBrush",
+  "Wallet", "Receipt", "Users", "Package", "CalendarCheck", "Bank", "ListChecks", "ChartLineUp", "Hourglass",
+]);
 
 function weight(src, name) {
   const at = src.indexOf(`"${name}"`);

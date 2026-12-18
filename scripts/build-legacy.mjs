@@ -62,10 +62,23 @@ function load(file) {
   }
   let code = outputText;
   code = code.replace(/require\("(\.[^"]+)"\)/g, (_m, spec) => {
-    const dep = resolve(dirname(file), spec.endsWith(".ts") ? spec : `${spec}.ts`);
+    let dep = resolve(dirname(file), spec.endsWith(".ts") ? spec : `${spec}.ts`);
+    // src/i18n is a React context: the main app's text modules get the language from a shim instead.
+    // The Excel templates' two helpers come from a small ES5 module instead of the async Office services.
+    const shims = {
+      "src/i18n.ts": "src/legacy/i18n-shim.ts",
+      "src/services/office/excelCells.ts": "src/legacy/xl-shim.ts",
+      "src/services/office/excelWorkbook.ts": "src/legacy/xl-shim.ts",
+    };
+    for (const [from, to] of Object.entries(shims)) if (dep === resolve(root, from)) dep = resolve(root, to);
     load(dep);
     return `__req(${ids.get(dep)})`;
   });
+  const bare = /require\("([^".][^"]*)"\)/.exec(code);
+  if (bare) {
+    console.error(`build-legacy: ${relative(root, file)} needs "${bare[1]}", which the lite pane does not have.`);
+    process.exit(1);
+  }
   modules.set(file, code);
 }
 
@@ -91,7 +104,8 @@ try {
 }
 for (const banned of ["Promise", "fetch(", "Object.assign", ".find(", "Symbol", "async ", "await "]) {
   // alifbo's polyfilled String#includes is fine; these are not polyfilled.
-  if (bundle.includes(banned)) {
+  // TypeScript's __assign helper (object spread) falls back to its own loop when Object.assign is missing.
+  if (bundle.replace(/Object\.assign \|\| function/g, "").includes(banned)) {
     console.error(`build-legacy: "${banned}" is not available in Internet Explorer 11.`);
     process.exit(1);
   }

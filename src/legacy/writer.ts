@@ -3,6 +3,7 @@
 
 import { WRITER_GROUPS, type WriterOperation } from "../modules/writer/operations";
 import type { Ctx } from "./kit";
+import { logActivity } from "./history";
 import { mdToHtml, mdToText } from "./md";
 
 const OP_ICON: Record<string, string> = {
@@ -95,6 +96,8 @@ function run(c: Ctx) {
       output = String(res.text || "");
       truncated = !!res.truncated;
       usedScope = op === "generate" ? null : scope;
+      logActivity(c, "writer", c.t("wr.op." + op) + (usedScope ? " \u00b7 " + c.t(usedScope === "selection" ? "common.selection" : "common.document") : ""),
+        op === "generate" ? instr : [instr, text || ""].join("\n\n").replace(/^\s+/, ""), output);
       c.rerender();
       c.loadUnits();
     });
