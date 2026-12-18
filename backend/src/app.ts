@@ -7,6 +7,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import { downloadRoutes } from "./downloads/downloads.js";
 import { adminRoutes } from "./admin/routes.js";
 import { aiRoutes } from "./ai/routes.js";
 import { billingRoutes } from "./billing/payments.js";
@@ -104,6 +105,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   await aiRoutes(app, s);
   await billingRoutes(app, s);
   await donationRoutes(app, s);
+  await downloadRoutes(app, s);
   await adminRoutes(app, s);
 
   return { app, telegram };

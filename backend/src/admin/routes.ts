@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
+import { downloadStats } from "../downloads/downloads.js";
 import { donationAdminRoutes } from "../billing/donations.js";
 import { inboxAdminRoutes } from "../inbox/routes.js";
 import { checkOut, paymentOut, type PaymentRow } from "../billing/payments.js";
@@ -175,6 +176,11 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       a.get("/overview", async (req) => {
         const { days } = parseBody(z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }), req.query);
         return overview(s.db, days);
+      });
+
+      a.get("/downloads", async (req) => {
+        const { days } = parseBody(z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }), req.query);
+        return downloadStats(s.db, days);
       });
 
       /* ───────── accounts ───────── */

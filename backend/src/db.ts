@@ -357,6 +357,17 @@ const MIGRATIONS: string[] = [
      ip      TEXT
    );
    CREATE INDEX device_swaps_user ON device_swaps(user_id, at);`,
+  // Files downloaded from the landing (downloads/downloads.ts): one row a download, no IP kept.
+  `CREATE TABLE downloads (
+     id      INTEGER PRIMARY KEY AUTOINCREMENT,
+     at      TEXT NOT NULL,
+     day     TEXT NOT NULL,
+     file    TEXT NOT NULL,
+     device  TEXT NOT NULL,
+     browser TEXT,
+     visitor TEXT NOT NULL
+   );
+   CREATE INDEX downloads_day ON downloads(day);`,
 ];
 
 export function migrate(db: Db): void {

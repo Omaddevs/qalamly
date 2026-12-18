@@ -325,6 +325,16 @@ export interface Overview {
   recent: (MiniUser & { createdAt: string; linked: Linked })[];
 }
 
+/** Files downloaded from the landing, by device (backend/src/downloads). winRun: the Windows file at work. */
+export interface Downloads {
+  days: number;
+  total: number; prevTotal: number; today: number; allTime: number; visitors: number;
+  runs: number; runsAllTime: number;
+  files: Record<"word" | "excel" | "win" | "winRemove" | "winRun", number>;
+  devices: { device: string; total: number; visitors: number; files: Partial<Record<string, number>> }[];
+  series: { day: string; value: number }[];
+}
+
 export interface Settings {
   plans: Record<Product, ProductPlan>;
   defaultPlans: Record<Product, ProductPlan>;
@@ -475,6 +485,7 @@ export const admin = {
   changePassword: (current: string, next: string) => request<{ ok: true }>("POST", "/password", { current, next }),
 
   overview: (days: number) => request<Overview>("GET", `/overview?days=${days}`),
+  downloads: (days: number) => request<Downloads>("GET", `/downloads?days=${days}`),
 
   userStats: (days: number) => request<UserStats>("GET", `/users/stats?days=${days}`),
   users: (q: UserQuery) => request<UserList>("GET", `/users?${qs({ ...q })}`),

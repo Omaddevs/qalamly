@@ -1,23 +1,26 @@
 // Statistika: accounts, activity and AI use over a period, top users and newest accounts.
 
 import { useState } from "react";
-import { Crown, Hourglass, Lightning, Money, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
-import { admin, PRODUCT_LABEL, PRODUCTS, type Overview } from "./api";
+import { DownloadSimple, Crown, Hourglass, Lightning, Money, Prohibit, Robot, Users as UsersIcon } from "@phosphor-icons/react";
+import { admin, PRODUCT_LABEL, PRODUCTS, type Downloads, type Overview } from "./api";
 import { openUser, openUsers as goUsers } from "./nav";
-import { AreaChart, BarList } from "./charts";
+import { AreaChart, BarList, DayBars } from "./charts";
 import { ago, compact, displayName, fmt, pct } from "./format";
 import { Avatar, Card, Delta, ErrorBox, Kpi, Methods, PageHead, PlanBadge, RANGES, RefreshButton, Segmented, Skeleton, useLoad } from "./ui";
 
 export function Dashboard() {
   const [days, setDays] = useState(30);
   const o = useLoad(() => admin.overview(days), [days]);
+  const d = useLoad(() => admin.downloads(days), [days]);
+  const reload = () => { o.reload(); d.reload(); };
   return (
     <div className="ad-page">
       <PageHead title="Statistika" sub="Foydalanuvchilar, faollik va AI sarfi">
         <Segmented value={days} onChange={setDays} options={RANGES} />
-        <RefreshButton onClick={o.reload} busy={o.busy} />
+        <RefreshButton onClick={reload} busy={o.busy || d.busy} />
       </PageHead>
       {o.error && !o.data ? <ErrorBox error={o.error} onRetry={o.reload} /> : o.data ? <Body o={o.data} /> : <Loading />}
+      {d.error && !d.data ? <ErrorBox error={d.error} onRetry={d.reload} /> : d.data ? <DownloadsCard d={d.data} /> : o.data ? <Skeleton h={260} /> : null}
     </div>
   );
 }
@@ -142,5 +145,70 @@ function Body({ o }: { o: Overview }) {
         </Card>
       </div>
     </>
+  );
+}
+
+const DEVICE_LABEL: Record<string, string> = {
+  Windows: "Windows", macOS: "macOS", Linux: "Linux", ChromeOS: "ChromeOS", iOS: "iPhone / iPad", Android: "Android", other: "Boshqa",
+};
+const FILE_COLS = [
+  { key: "word", label: "Word manifest" },
+  { key: "excel", label: "Excel manifest" },
+  { key: "win", label: "Windows fayli" },
+  { key: "winRemove", label: "Oʻchirish fayli" },
+] as const;
+
+/** Files downloaded from the site (qalamly.uz), by device. */
+function DownloadsCard({ d }: { d: Downloads }) {
+  const num = (n: number | undefined) => (n ? fmt(n) : <span className="ad-muted">—</span>);
+  return (
+    <Card title={<><DownloadSimple size={15} weight="bold" /> Saytdan yuklab olishlar</>}
+      sub={`Oxirgi ${d.days} kun: manifestlar va Windows fayli, qurilmalar boʻyicha. Botlar va havola koʻrinishlari sanalmaydi.`}>
+      <div className="ad-grid-2">
+        <dl className="ad-dl">
+          <div><dt>Yuklab olishlar</dt><dd>{fmt(d.total)} <Delta now={d.total} prev={d.prevTotal} /></dd></div>
+          <div><dt>Yuklab olgan kishilar (kuniga noyob)</dt><dd>{fmt(d.visitors)}</dd></div>
+          <div><dt>Bugun</dt><dd>{fmt(d.today)}</dd></div>
+          <div><dt>Windows fayli ishga tushirildi</dt><dd>{fmt(d.runs)}</dd></div>
+          <div><dt>Hammasi boʻlib (boshidan)</dt><dd>{fmt(d.allTime)}</dd></div>
+        </dl>
+        <DayBars data={d.series} unit="ta yuklab olish" />
+      </div>
+      {d.devices.length ? (
+        <div className="ad-table-wrap">
+          <table className="ad-table compact">
+            <thead>
+              <tr>
+                <th>Qurilma</th>
+                {FILE_COLS.map((c) => <th key={c.key} className="num">{c.label}</th>)}
+                <th className="num">Jami</th>
+                <th className="num">Kishi</th>
+                <th className="num" title="Windows fayli manifestlarni oʻzi yuklab olganda: fayl ishga tushirilgan">Ishga tushirildi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.devices.map((r) => (
+                <tr key={r.device}>
+                  <td><b>{DEVICE_LABEL[r.device] ?? r.device}</b></td>
+                  {FILE_COLS.map((c) => <td key={c.key} className="num">{num(r.files[c.key])}</td>)}
+                  <td className="num"><b>{fmt(r.total)}</b>{d.total ? <span className="ad-muted"> · {pct(r.total / d.total, 0)}</span> : null}</td>
+                  <td className="num">{num(r.visitors)}</td>
+                  <td className="num">{num(r.files.winRun)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td><b>Jami</b></td>
+                {FILE_COLS.map((c) => <td key={c.key} className="num"><b>{fmt(d.files[c.key])}</b></td>)}
+                <td className="num"><b>{fmt(d.total)}</b></td>
+                <td className="num"><b>{fmt(d.visitors)}</b></td>
+                <td className="num"><b>{fmt(d.runs)}</b></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      ) : <p className="ad-muted ad-pad">Bu davrda saytdan hech narsa yuklab olinmagan.</p>}
+    </Card>
   );
 }
