@@ -67,14 +67,22 @@
       <li>Şu ilovaning manifest faylini papkaga nusxalang.</li>
       <li>Ilovani qayta oching: <b>Qöşiş</b> → <b>Qöşimçalar</b> → <b>Mening qöşimçalarim</b> ostida <b>qalamly</b> paydo böladi.</li>
     </ol>
-    <p><b>Windows</b></p>
+    <p><b>Windows (eng oson usul — bitta fayl)</b></p>
     <ol>
-      <li>Kompyuteringizda papka yarating (masalan, <code>C:\qalam</code>), manifestni (yoki ikkalasini) unga köçiring va papkani tarmoqda ulaşing (Properties → Sharing → Share).</li>
-      <li>Word yoki Excel'da: <b>Fayl → Parametrlar → Işonç markazi → Işonç markazi sozlamalari → Işonçli qöşimçalar kataloglari</b> (Trusted Add-in Catalogs).</li>
-      <li>Papkaning tarmoq manzilini kiriting (masalan, <code>\\KOMPYUTER\qalam</code>), <b>Katalog qöşiş</b> ni bosing va <b>Menyuda körsatiş</b> belgisini qöying.</li>
-      <li>Ilovani qayta oching: <b>Qöşiş</b> → <b>Mening qöşimçalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qöşiş</b>.</li>
+      <li><a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> faylini yuklab oling. Brauzer „bu fayl xavfli bölişi mumkin" deb söraşi mumkin — <b>Saqlaş</b> (Keep) ni bosing.</li>
+      <li>Faylni iki marta bosing. Windows ogohlantirsa: <b>Batafsil</b> (More info) → <b>Baribir işga tuşiriş</b> (Run anyway). Fayl ikki manifestni yuklab oladi va Word hamda Excel'ga faqat sizning foydalanuvçingiz uçun qöşadi — administrator huquqi kerak emas.</li>
+      <li>Word va Excel'ni töliq yoping va qayta oching: <b>Bosh sahifa</b> (Home) → <b>qalamly</b>.</li>
     </ol>
-    <p>Windows'da bu usul murakkabroq — brauzerdagi Word yoki Excel orqali sinab köriş tavsiya etiladi.</p>
+    <p class="small">Olib taşlaş uçun: <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> ni yuklab olib, iki marta bosing. Fayl nima qiliş yozilgan oddiy matn — uni Bloknot'da oçib körişingiz mumkin.</p>
+    <details>
+      <summary>Qölda qöşiş (fayl işlamasa)</summary>
+      <ol>
+        <li>Kompyuteringizda papka yarating (masalan, <code>C:\qalam</code>), manifestni (yoki ikkalasini) unga köçiring va papkani tarmoqda ulaşing (Properties → Sharing → Share).</li>
+        <li>Word yoki Excel'da: <b>Fayl → Parametrlar → Işonç markazi → Işonç markazi sozlamalari → Işonçli qöşimçalar kataloglari</b> (Trusted Add-in Catalogs).</li>
+        <li>Papkaning tarmoq manzilini kiriting (masalan, <code>\\KOMPYUTER\qalam</code>), <b>Katalog qöşiş</b> ni bosing va <b>Menyuda körsatiş</b> belgisini qöying.</li>
+        <li>Ilovani qayta oching: <b>Qöşiş</b> → <b>Mening qöşimçalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qöşiş</b>.</li>
+      </ol>
+    </details>
 
     <h3>Obuna va tölov</h3>
     <p>Har bir ilovada kuniga maʼlum miqdorda bepul AI sörov beriladi. Köproq kerak bölsa — oylik obuna oling. Word va Excel obunalari alohida: har biri 30 kunga AI birliklar qöşadi. Obuna plagin içidagi <b>Hisob</b> → <b>Obunalar</b> bölimidan karta orqali tölanadi; tölov tekşirilgaç (odatda bir neça soatda) obuna yoqiladi.</p>
@@ -120,14 +128,22 @@
       <li>Скопируйте в эту папку манифест этого приложения.</li>
       <li>Перезапустите приложение: <b>Вставка</b> → <b>Надстройки</b> → в разделе <b>Мои надстройки</b> появится <b>qalamly</b>.</li>
     </ol>
-    <p><b>Windows</b></p>
+    <p><b>Windows (самый простой способ — один файл)</b></p>
     <ol>
-      <li>Создайте папку (например, <code>C:\qalam</code>), скопируйте в неё манифест (или оба) и откройте к ней общий доступ (Свойства → Доступ → Общий доступ).</li>
-      <li>В Word или Excel: <b>Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Доверенные каталоги надстроек</b>.</li>
-      <li>Введите сетевой путь к папке (например, <code>\\КОМПЬЮТЕР\qalam</code>), нажмите <b>Добавить каталог</b> и отметьте <b>Показывать в меню</b>.</li>
-      <li>Перезапустите приложение: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
+      <li>Скачайте файл <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a>. Браузер может спросить, не опасен ли файл, — нажмите <b>Сохранить</b> (Keep).</li>
+      <li>Дважды щёлкните по файлу. Если Windows предупредит: <b>Подробнее</b> (More info) → <b>Выполнить в любом случае</b> (Run anyway). Файл скачает оба манифеста и добавит надстройку в Word и Excel только для вашего пользователя — права администратора не нужны.</li>
+      <li>Полностью закройте Word и Excel и откройте снова: <b>Главная</b> (Home) → <b>qalamly</b>.</li>
     </ol>
-    <p>В Windows этот способ сложнее — рекомендуем попробовать через Word или Excel в браузере.</p>
+    <p class="small">Чтобы удалить: скачайте <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> и дважды щёлкните по нему. Файл — обычный текст с описанием действий, его можно открыть в Блокноте.</p>
+    <details>
+      <summary>Вручную (если файл не сработал)</summary>
+      <ol>
+        <li>Создайте папку (например, <code>C:\qalam</code>), скопируйте в неё манифест (или оба) и откройте к ней общий доступ (Свойства → Доступ → Общий доступ).</li>
+        <li>В Word или Excel: <b>Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Доверенные каталоги надстроек</b>.</li>
+        <li>Введите сетевой путь к папке (например, <code>\\КОМПЬЮТЕР\qalam</code>), нажмите <b>Добавить каталог</b> и отметьте <b>Показывать в меню</b>.</li>
+        <li>Перезапустите приложение: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
+      </ol>
+    </details>
     <h3>Подписка и оплата</h3>
     <p>В каждом приложении есть бесплатные AI-запросы на день. Если нужно больше — оформите месячную подписку. Подписки на Word и Excel отдельные: каждая добавляет AI-единицы на 30 дней. Оплата картой в самой надстройке: <b>Аккаунт</b> → <b>Подписки</b>; после проверки платежа (обычно за несколько часов) подписка включается.</p>
     <h3>Решение проблем</h3>
@@ -170,14 +186,22 @@
       <li>Copy that app's manifest file into the folder.</li>
       <li>Restart the app: <b>Insert</b> → <b>Add-ins</b> → <b>qalamly</b> appears under <b>My Add-ins</b>.</li>
     </ol>
-    <p><b>Windows</b></p>
+    <p><b>Windows (easiest — one file)</b></p>
     <ol>
-      <li>Create a folder (for example <code>C:\qalam</code>), copy the manifest (or both) into it and share the folder (Properties → Sharing → Share).</li>
-      <li>In Word or Excel: <b>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</b>.</li>
-      <li>Enter the folder's network path (for example <code>\\COMPUTER\qalam</code>), click <b>Add catalog</b> and tick <b>Show in Menu</b>.</li>
-      <li>Restart the app: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
+      <li>Download <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a>. Your browser may ask whether the file is safe — click <b>Keep</b>.</li>
+      <li>Double-click the file. If Windows warns you: <b>More info</b> → <b>Run anyway</b>. It downloads both manifests and adds the add-in to Word and Excel for your Windows user only — no admin rights needed.</li>
+      <li>Close Word and Excel completely and open them again: <b>Home</b> → <b>qalamly</b>.</li>
     </ol>
-    <p>This is more involved on Windows — we recommend trying Word or Excel on the web instead.</p>
+    <p class="small">To remove it: download <a href="qalamly-windows-remove.cmd" download>qalamly-windows-remove.cmd</a> and double-click it. The file is plain text that says what it does — you can open it in Notepad.</p>
+    <details>
+      <summary>By hand (if the file doesn't work)</summary>
+      <ol>
+        <li>Create a folder (for example <code>C:\qalam</code>), copy the manifest (or both) into it and share the folder (Properties → Sharing → Share).</li>
+        <li>In Word or Excel: <b>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</b>.</li>
+        <li>Enter the folder's network path (for example <code>\\COMPUTER\qalam</code>), click <b>Add catalog</b> and tick <b>Show in Menu</b>.</li>
+        <li>Restart the app: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
+      </ol>
+    </details>
     <h3>Subscription and payment</h3>
     <p>Each app comes with free AI requests every day. If you need more, take a monthly subscription. Word and Excel are subscribed to separately: each subscription adds AI units for 30 days. Pay by card inside the add-in under <b>Account</b> → <b>Subscriptions</b>; the subscription turns on once the payment is checked (usually within a few hours).</p>
     <h3>Troubleshooting</h3>
