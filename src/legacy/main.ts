@@ -1,245 +1,122 @@
-// The lite pane: what Office 2016 and 2019 get. They open add-ins in Internet Explorer 11, where the
-// main app (React 19, Fluent UI 9) cannot run, and they lack the Word/Excel API sets it needs.
-// taskpane.html loads this file instead when the engine is too old (see its inline check).
+// The pane for Office 2016 and 2019. They open add-ins in Internet Explorer 11, where the main app
+// (React 19, Fluent UI 9) cannot run. taskpane.html loads this file instead when the engine is too
+// old (see its inline check). It is the same app: the sections write the React views' markup and
+// class names, drawn by the main app's own stylesheet made readable to IE11 (scripts/legacy-css.mjs),
+// and use the main app's modules and Office services wherever they run here.
 //
-// Rules for this file, so it still runs once compiled to ES5 (scripts/build-legacy.mjs):
-//   - no async/await, Promise, fetch, Map/Set iteration, for…of over anything but arrays,
-//     String#includes/startsWith (polyfilled below only for alifbo.ts), Object.assign, Array#find;
-//   - Office: only the Common API (getSelectedDataAsync / setSelectedDataAsync), which Word and
-//     Excel have had since Office 2013 with no requirement sets;
-//   - CSS: no custom properties, no grid.
+// Rules, so it still runs once compiled to ES5 (scripts/build-legacy.mjs checks them):
+//   - only what ES5 has plus src/legacy/polyfills.ts (Promise, so async/await work; the common
+//     Array/String/Object methods). No fetch, Symbol, iterating a Map or Set, matchAll, /u regexes;
+//   - Office: Word and Excel API 1.1-1.3 (Office 2016+); newer sets only after checking them;
+//   - CSS for this pane's own pieces: no custom properties, no grid, no gap.
 // The server is the same as the main app's: same accounts, units, device limit and error codes.
 
-import { convert, detectScript, type Script } from "../modules/transliteration/alifbo";
+// First: what IE11 lacks, before any other module runs.
+import "./polyfills";
 import { en as MAIN_EN } from "../i18n/locales/en";
 import { ru as MAIN_RU } from "../i18n/locales/ru";
 import { uz as MAIN_UZ } from "../i18n/locales/uz";
-import { billingView, bindBilling, resetBilling } from "./billing";
+import type { AuthUser } from "../services/auth/authService";
+import type { BackendFeatures } from "../services/api/health";
+import { ACCOUNT_CSS, accountKey, accountView, bindAccount, bindGate, gateOpen, gateView, openAccountPage, openGate, resetAccount, showRemoved } from "./account";
+import { BILLING_CSS, currentPlan, loadBilling, resetBilling, tickBilling } from "./billing";
+import { bindDonate, DONATE_CSS, donateKey, donateView, openDonate, resetDonate } from "./donate";
+import { bindNotices, noticesHtml, resetNotices, watchPayments } from "./notices";
+import { bindPopover, closePopover, closePopoverOutside, POPOVER_CSS, popoverHtml, popoverOpen, togglePopover } from "./popovers";
+import { bindSettings, SETTINGS_CSS, settingsView } from "./settings";
 import { ICONS } from "./icons";
 import type { ApiErr, Ctx, Done } from "./kit";
-import { mdToHtml, mdToText } from "./md";
-import { bindFormat, formatView } from "./format";
+import { mdToText, mdToWordHtml } from "./md";
+import { mdView } from "./mdview";
+import { bindFormat, FORMAT_CSS, formatView } from "./format";
 import { bindXFormat, resetXFormat, xformatView } from "./xformat";
 import { bindXTemplates, resetXTemplates, xtemplatesView } from "./xtemplates";
-import { bindHistory, historyView, logActivity, newId, refreshHistory, resetHistory, saveChat } from "./history";
-import { bindInbox, inboxBadge, inboxView, pollInbox, resetInbox } from "./inbox";
-import { bindSpell, resetSpell, spellView } from "./spell";
+import { bindHistory, historyView, newId, refreshHistory, resetHistory, saveChat } from "./history";
+import { bindInbox, closeInbox, INBOX_CSS, inboxBadge, inboxView, openInbox, pollInbox, resetInbox } from "./inbox";
+import { bindReview, resetReview, reviewView } from "./review";
+import { bindXTranslate, resetXTranslate, xTranslateView } from "./xtranslate";
+import { bindFormulas, formulasView, resetFormulas } from "./formulas";
 import { bindTemplates, resetTemplates, templatesView } from "./templates";
 import { bindWriter, resetWriter, writerView } from "./writer";
 import { applyActions, cardHtml, CARD_CSS, readActions, readOutline, type Outline } from "./wordchat";
+import { bindProblem, closeMenus, describe, problemHtml, UI_CSS, wrapText, type Problem } from "./ui";
+import { bindTranslate, resetTranslate, translateView } from "./translate";
+import { bindTranslit, syncAutoConvert, translitView } from "./translit";
+import { wrote } from "./autoconvert";
+import { ACCEPT as FILE_ACCEPT, readFile } from "./files";
 import { applyXlActions, readWorkbook, readXlActions, sheetsDeleted, undoXlActions, XL_CARD_CSS, xlCardHtml, type UndoStep, type Workbook } from "./xlchat";
 import type { ExcelAction, ExcelActionResult } from "../services/office/excelActions";
 import type { ActionResult, WordAction } from "../services/office/wordActions";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
-
-// ── polyfills the shared modules need (IE11) ───────────────────────────────
-/* eslint-disable no-extend-native */
-// formatting/presets.ts
-const NUM = Number as unknown as { isFinite?: (v: unknown) => boolean };
-if (!NUM.isFinite) NUM.isFinite = (v: unknown) => typeof v === "number" && isFinite(v);
-// Array.from, for the main app's Excel templates (src/modules/excelKit/excelTemplates.ts).
-const ARR = Array as unknown as { from?: (src: { length: number }, fn?: (v: unknown, i: number) => unknown) => unknown[] };
-if (!ARR.from) {
-  ARR.from = (src: { length: number }, fn?: (v: unknown, i: number) => unknown) => {
-    const out: unknown[] = [];
-    const list = src as unknown as Record<number, unknown>;
-    for (let i = 0; i < src.length; i++) out.push(fn ? fn(list[i], i) : list[i]);
-    return out;
-  };
-}
-// Object.values, for the main app's template search (src/modules/templates/catalog.ts).
-const OBJ = Object as unknown as { values?: (o: Record<string, unknown>) => unknown[] };
-if (!OBJ.values) {
-  OBJ.values = (o: Record<string, unknown>) => {
-    const out: unknown[] = [];
-    for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) out.push(o[k]);
-    return out;
-  };
-}
-const SP = String.prototype as unknown as { includes?: unknown };
-if (!SP.includes) {
-  (String.prototype as unknown as { includes: (s: string, from?: number) => boolean }).includes = function (this: string, s: string, from?: number) {
-    return this.indexOf(s, from || 0) !== -1;
-  };
-}
+/** The stylesheet's content hash (scripts/build-legacy.mjs), so a changed one is fetched again. */
+declare const __CSS_HASH__: string;
 
 // ── text ──────────────────────────────────────────────────────────────────
 type Lang = "uz" | "ru" | "en";
 type Dict = Record<string, string>;
 
 const UZ: Dict = {
-  heroChat1: "Hujjatingiz uçun", heroChat2: "AI yordamçi", heroChat1X: "Jadvallaringiz uçun", heroChat2X: "AI yordamçi",
-  heroChatSub: "Savol bering, matn yozdiring yoki tahrirlang — javobni bir bosişda hujjatga qöyasiz.",
-  heroChatSubX: "Savol bering yoki ma'lumotni tahlil qildiring — javobni bir bosişda katakka yozasiz.",
-  trEyebrow: "Tarjima · 7 til", trTitle: "Matnni", trTitleEm: "tarjima qiling", trSub: "Natijani avval köring — hujjat faqat «Almaştiriş»ni bosganingizda özgaradi.",
-  tlEyebrow: "Alifbo · internetsiz", tlTitle: "Yozuvni", tlTitleEm: "bir zumda öğiring", tlSub: "Joriy lotin, yangi lotin va kirill orasida — qat'iy qoidalar asosida, AI'siz.",
-  fxEyebrow: "Excel · formula", fxTitle: "Söz bilan", fxTitleEm: "formula", fxSub: "Nimani hisoblaş kerakligini yozing — formulani tayyorlab, katakka yozib beraman.",
-  idea1: "Rasmiy uslubda qayta yoz", idea2: "Imlo xatolarini tuzat", idea3: "Qisqaça mazmunini yoz",
-  idea1X: "Bu ustunlar nimani bildiradi?", idea2X: "Jamini qaysi formula bilan hisoblayman?", idea3X: "Bu ma'lumotdan xulosa yoz",
-  ideas: "Masalan", answer: "Javob",
   lite: "Yengil",
   more: "Batafsil",
-  tabChat: "AI chat", tabTr: "Tarjima", tabTl: "Kirill ↔ Lotin", tabFx: "Formula",
   login: "Kiriş", signup: "Röyxatdan ötiş", logout: "Çiqiş", account: "Hisob",
-  loginField: "Email yoki telefon", password: "Parol", name: "Ism (ixtiyoriy)",
-  submitLogin: "Kiriş", submitSignup: "Hisob yaratiş",
-  orTelegram: "yoki", viaTelegram: "Telegram orqali",
+  password: "Parol", name: "Ism (ixtiyoriy)",
   phone: "Telefon raqam", tgStart: "Davom etiş", tgOpen: "Telegram'da oçiş",
-  tgWait: "Telegram botida raqamingizni tasdiqlang, söng şu yerga qayting…",
-  tgCode: "Botdan kelgan 6 xonali kod", tgVerify: "Tasdiqlaş", tgExpired: "Vaqt tugadi. Qaytadan boşlang.",
-  needLogin: "AI funksiyalar uçun hisobingizga kiring. Kirill ↔ Lotin hisobsiz işlaydi.",
   units: "AI birlik qoldi: {n}",
-  chatHint: "Savol yoki topşiriq yozing. Masalan: «Belgilangan matnni rasmiy uslubda qayta yoz».",
-  withSel: "Belgilangan matnni ham yuboriş", withSelX: "Belgilangan kataklarni ham yuboriş",
   send: "Yuboriş", newChat: "Yangi suhbat", thinking: "Javob tayyorlanmoqda…",
-  insert: "Hujjatga qöyiş", insertX: "Katakka qöyiş", copy: "Nusxa oliş", copied: "Nusxa olindi",
+  insert: "Hujjatga qöyiş", copy: "Nusxa oliş", copied: "Nusxa olindi",
   inserted: "Qöyildi. Word'da Ctrl+Z bilan qaytarasiz.", insertedX: "Yozildi.",
-  trTo: "Qaysi tilga", trRun: "Belgilangan matnni tarjima qiliş", trRunX: "Belgilangan kataklarni tarjima qiliş",
-  replace: "Almaştiriş", trDoneX: "{n} ta katak tarjima qilindi.",
-  tlTo: "Qaysi yozuvga", tlOld: "Lotin (joriy)", tlNew: "Yangi lotin (Ö, Ğ, Ş, Ç)", tlCyr: "Kirill",
-  tlRun: "Belgilangan matnni öğiriş", tlRunX: "Belgilangan kataklarni öğiriş", tlDoneX: "{n} ta katak öğirildi.",
-  tlNote: "Internetsiz va hisobsiz işlaydi. Almaştirişda Word matn formatini (qalin, kursiv) saqlamaydi — Ctrl+Z bilan qaytariş mumkin.",
-  fxHint: "Formula nima qilişi kerak? Masalan: «B ustundagi summalarning yiğindisi».",
-  fxRun: "Formula yoziş", fxWrite: "Katakka yoziş",
-  emptySel: "Avval hujjatda matn yoki kataklarni belgilang.",
-  tooLong: "Belgilangan matn juda uzun. Kiçikroq qismini belgilang.",
-  noCells: "Belgilangan kataklarda matn yöq.",
   errNet: "Server bilan aloqa yöq. Internetni tekşirib, qayta urinib köring.",
   errGeneric: "Xatolik yuz berdi. Qayta urinib köring.",
-  errOffice: "Office belgilangan joyni öqiy olmadi: {m}",
   quotaMore: "Köproq AI birlik uçun oylik obuna oling: brauzerdagi Word yoki Excel'da qalamly → Hisob → Obunalar.",
-  devTitle: "Qurilmalar limiti", devText: "Bu obuna bitta qurilmada işlaydi. Davom etiş uçun eski qurilmani öçiring:",
-  devRemove: "Öçiriş va kiriş", devLast: "Oxirgi marta: {d}", devSwaps: "30 kunda almaştiriş: {u}/{m}",
   removed: "Hisobingiz boşqa qurilmada oçildi, şu yerdan çiqarildingiz.",
-  you: "Siz", ai: "qalamly",
+  ai: "qalamly",
   needApi: "Bu bölim uçun Office 2016 yoki yangiroq kerak.",
-  xspTitle: "Kataklarni imlo böyiça", xspTitleEm: "tekşiring", xspRun: "Tekşiriş", xspNone: "Xato topilmadi.",
-  xspSub: "AI matnli kataklarni öqib, imlo, grammatika va tiniş belgilari xatolarini topadi. Formulalar va raqamlarga tegilmaydi.",
-  xNoText: "Tanlangan joyda matnli katak yöq.", xErr: "Excel bilan işlab bölmadi. Qayta urinib köring.",
-  xTooMany: "Kataklar juda köp: kiçikroq qismini tanlang.", xUndo: "Qaytariş",
-  xUndoNote: "Excel'da plagin özgarişlarini Ctrl+Z qaytarmaydi: «Qaytariş» tugmasidan foydalaning.",
   xDedupe: "{count} ta takroriy qator öçirildi.",
 };
 
 const RU: Dict = {
-  heroChat1: "AI-помощник", heroChat2: "для документов", heroChat1X: "AI-помощник", heroChat2X: "для таблиц",
-  heroChatSub: "Задайте вопрос, попросите написать или отредактировать текст — ответ вставляется в документ одним нажатием.",
-  heroChatSubX: "Задайте вопрос или попросите разобрать данные — ответ записывается в ячейку одним нажатием.",
-  trEyebrow: "Перевод · 7 языков", trTitle: "Переведите", trTitleEm: "ваш текст", trSub: "Сначала посмотрите результат — документ изменится только по кнопке «Заменить».",
-  tlEyebrow: "Алфавит · без интернета", tlTitle: "Меняйте алфавит", tlTitleEm: "мгновенно", tlSub: "Между текущей латиницей, новой латиницей и кириллицей — по строгим правилам, без ИИ.",
-  fxEyebrow: "Excel · формула", fxTitle: "Формула", fxTitleEm: "словами", fxSub: "Опишите, что нужно посчитать, — я составлю формулу и запишу её в ячейку.",
-  idea1: "Перепиши в официальном стиле", idea2: "Исправь орфографию", idea3: "Напиши краткое содержание",
-  idea1X: "Что означают эти столбцы?", idea2X: "Какой формулой посчитать итог?", idea3X: "Сделай вывод по этим данным",
-  ideas: "Например", answer: "Ответ",
   lite: "Лайт",
   more: "Подробнее",
-  tabChat: "AI-чат", tabTr: "Перевод", tabTl: "Кириллица ↔ латиница", tabFx: "Формула",
   login: "Вход", signup: "Регистрация", logout: "Выйти", account: "Аккаунт",
-  loginField: "Email или телефон", password: "Пароль", name: "Имя (необязательно)",
-  submitLogin: "Войти", submitSignup: "Создать аккаунт",
-  orTelegram: "или", viaTelegram: "Через Telegram",
+  password: "Пароль", name: "Имя (необязательно)",
   phone: "Номер телефона", tgStart: "Продолжить", tgOpen: "Открыть в Telegram",
-  tgWait: "Подтвердите номер в боте Telegram и вернитесь сюда…",
-  tgCode: "6-значный код из бота", tgVerify: "Подтвердить", tgExpired: "Время истекло. Начните заново.",
-  needLogin: "Для функций AI войдите в аккаунт. Кириллица ↔ латиница работает без аккаунта.",
   units: "Осталось AI-единиц: {n}",
-  chatHint: "Напишите вопрос или задачу. Например: «Перепиши выделенный текст официально».",
-  withSel: "Отправить и выделенный текст", withSelX: "Отправить и выделенные ячейки",
   send: "Отправить", newChat: "Новый чат", thinking: "Готовим ответ…",
   insert: "Вставить в документ", insertX: "Вставить в ячейку", copy: "Копировать", copied: "Скопировано",
   inserted: "Вставлено. Отменить — Ctrl+Z в Word.", insertedX: "Записано.",
-  trTo: "На какой язык", trRun: "Перевести выделенный текст", trRunX: "Перевести выделенные ячейки",
-  replace: "Заменить", trDoneX: "Переведено ячеек: {n}.",
-  tlTo: "В какую письменность", tlOld: "Латиница (текущая)", tlNew: "Новая латиница (Ö, Ğ, Ş, Ç)", tlCyr: "Кириллица",
-  tlRun: "Преобразовать выделенный текст", tlRunX: "Преобразовать выделенные ячейки", tlDoneX: "Преобразовано ячеек: {n}.",
-  tlNote: "Работает без интернета и аккаунта. При замене Word не сохраняет оформление (жирный, курсив) — отменить можно через Ctrl+Z.",
-  fxHint: "Что должна делать формула? Например: «Сумма значений в столбце B».",
-  fxRun: "Написать формулу", fxWrite: "Записать в ячейку",
-  emptySel: "Сначала выделите текст или ячейки в документе.",
-  tooLong: "Выделенный текст слишком длинный. Выделите часть поменьше.",
-  noCells: "В выделенных ячейках нет текста.",
   errNet: "Нет связи с сервером. Проверьте интернет и попробуйте снова.",
   errGeneric: "Произошла ошибка. Попробуйте снова.",
-  errOffice: "Office не смог прочитать выделение: {m}",
   quotaMore: "Чтобы получить больше AI-единиц, оформите месячную подписку: qalamly в Word или Excel в браузере → Аккаунт → Подписки.",
-  devTitle: "Лимит устройств", devText: "Эта подписка работает на одном устройстве. Чтобы продолжить, удалите старое устройство:",
-  devRemove: "Удалить и войти", devLast: "Последний раз: {d}", devSwaps: "Замен за 30 дней: {u}/{m}",
   removed: "Аккаунт открыт на другом устройстве, здесь вы вышли из него.",
-  you: "Вы", ai: "qalamly",
+  ai: "qalamly",
   needApi: "Для этого раздела нужен Office 2016 или новее.",
-  xspTitle: "Проверьте", xspTitleEm: "орфографию ячеек", xspRun: "Проверить", xspNone: "Ошибок не найдено.",
-  xspSub: "ИИ читает текстовые ячейки и находит орфографические, грамматические и пунктуационные ошибки. Формулы и числа не трогает.",
-  xNoText: "Там нет ячеек с текстом.", xErr: "Не удалось поработать с Excel. Попробуйте ещё раз.",
-  xTooMany: "Слишком много ячеек: выберите часть поменьше.", xUndo: "Отменить",
-  xUndoNote: "Ctrl+Z в Excel не отменяет изменения надстройки: используйте кнопку «Отменить».",
   xDedupe: "Удалено повторяющихся строк: {count}.",
 };
 
 const EN: Dict = {
-  heroChat1: "Your document's", heroChat2: "AI assistant", heroChat1X: "Your spreadsheet's", heroChat2X: "AI assistant",
-  heroChatSub: "Ask a question, have text written or edited — put the answer into the document in one click.",
-  heroChatSubX: "Ask a question or have your data explained — write the answer into a cell in one click.",
-  trEyebrow: "Translate · 7 languages", trTitle: "Translate", trTitleEm: "your text", trSub: "See the result first — the document changes only when you press Replace.",
-  tlEyebrow: "Alphabet · offline", tlTitle: "Switch scripts", tlTitleEm: "in an instant", tlSub: "Between current Latin, new Latin and Cyrillic — by strict rules, without AI.",
-  fxEyebrow: "Excel · formula", fxTitle: "Formulas", fxTitleEm: "in words", fxSub: "Describe what to calculate — I'll build the formula and write it into the cell.",
-  idea1: "Rewrite in a formal style", idea2: "Fix the spelling", idea3: "Write a short summary",
-  idea1X: "What do these columns mean?", idea2X: "Which formula gives the total?", idea3X: "Sum up what this data shows",
-  ideas: "For example", answer: "Answer",
   lite: "Lite",
   more: "More",
-  tabChat: "AI Chat", tabTr: "Translate", tabTl: "Cyrillic ↔ Latin", tabFx: "Formula",
   login: "Log in", signup: "Sign up", logout: "Log out", account: "Account",
-  loginField: "Email or phone", password: "Password", name: "Name (optional)",
-  submitLogin: "Log in", submitSignup: "Create account",
-  orTelegram: "or", viaTelegram: "With Telegram",
+  password: "Password", name: "Name (optional)",
   phone: "Phone number", tgStart: "Continue", tgOpen: "Open in Telegram",
-  tgWait: "Confirm your number in the Telegram bot, then come back here…",
-  tgCode: "6-digit code from the bot", tgVerify: "Confirm", tgExpired: "Time ran out. Start again.",
-  needLogin: "Sign in to use the AI features. Cyrillic ↔ Latin works without an account.",
   units: "AI units left: {n}",
-  chatHint: "Type a question or task. For example: “Rewrite the selected text in a formal style”.",
-  withSel: "Also send the selected text", withSelX: "Also send the selected cells",
   send: "Send", newChat: "New chat", thinking: "Writing the answer…",
   insert: "Insert into document", insertX: "Put in cell", copy: "Copy", copied: "Copied",
   inserted: "Inserted. Undo with Ctrl+Z in Word.", insertedX: "Written.",
-  trTo: "Into", trRun: "Translate the selected text", trRunX: "Translate the selected cells",
-  replace: "Replace", trDoneX: "{n} cells translated.",
-  tlTo: "Into", tlOld: "Latin (current)", tlNew: "New Latin (Ö, Ğ, Ş, Ç)", tlCyr: "Cyrillic",
-  tlRun: "Convert the selected text", tlRunX: "Convert the selected cells", tlDoneX: "{n} cells converted.",
-  tlNote: "Works offline and without an account. Replacing loses Word formatting (bold, italics) — Ctrl+Z undoes it.",
-  fxHint: "What should the formula do? For example: “Sum of the amounts in column B”.",
-  fxRun: "Write the formula", fxWrite: "Write into the cell",
-  emptySel: "Select some text or cells in the document first.",
-  tooLong: "The selected text is too long. Select a smaller part.",
-  noCells: "The selected cells have no text.",
   errNet: "Can't reach the server. Check your connection and try again.",
   errGeneric: "Something went wrong. Please try again.",
-  errOffice: "Office couldn't read the selection: {m}",
   quotaMore: "For more AI units, get a monthly subscription: qalamly in Word or Excel on the web → Account → Subscriptions.",
-  devTitle: "Device limit", devText: "This subscription works on one device. To go on, remove the old device:",
-  devRemove: "Remove and sign in", devLast: "Last used: {d}", devSwaps: "Changes in 30 days: {u}/{m}",
   removed: "Your account was opened on another device, so you were signed out here.",
-  you: "You", ai: "qalamly",
+  ai: "qalamly",
   needApi: "This section needs Office 2016 or later.",
-  xspTitle: "Check the cells'", xspTitleEm: "spelling", xspRun: "Check", xspNone: "No mistakes found.",
-  xspSub: "AI reads the text cells and finds spelling, grammar and punctuation mistakes. Formulas and numbers are left alone.",
-  xNoText: "There are no text cells there.", xErr: "Could not work with Excel. Please try again.",
-  xTooMany: "Too many cells: choose a smaller part.", xUndo: "Undo",
-  xUndoNote: "Ctrl+Z in Excel does not undo add-in changes: use the Undo button.",
   xDedupe: "{count} duplicate rows removed.",
 };
 
 const DICTS: Record<Lang, Dict> = { uz: UZ, ru: RU, en: EN };
 /** The main app's words (src/i18n), for the sections that work like its own. */
 const MAIN: Record<Lang, Dict> = { uz: MAIN_UZ as Dict, ru: MAIN_RU as Dict, en: MAIN_EN as Dict };
-const LANG_NAMES: Record<Lang, Record<string, string>> = {
-  uz: { uz: "Özbek", ru: "Rus", en: "Ingliz", tr: "Turk", de: "Nemis", it: "Italyan", fr: "Fransuz" },
-  ru: { uz: "Узбекский", ru: "Русский", en: "Английский", tr: "Турецкий", de: "Немецкий", it: "Итальянский", fr: "Французский" },
-  en: { uz: "Uzbek", ru: "Russian", en: "English", tr: "Turkish", de: "German", it: "Italian", fr: "French" },
-};
-const TR_LANGS = ["uz", "ru", "en", "tr", "de", "it", "fr"];
 
 let lang: Lang = "uz";
 function t(key: string, vars?: Record<string, string | number>): string {
@@ -348,10 +225,10 @@ function send<T>(method: string, path: string, body: unknown, withCredentials: b
   xhr.send(body !== undefined ? JSON.stringify(body) : null);
 }
 
-interface User { id: string; name: string | null; email: string | null; phone: string | null; isGuest?: boolean }
-interface Session { accessToken: string; user: User }
+interface Session { accessToken: string; user: AuthUser }
 
-let user: User | null = null;
+let user: AuthUser | null = null;
+let restoring = true;
 let refreshing: Array<(ok: boolean) => void> | null = null;
 
 /** One refresh at a time: the server rotates the refresh token and treats a reused one as theft. */
@@ -370,9 +247,11 @@ function refresh(done: (ok: boolean) => void) {
       token = null;
       if (err && err.code === "DEVICE_REMOVED") {
         user = null;
-        notice = t("removed");
+        showRemoved();
+        page = "";
+        accountOpen = true;
       }
-      if (err && err.code === "DEVICE_LIMIT") showDeviceLimit(err, "refresh");
+      if (err && err.code === "DEVICE_LIMIT") openGate(err, "refresh");
     }
     const waiting = refreshing || [];
     refreshing = null;
@@ -399,10 +278,13 @@ function api<T>(method: string, path: string, body: unknown, done: Done<T>) {
  * A streamed AI call (Server-Sent Events): the text so far goes to onText as it comes, the "done"
  * event's data to done. Internet Explorer gives the response as it grows (readyState 3).
  */
-function stream(path: string, body: unknown, onText: (text: string) => void, done: (err: ApiErr | null, data?: Record<string, unknown>, text?: string) => void) {
+function stream(path: string, body: unknown, onText: (text: string) => void, done: (err: ApiErr | null, data?: Record<string, unknown>, text?: string) => void): () => void {
   let tried = false;
+  let stopped = false;
+  let current: XMLHttpRequest | null = null;
   const go = () => {
     const xhr = new XMLHttpRequest();
+    current = xhr;
     xhr.open("POST", __API_BASE__ + "/" + path, true);
     xhr.timeout = 300000;
     xhr.setRequestHeader("Accept", "text/event-stream");
@@ -417,11 +299,12 @@ function stream(path: string, body: unknown, onText: (text: string) => void, don
     let text = "";
     let finished = false;
     const finish = (err: ApiErr | null, data?: Record<string, unknown>) => {
-      if (finished) return;
+      if (finished || stopped) return;
       finished = true;
       done(err, data, text);
     };
     const parse = () => {
+      if (stopped) return;
       const all = xhr.responseText || "";
       buf += all.slice(seen);
       seen = all.length;
@@ -471,6 +354,7 @@ function stream(path: string, body: unknown, onText: (text: string) => void, don
       if (xhr.status === 401 && !tried) {
         tried = true;
         return refresh((ok) => {
+          if (stopped) return;
           if (ok) return go();
           user = null;
           render();
@@ -490,19 +374,21 @@ function stream(path: string, body: unknown, onText: (text: string) => void, don
     xhr.send(JSON.stringify(body));
   };
   go();
+  // Stopped: nothing more is reported.
+  return () => {
+    stopped = true;
+    if (current) current.abort();
+  };
 }
 
 function sessionCall(path: string, body: unknown, done: (err: ApiErr | null) => void) {
   send<Session>("POST", path, body, true, (err, res) => {
     if (err) {
-      if (err.code === "DEVICE_LIMIT") showDeviceLimit(err, "signin");
+      if (err.code === "DEVICE_LIMIT") openGate(err, "signin");
       return done(err);
     }
     if (!res || typeof res.accessToken !== "string" || !res.user) return done({ status: 500 });
-    token = res.accessToken;
-    user = res.user;
-    notice = "";
-    loadUnits();
+    startSession(res);
     done(null);
   });
 }
@@ -514,30 +400,38 @@ function errorText(err: ApiErr): string {
   return s;
 }
 
+function startSession(res: Session) {
+  token = res.accessToken;
+  user = res.user;
+  loadUnits();
+  pollInbox(ctx);
+}
+
+/** The Google window's message: { accessToken, user }, or { error }; checked like any other input. */
+function acceptSession(message: string, done: (err: ApiErr | null) => void) {
+  let b: Partial<Session> & { error?: { code?: string; message?: string; data?: Record<string, unknown> } } | null = null;
+  try {
+    b = JSON.parse(message);
+  } catch (e) {
+    b = null;
+  }
+  if (b && b.error) {
+    const err: ApiErr = { status: 400, code: String(b.error.code || ""), message: typeof b.error.message === "string" ? b.error.message.slice(0, 300) : undefined, data: b.error.data };
+    if (err.code === "DEVICE_LIMIT") openGate(err, "signin");
+    return done(err);
+  }
+  if (!b || typeof b.accessToken !== "string" || !b.user || typeof b.user.id !== "string") return done({ status: 400 });
+  startSession({ accessToken: b.accessToken, user: b.user });
+  done(null);
+}
+
+/** What is left of the plan, for the header (after a call that spent some, too). */
 function loadUnits() {
-  if (!user) return;
-  api<{ usage?: { products?: Record<string, { available?: number; free?: { remaining: number; limit: number }; subscription?: { active: boolean; unitsLeft: number } | null }> } }>("GET", "me/subscription", undefined, (err, res) => {
-    const p = !err && res && res.usage && res.usage.products ? res.usage.products[app] : null;
-    if (!p) return;
-    const sub = p.subscription && p.subscription.active ? p.subscription : null;
-    plan = { pro: !!sub, units: sub ? sub.unitsLeft : 0, left: p.free ? p.free.remaining : 0, limit: p.free ? p.free.limit : 0 };
-    const el = document.getElementById("ql-plan");
-    if (el && el.parentNode) {
-      const box = document.createElement("span");
-      box.innerHTML = planButton();
-      const fresh = box.firstChild as HTMLElement;
-      el.parentNode.replaceChild(fresh, el);
-      fresh.addEventListener("click", openPlan);
-    }
-  });
+  loadBilling(ctx);
 }
 
 function openPlan() {
-  page = "";
-  inboxOpen = false;
-  accountOpen = true;
-  resetBilling(false);
-  render();
+  togglePopover(ctx, "plan");
 }
 
 /** The server's health, for the status pill (the main app's useBackend). */
@@ -546,17 +440,25 @@ function ping() {
   xhr.open("GET", __API_BASE__ + "/health?_=" + new Date().getTime(), true);
   xhr.timeout = 15000;
   const done = (ok: boolean) => {
+    if (ok) {
+      try {
+        const f = (JSON.parse(xhr.responseText) as { features?: BackendFeatures }).features;
+        if (f) features = f;
+      } catch (e) {
+        // an older server: what it has on stays unknown
+      }
+    }
     const was = online;
     online = ok ? "ok" : "off";
     if (was === online) return;
     // Only the status pill changes: redraw it alone, so nothing the user is doing is touched.
     const el = document.getElementById("ql-sync");
-    if (el && el.parentNode && page !== "settings") {
+    if (el && el.parentNode && page !== "settings" && !accountOpen && !popoverOpen()) {
       const box = document.createElement("span");
       box.innerHTML = syncButton();
       const fresh = box.firstChild as HTMLElement;
       el.parentNode.replaceChild(fresh, el);
-      fresh.addEventListener("click", openSettingsFromSync);
+      fresh.addEventListener("click", openStatus);
     } else renderKeep();
   };
   xhr.onreadystatechange = () => {
@@ -589,12 +491,14 @@ function readCells(done: (err: string | null, cells?: Cells) => void) {
 
 function writeText(text: string, done: (err: string | null) => void) {
   Office.context.document.setSelectedDataAsync(text, { coercionType: Office.CoercionType.Text }, (r) => {
+    wrote(); // not typing: auto-convert starts fresh (autoconvert.ts)
     done(r.status === Office.AsyncResultStatus.Succeeded ? null : (r.error ? r.error.message : "?"));
   });
 }
 
 function writeHtml(html: string, done: (err: string | null) => void) {
   Office.context.document.setSelectedDataAsync(html, { coercionType: Office.CoercionType.Html }, (r) => {
+    wrote(); // not typing: auto-convert starts fresh (autoconvert.ts)
     done(r.status === Office.AsyncResultStatus.Succeeded ? null : (r.error ? r.error.message : "?"));
   });
 }
@@ -607,26 +511,9 @@ function supports(set: string): boolean {
   }
 }
 
-function writeCells(cells: Cells, done: (err: string | null) => void) {
-  Office.context.document.setSelectedDataAsync(cells, { coercionType: Office.CoercionType.Matrix }, (r) => {
-    done(r.status === Office.AsyncResultStatus.Succeeded ? null : (r.error ? r.error.message : "?"));
-  });
-}
-
-/** A text cell worth changing: not a number, date or empty. */
-function isTextCell(v: unknown): v is string {
-  return typeof v === "string" && /\S/.test(v) && !/^[\s\d.,:%/+\-()]*$/.test(v);
-}
-
 // ── tiny DOM helpers ──────────────────────────────────────────────────────
 function esc(s: string): string {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function $(id: string): HTMLElement {
-  return document.getElementById(id) as HTMLElement;
-}
-function val(id: string): string {
-  return ($(id) as HTMLInputElement).value;
 }
 function on(id: string, ev: string, fn: (e: Event) => void) {
   const el = document.getElementById(id);
@@ -654,6 +541,29 @@ function copyText(s: string): boolean {
   document.body.removeChild(ta);
   return ok;
 }
+/** An AI answer copied with its formatting, so pasting into Word keeps bold, headings and tables (clipboard.ts). */
+function copyRich(md: string): boolean {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;white-space:normal";
+  box.innerHTML = mdToWordHtml(md);
+  document.body.appendChild(box);
+  let ok = false;
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ok = document.execCommand("copy");
+      sel.removeAllRanges();
+    }
+  } catch (e) {
+    ok = false;
+  }
+  document.body.removeChild(box);
+  return ok || copyText(mdToText(md));
+}
 function status(id: string, text: string, kind?: "err" | "ok") {
   const el = document.getElementById(id);
   if (!el) return;
@@ -666,10 +576,13 @@ type Tab = "chat" | "wr" | "sp" | "tr" | "tl" | "fx" | "tpl" | "fm" | "hist";
 let tab: Tab = "chat";
 let accountOpen = false;
 let inboxOpen = false;
-let authMode: "login" | "signup" = "login";
-let notice = "";
+let features: BackendFeatures | null = null;
 interface Msg {
-  role: "user" | "assistant"; text: string; files?: string[];
+  role: "user" | "assistant"; text: string;
+  /** Files sent with a question; the names of those this device no longer has. */
+  atts?: Att[]; droppedFiles?: string[];
+  /** "Copied" / "inserted" just now; the answer was cut short. */
+  note?: "copied" | "inserted"; truncated?: boolean;
   /** Document actions of an answer (chat in Word, wordchat.ts), and their results once run. */
   actions?: WordAction[]; results?: ActionResult[]; applying?: boolean;
   /** Workbook actions of an answer (chat in Excel, xlchat.ts), their results, and how to undo them. */
@@ -681,15 +594,12 @@ interface Msg {
 let page: "" | "settings" | "donate" = "";
 /** The server, as the header's status pill shows it. */
 let online: "ok" | "busy" | "off" = "busy";
-/** This app's plan for the header's plan button: free units today, or Pro with its units. */
-let plan: { pro: boolean; units: number; left: number; limit: number } | null = null;
 let chat: Msg[] = [];
 /** The chat's id in the history (backend/src/me/history.ts), and when it began. */
 let chatId = newId();
 let chatAt = Date.now();
 let busy = false;
-let lastResult = ""; // translate / translit output in Word
-let fxResult: { formula: string; explanation: string } | null = null;
+let abortChat: (() => void) | null = null;
 
 // ── look: the main app's design (src/styles/qalam.css), in CSS Internet Explorer 11 reads ──
 // Same palette, fonts, wordmark, icon rail, hero cards and buttons. Left out: CSS variables, grid,
@@ -717,15 +627,17 @@ function fontFaces(): string {
     css += "@font-face{font-family:'" + family + "';font-style:" + (italic ? "italic" : "normal") + ";font-weight:" + weight +
       ";src:url(" + base + file + ".woff) format('woff');unicode-range:" + range + "}\n";
   };
-  const weights = [400, 600, 800];
+  const weights = [400, 500, 600, 700, 800]; // the main app's (src/taskpane/main.tsx)
   for (let i = 0; i < weights.length; i++) {
     const w = weights[i] as number;
     face("Inter", "inter-latin-" + w + "-normal", w, false, LATIN);
     face("Inter", "inter-latin-ext-" + w + "-normal", w, false, LATIN_EXT);
     face("Inter", "inter-cyrillic-" + w + "-normal", w, false, CYRILLIC);
   }
-  face("Space Grotesk", "space-grotesk-latin-600-normal", 600, false, LATIN);
-  face("Space Grotesk", "space-grotesk-latin-ext-600-normal", 600, false, LATIN_EXT);
+  for (let w = 500; w <= 700; w += 100) {
+    face("Space Grotesk", "space-grotesk-latin-" + w + "-normal", w, false, LATIN);
+    face("Space Grotesk", "space-grotesk-latin-ext-" + w + "-normal", w, false, LATIN_EXT);
+  }
   face("Instrument Serif", "instrument-serif-latin-400-italic", 400, true, LATIN);
   face("Instrument Serif", "instrument-serif-latin-ext-400-italic", 400, true, LATIN_EXT);
   return css;
@@ -734,12 +646,16 @@ function fontFaces(): string {
 const SANS = "Inter,'Segoe UI',Tahoma,Arial,sans-serif";
 const DISPLAY = "'Space Grotesk',Inter,'Segoe UI',sans-serif";
 const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
-const SHADOW = "0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06)";
 
 const CSS = [
   "html,body{height:100%}",
   "body{margin:0;font-family:" + SANS + ";font-size:14px;line-height:1.45;color:#1f2328;background:#fff;-webkit-font-smoothing:antialiased}",
   "button,input,select,textarea{font-family:" + SANS + "}",
+  // The main app's base: every box with its border, 20px lines (Fluent's body text), buttons in the text around them.
+  ".ql-body.flat *,.ql-notices *,.ql-pop *,.dv-scrim *{box-sizing:border-box}",
+  ".ql-body.flat,.ql-notices,.ql-pop,.dv-scrim{line-height:20px}",
+  "button{font:inherit;color:inherit}",
+  ".wordmark .wm-qalam{margin-left:.207em}.wordmark .wm-ly{margin-left:.406em}",
   ".ql-ic{display:inline-block;vertical-align:middle;flex-shrink:0}",
   // header: the main app's .qa-header (Header.tsx): wordmark, status pill, plan button, heart, bell,
   // settings, account. The right padding leaves Office's corner button room.
@@ -749,7 +665,7 @@ const CSS = [
   ".ql-wm{display:flex;align-items:center;font-size:19px;line-height:1;color:#0b0b0d;white-space:nowrap}",
   ".ql-wm svg{display:block;margin-right:5px;overflow:visible}",
   ".ql-wm .q{font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.32em;letter-spacing:-.01em}",
-  ".ql-wm .l{font-weight:800;font-size:1.05em;letter-spacing:-.045em;margin-left:.12em}",
+  ".ql-wm .l{font-weight:800;font-size:1.05em;letter-spacing:-.045em;margin-left:.406em}",
   ".ql-sync{display:flex;flex-shrink:0;align-items:center;height:30px;padding:0 10px;border:1px solid #e6e8ec;border-radius:999px;background:#fff;color:#3a3f47;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}",
   ".ql-sync .ql-ic{margin-right:6px;color:#4f6b00}",
   ".ql-sync .ql-ic.ql-caret{margin:0 0 0 6px;color:#3a3f47;opacity:.7}",
@@ -757,8 +673,7 @@ const CSS = [
   ".ql-sync.off{border-color:#f3dfb5;background:#fffaf0;color:#92610e}.ql-sync.off .ql-ic{color:#92610e}",
   ".ql-sp{flex-grow:1;min-width:4px}",
   // plan button: PlanButton.tsx, free (light segment + dark "Subscribe") or Pro (lime chip)
-  ".ql-pl{display:flex;flex-shrink:0;align-items:stretch;height:32px;margin:0 8px 0 0;padding:0;overflow:hidden;border:1px solid #e3e3e4;border-radius:999px;background:#fff;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;" +
-    "box-shadow:0 8px 20px -12px rgba(120,170,0,.9),0 1px 3px -1px rgba(11,11,13,.12)}",
+  ".ql-pl{position:relative;display:flex;flex-shrink:0;align-items:stretch;height:32px;margin:0 8px 0 0;padding:0;overflow:hidden;border:1px solid #e3e3e4;border-radius:999px;background:#fff;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px -12px rgba(120,170,0,.9),0 1px 3px -1px rgba(11,11,13,.12)}",
   ".ql-pl:hover{box-shadow:0 12px 26px -12px rgba(120,170,0,1),0 0 0 3px rgba(198,244,50,.35)}",
   ".ql-pl-seg{display:flex;align-items:center;padding:0 9px 0 4px;color:#3a3f47}",
   ".ql-pl-seg .ql-ic{margin:0 6px 0 5px;color:#4f6b00}",
@@ -773,8 +688,7 @@ const CSS = [
   ".ql-pl-crown .ql-ic{margin-top:4px}",
   ".ql-pl-u{display:inline-block;margin-left:5px;padding:0 7px;border-radius:999px;background:#fff;background:rgba(255,255,255,.75);font-family:" + DISPLAY + ";font-size:11px;line-height:20px}",
   ".ql-hact{display:flex;flex-shrink:0;align-items:center}",
-  ".ql-heart{position:relative;width:32px;height:32px;margin-right:2px;padding:0;overflow:hidden;border:1px solid #ebebeb;border-radius:50%;background:#fff;background-image:linear-gradient(180deg,#fff,#fbfdf3);cursor:pointer;" +
-    "box-shadow:0 6px 16px -10px rgba(120,170,0,.7),0 1px 3px -1px rgba(11,11,13,.12)}",
+  ".ql-heart{position:relative;width:32px;height:32px;margin-right:2px;padding:0;overflow:hidden;border:1px solid #ebebeb;border-radius:50%;background:#fff;background-image:linear-gradient(180deg,#fff,#fbfdf3);cursor:pointer;box-shadow:0 6px 16px -10px rgba(120,170,0,.7),0 1px 3px -1px rgba(11,11,13,.12)}",
   ".ql-heart:hover{border-color:#b9de6a}",
   ".ql-heart.on{border-color:#0b0b0d;box-shadow:0 0 0 3px rgba(198,244,50,.45)}",
   ".ql-heart span{display:block;width:24px;height:24px;margin:0 auto;border-radius:50%;background:#0b0b0d;background-image:radial-gradient(circle at 35% 30%,#34363c 0%,#0b0b0d 70%);text-align:center}",
@@ -787,42 +701,33 @@ const CSS = [
   ".ql-ibtn i{position:absolute;top:0;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;font-style:normal;font-weight:700;line-height:16px;box-sizing:border-box}",
   // navigation: the main app's rail items in a row (NavBar.tsx); it scrolls sideways when it must
   ".ql-nav{display:flex;padding:2px 6px 8px;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid #e6e8ec;-ms-overflow-style:none}",
-  ".ql-rail{flex:1 1 0px;display:flex;flex-direction:column;align-items:center;min-width:56px;padding:4px 3px 2px;border:0;background:none;color:#3f4550;cursor:pointer}",
+  ".ql-rail{flex:1 1 0px;display:flex;flex-direction:column;align-items:center;min-width:46px;padding:4px 3px 2px;border:0;background:none;color:#3f4550;cursor:pointer}",
   ".ql-rail i{display:block;width:40px;height:34px;border-radius:11px;text-align:center;font-style:normal}",
   ".ql-rail i svg{margin-top:6px}",
   ".ql-rail:hover i{background:#eef0f3}",
   ".ql-rail b{margin-top:4px;font-size:11px;font-weight:500;line-height:1.2;text-align:center;color:#3f4550}",
   ".ql-rail.on i{background:#fff;color:#4f6b00;box-shadow:0 0 0 1px rgba(16,24,40,.08),0 3px 8px rgba(16,24,40,.1)}",
   ".ql-rail.on b{color:#1f2328;font-weight:600}",
+  ".ql-body.flat{padding:0}",
   ".ql-body{padding:12px 12px 22px}",
   // narrow panes, as in the main app: the status pill keeps its icon, the plan button its ring and "Subscribe"
-  "@media (max-width:520px){.ql-brand{margin-right:6px}.ql-sync{width:31px;padding:0;justify-content:center}.ql-sync .ql-ic{margin:0}.ql-sync-t,.ql-sync .ql-caret{display:none}" +
-    ".ql-pl{margin-right:6px}.ql-pl-t{display:none}.ql-pl-seg{padding-right:3px}.ql-pl-seg .ql-ic{margin-right:3px}.ql-ring{margin-right:0}.ql-pl-crown{margin-right:0}}",
-  "@media (max-width:420px){.ql-top{padding-left:10px}.ql-wm{font-size:16px}.ql-ibtn{width:30px;margin-left:0}.ql-pl-cta{padding:0 10px 0 8px}}",
+  "@media (max-width:470px){.ql-brand{margin-right:6px}.ql-sync{width:31px;padding:0;justify-content:center}.ql-sync .ql-ic{margin:0}.ql-sync-t,.ql-sync .ql-caret{display:none}.ql-pl{margin-right:6px}.ql-pl-t{display:none}.ql-pl-seg{padding-right:3px}.ql-pl-seg .ql-ic{margin-right:3px}.ql-ring{margin-right:0}.ql-pl-crown{margin-right:0}}",
+  "@media (max-width:400px){.ql-top{padding-left:10px}.ql-wm{font-size:16px}.ql-ibtn{width:30px;margin-left:0}.ql-pl-cta{padding:0 10px 0 8px}}",
+  "@media (max-width:380px){.ql-top{padding:10px 36px 6px 10px}.ql-nav{padding:2px 2px 8px}.ql-rail i{width:36px}.ql-rail b{font-size:10.5px}}",
   "@media (max-width:360px){.ql-pl-t2{display:none}.ql-pl-cta{padding:0 9px}.ql-pl-cta .ql-ic{margin-right:0}}",
   "@media (max-width:400px){.ql-go{width:38px;padding:0;justify-content:center}.ql-go span{display:none}.ql-go .ql-ic{margin-left:0}}",
   // hero: the soft lime / lilac / peach wash of .tr-head and .hx
-  ".ql-hero{position:relative;overflow:hidden;margin-bottom:12px;padding:18px 18px 16px;border:1px solid #ebe8e1;border-radius:22px;" +
-    "background-color:#fcfbf8;background-image:radial-gradient(60% 80% at 100% 0%,#eefbc4 0%,rgba(238,251,196,0) 70%),radial-gradient(50% 70% at 0% 100%,#ece7fb 0%,rgba(236,231,251,0) 70%),radial-gradient(40% 60% at 80% 100%,#fbeedd 0%,rgba(251,238,221,0) 70%)}",
+  ".ql-hero{position:relative;overflow:hidden;margin-bottom:12px;padding:18px 18px 16px;border:1px solid #ebe8e1;border-radius:22px;background-color:#fcfbf8;background-image:radial-gradient(60% 80% at 100% 0%,#eefbc4 0%,rgba(238,251,196,0) 70%),radial-gradient(50% 70% at 0% 100%,#ece7fb 0%,rgba(236,231,251,0) 70%),radial-gradient(40% 60% at 80% 100%,#fbeedd 0%,rgba(251,238,221,0) 70%)}",
   ".ql-hero.c{padding:24px 16px 20px;text-align:center}",
   ".ql-greet{display:inline-block;height:26px;padding:0 11px 0 9px;border:1px solid #e6e3dc;border-radius:999px;background:#fff;background:rgba(255,255,255,.75);color:#4b5160;font-size:12px;font-weight:600;line-height:26px;white-space:nowrap}",
   ".ql-greet .ql-ic{margin:-2px 5px 0 0;color:#4f6b00}",
   ".ql-title{margin:12px 0 6px;font-family:" + DISPLAY + ";font-size:28px;font-weight:600;line-height:1.08;letter-spacing:-.04em;color:#16181d}",
   ".ql-hero.c .ql-title{margin-top:0;font-size:28px}",
-  ".ql-title em{padding:0 2px;font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;color:#4f6b00;" +
-    "background-image:linear-gradient(#c6f432,#c6f432);background-repeat:no-repeat;background-position:0 88%;background-size:100% 28%}",
+  ".ql-title em{padding:0 2px;font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;color:#4f6b00;background-image:linear-gradient(#c6f432,#c6f432);background-repeat:no-repeat;background-position:0 88%;background-size:100% 28%}",
   ".ql-hero.c .ql-title em{color:#0b0b0d;background-size:100% 40%}",
-  ".ql-word{white-space:nowrap}",
-  ".ql-nib{display:inline-block;margin-left:4px;vertical-align:-2px}",
   ".ql-sub{margin:0;font-size:13px;line-height:1.5;color:#6b7280}",
   ".ql-hero.c .ql-sub{margin:12px auto 0;max-width:300px;color:#3a3f47;font-size:13.5px}",
   // cards and fields
-  ".ql-card{margin-bottom:12px;padding:10px;border:1px solid #e6e8ec;border-radius:20px;background:#fff;box-shadow:" + SHADOW + "}",
-  ".ql-cap{display:block;margin:2px 2px 6px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8b919a}",
-  "label{display:block;margin:10px 2px 5px;font-size:12px;font-weight:600;color:#3a3f47}",
-  "input[type=text],input[type=password],select{box-sizing:border-box;width:100%;height:40px;padding:0 11px;border:1px solid #e6e8ec;border-radius:12px;background:#fafbfc;color:#1f2328;font-size:14px}",
-  "select{padding:0 6px}",
-  "input[type=text]:focus,input[type=password]:focus,select:focus,textarea:focus{outline:0;border-color:#8db310;background:#fff}",
   "textarea{box-sizing:border-box;display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff;color:#1f2328;font-size:14px;line-height:1.5;resize:vertical}",
   // chat: the main app's editorial hero (ChatHero.tsx) and composer (Composer.tsx)
   ".ql-hx{position:relative;overflow:hidden;padding:30px 16px 22px;border:1px solid #ebe8e1;border-radius:24px;background:#fcfbf8;color:#0f1115;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 40px 80px -60px rgba(15,17,21,.35)}",
@@ -839,12 +744,10 @@ const CSS = [
   "@media (min-width:312px){.ql-hx-t{font-size:9vw}}",
   "@media (min-width:445px){.ql-hx-t{font-size:40px}}",
   ".ql-hx-w{display:inline-block;white-space:nowrap}",
-  ".ql-hx-t em{display:inline-block;margin:0 -.08em -.14em -.06em;padding:0 .14em .14em .06em;color:#0b0b0d;font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;" +
-    "background-image:linear-gradient(#c6f432,#c6f432);background-repeat:no-repeat;background-position:0 82%;background-size:100% 44%}",
+  ".ql-hx-t em{display:inline-block;margin:0 -.08em -.14em -.06em;padding:0 .14em .14em .06em;color:#0b0b0d;font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;background-image:linear-gradient(#c6f432,#c6f432);background-repeat:no-repeat;background-position:0 82%;background-size:100% 44%}",
   ".ql-hx-nib{display:inline-block;margin-left:.06em;vertical-align:-.08em;transform:rotate(18deg)}",
   ".ql-hx-sub{max-width:320px;margin:14px auto 0;color:#4b5160;font-size:14.5px;line-height:1.55}",
-  ".ql-cmp{position:relative;margin-top:20px;padding:1.5px;border-radius:22px;text-align:left;background:#e2ded5;" +
-    "background-image:linear-gradient(115deg,#e2ded5 0%,#e2ded5 50%,#e2f98f 62%,#c6f432 72%,#8db310 82%,#e2f98f 92%,#e2ded5 100%);box-shadow:0 1px 2px rgba(15,17,21,.05),0 30px 60px -34px rgba(15,17,21,.42)}",
+  ".ql-cmp{position:relative;margin-top:20px;padding:1.5px;border-radius:22px;text-align:left;background:#e2ded5;background-image:linear-gradient(115deg,#e2ded5 0%,#e2ded5 50%,#e2f98f 62%,#c6f432 72%,#8db310 82%,#e2f98f 92%,#e2ded5 100%);box-shadow:0 1px 2px rgba(15,17,21,.05),0 30px 60px -34px rgba(15,17,21,.42)}",
   ".ql-cmp.dock{margin-top:12px}",
   ".ql-cmp-in{padding:6px 8px 8px;border-radius:20.5px;background:#fff}",
   ".ql-field{display:flex;align-items:flex-start;padding:8px 4px 8px 6px}",
@@ -874,26 +777,21 @@ const CSS = [
   ".ql-clip .ql-ic{margin-top:7px}",
   ".ql-clip input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;filter:alpha(opacity=0);cursor:pointer}",
   ".ql-go{display:flex;flex-shrink:0;align-items:center;height:38px;margin-left:auto;padding:0 12px 0 15px;border:1px solid transparent;border-radius:13px;background:#eceae4;color:#a1a6ae;font-size:13.5px;font-weight:600;cursor:default}",
-  ".ql-go .ql-ic{margin-left:7px}",
+  ".ql-go .ql-ic{margin-left:7px}@media (max-width:400px){.ql-go .ql-ic{margin-left:0}}",
   ".ql-go.on{border-color:#5f6168;background:#0b0b0d;background-image:linear-gradient(160deg,#2c2d31,#0b0b0d);color:#fff;cursor:pointer;box-shadow:0 10px 22px -12px rgba(11,11,13,.65)}",
   ".ql-go.on .ql-ic{color:#c6f432}",
   ".ql-go.on:hover{box-shadow:0 14px 28px -12px rgba(11,11,13,.7),0 0 0 4px rgba(198,244,50,.4)}",
   ".ql-chips{margin-top:16px}",
-  ".ql-chip{display:inline-block;margin:0 3px 7px;padding:7px 13px 7px 11px;border:1px solid #e6e3dc;border-radius:999px;background:#fff;background:rgba(255,255,255,.86);color:#2b2f36;font-size:13px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(15,17,21,.04)}",
+  ".ql-chip{display:inline-block;margin:0 3px 7px;padding:7.5px 13px 7.5px 11px;border:1px solid #e6e3dc;border-radius:999px;background:#fff;background:rgba(255,255,255,.86);color:#2b2f36;font-size:13px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(15,17,21,.04)}",
   ".ql-chip:hover{border-color:#8db310;background:#f4fcdb}",
   ".ql-dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;vertical-align:0;box-shadow:0 0 0 3px rgba(15,17,21,.04)}",
-  ".ql-trust{margin:18px 0 0;padding:0;list-style:none;color:#6b7280;font-size:12px}",
-  ".ql-trust li{display:inline-block;margin:0 8px 6px}",
+  ".ql-trust{display:flex;flex-wrap:wrap;justify-content:center;margin:11px 0 -6px;padding:0;list-style:none;color:#6b7280;font-size:12px}",
+  ".ql-trust li{margin:0 8px 6px;line-height:20px}",
   ".ql-trust .ql-ic{margin:-2px 6px 0 0;color:#4f6b00}",
-  ".ql-notice{margin-top:10px;padding:10px 12px;border:1px solid #dff58f;border-radius:12px;background:#f4fcdb;color:#4f6b00;font-size:12.5px;font-weight:500;text-align:left}",
-  ".ql-notice .ql-ic{margin:-2px 7px 0 0}",
-  ".ql-notice .ql-btn.sec{margin:0 0 0 8px;height:26px;line-height:24px}",
   ".ql-chatbar{display:flex;align-items:center;margin:0 0 10px}",
   ".ql-sub-btn{display:inline-block;height:28px;padding:0 8px;border:0;border-radius:6px;background:none;color:#3a3f47;font-size:12.5px;font-weight:500;cursor:pointer}",
   ".ql-sub-btn:hover{background:#eef0f3}",
   ".ql-sub-btn .ql-ic{margin:-2px 6px 0 0}",
-  ".ql-check{flex-grow:1;margin:0;font-size:12px;font-weight:500;color:#3a3f47;cursor:pointer}",
-  ".ql-check input{margin:0 6px 0 0;vertical-align:-2px}",
   // buttons: .ql-btn is the main app's dark .tr-go, .sec its outlined .tr-chip
   ".ql-btn{display:inline-block;height:40px;margin:10px 6px 0 0;padding:0 16px;border:0;border-radius:13px;background:#0b0b0d;color:#fff;font-size:13.5px;font-weight:600;line-height:40px;text-decoration:none;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:0 6px 16px rgba(11,11,13,.18)}",
   ".ql-btn .ql-ic{margin:-2px 7px 0 0;color:#c6f432}",
@@ -907,210 +805,48 @@ const CSS = [
   ".ql-btn[disabled],.ql-btn[disabled]:hover{background:#eceef1;color:#a5abb3;box-shadow:none;cursor:default}",
   ".ql-btn[disabled] .ql-ic{color:#b9bec5}",
   // chat
-  ".ql-msgs{margin-bottom:12px}",
-  ".ql-msg{margin:0 0 10px;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;line-height:1.5}",
-  ".ql-msg.user{margin-left:15%;background:#f4fcdb}",
-  ".ql-msg.assistant{margin-right:5%;border:1px solid #e6e8ec;background:#fff}",
-  ".ql-msg>b{display:block;margin-bottom:3px;font-size:11px;font-weight:600;color:#8b919a}",
-  ".ql-acts{white-space:normal}",
+  ".ql-msgs{display:flex;flex-direction:column;margin-bottom:14px}",
+  ".ql-msg{box-sizing:border-box;flex-shrink:0;margin:0 0 10px;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:20px}",
+  ".ql-msg.user{align-self:flex-end;max-width:85%;background:#f4fcdb}",
+  ".ql-msg.assistant{align-self:flex-start;max-width:95%;border:1px solid #e6e8ec;background:#fff}",
+  ".ql-acts{display:flex;align-items:center;margin-top:4px;white-space:normal}.ql-acts > * + *{margin-left:2px}",
   // results and notices: the main app's .tr-pane.out and .tl-notice
-  ".ql-out{margin-top:10px;padding:10px 12px;border:1px solid #dff58f;border-radius:16px;background:#f4fcdb;color:#0b0b0d;white-space:pre-wrap;word-wrap:break-word;max-height:300px;overflow:auto;line-height:1.55}",
-  ".ql-code{font-family:Consolas,'Courier New',monospace;font-size:13.5px}",
   ".ql-status{margin-top:10px;font-size:12.5px;line-height:1.45;color:#6b7280}",
   ".ql-status:empty{display:none}",
   ".ql-status.err{padding:9px 11px;border-radius:12px;background:#fef2f2;color:#b91c1c}",
   ".ql-status.ok{padding:9px 11px;border-radius:12px;background:#f4fcdb;color:#4f6b00}",
-  ".ql-info{margin:14px 0 12px;padding:10px 12px;border:1px solid #dff58f;border-radius:12px;background:#f4fcdb;color:#4f6b00;font-size:12.5px;line-height:1.45}",
-  ".ql-info a{color:#0b0b0d;font-weight:600}",
-  ".ql-units{display:inline-block;margin:0 0 12px;padding:3px 10px;border:1px solid #e6e8ec;border-radius:999px;background:#fff;color:#3a3f47;font-size:12px;font-weight:600}",
-  ".ql-units:empty{display:none}",
-  ".ql-units .ql-ic{margin:-2px 5px 0 0;color:#4f6b00}",
   // account
-  ".ql-h{margin:2px 2px 4px;font-family:" + DISPLAY + ";font-size:22px;font-weight:600;letter-spacing:-.035em;color:#0b0b0d}",
-  ".ql-switch{margin:12px 0 0;text-align:center;font-size:12.5px}",
-  ".ql-switch a{color:#4f6b00;font-weight:600;cursor:pointer;text-decoration:underline}",
-  ".ql-sep{margin:16px 0 4px;text-align:center;color:#8b919a;font-size:12px}",
-  ".ql-dev{margin:8px 0;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;font-weight:500}",
-  ".ql-dev input{margin-right:6px;vertical-align:middle}",
-  ".ql-small{font-size:11.5px;color:#6b7280}",
   // language switch: the main app's segmented control
-  ".ql-langs{margin-top:20px;text-align:center}",
-  ".ql-seg{display:inline-block;padding:3px;border-radius:10px;background:#eef0f3}",
-  ".ql-seg a{display:inline-block;padding:4px 12px;border-radius:7px;color:#8b919a;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}",
-  ".ql-seg a:hover{color:#0b0b0d}",
-  ".ql-seg a.on{background:#fff;color:#0b0b0d;box-shadow:0 1px 2px rgba(16,24,40,.08),0 1px 1px rgba(16,24,40,.04)}",
-  ".ql-seg-wide{display:block;margin-bottom:4px;text-align:center}",
-  ".ql-seg-wide a{display:inline-block;width:48%;box-sizing:border-box;text-align:center}",
   // answers in Markdown (chat, writer)
-  ".ql-md{white-space:normal}",
-  ".ql-md p{margin:0 0 8px}",
-  ".ql-md h1,.ql-md h2,.ql-md h3{margin:10px 0 6px;font-family:" + DISPLAY + ";font-weight:600;letter-spacing:-.02em;color:#0b0b0d}",
-  ".ql-md h1{font-size:18px}.ql-md h2{font-size:16px}.ql-md h3{font-size:14.5px}",
-  ".ql-md ul,.ql-md ol{margin:0 0 8px;padding-left:20px}",
-  ".ql-md li{margin:2px 0}",
-  ".ql-md code{padding:1px 4px;border-radius:5px;background:#eef0f3;font-family:Consolas,'Courier New',monospace;font-size:12.5px}",
-  ".ql-out.ql-md{white-space:normal}",
   // writer: operation chips and quick phrases
-  ".ql-ops{margin:0 0 8px}",
-  ".ql-op{display:inline-block;margin:0 4px 6px 0;padding:6px 10px 6px 8px;border:1px solid #e6e8ec;border-radius:11px;background:#fff;color:#2b2f36;font-size:12.5px;font-weight:500;line-height:1.3;cursor:pointer}",
-  ".ql-op .ql-ic{margin:-2px 6px 0 0;color:#4f6b00}",
-  ".ql-op:hover{border-color:#8db310;background:#f4fcdb}",
-  ".ql-op.on{border-color:#0b0b0d;background:#0b0b0d;color:#fff}",
-  ".ql-op.on .ql-ic{color:#c6f432}",
-  ".ql-quick{margin:8px 0 0}",
   ".ql-chip.sm{margin:0 4px 6px 0;padding:4px 10px;font-size:12px}",
   ".ql-chip.on{border-color:#8db310;background:#f4fcdb;color:#4f6b00}",
-  // spelling
-  ".ql-bar{height:4px;margin-top:8px;border-radius:4px;background:#eef0f3;overflow:hidden}",
-  ".ql-bar i{display:block;height:4px;background:#8db310}",
-  ".ql-sum{margin:12px 2px 2px;font-size:13px}",
-  ".ql-issues{margin:10px 0 8px;padding:0;list-style:none}",
-  ".ql-issue{margin:0 0 8px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff}",
-  ".ql-issue.fixed{border-color:#dff58f;background:#f8fdeb}",
-  ".ql-issue.skipped,.ql-issue.failed{opacity:.65}",
-  ".ql-issue-top{cursor:pointer}",
-  ".ql-kind{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#eef0f3;color:#3a3f47;font-size:11px;font-weight:600}",
-  ".ql-kind.spelling{background:#fef2f2;color:#b91c1c}",
-  ".ql-kind.grammar{background:#ece7fb;color:#5b3fb5}",
-  ".ql-kind.punctuation{background:#fbeedd;color:#9a5b13}",
-  ".ql-fix{margin-top:6px;font-size:14px;word-wrap:break-word}",
-  ".ql-fix s{color:#b91c1c}",
-  ".ql-fix b{color:#4f6b00}",
-  ".ql-st-fixed{color:#4f6b00}.ql-st-failed{color:#b91c1c}",
+  // progress bar (templates)
   // subscriptions
   ".ql-plan{margin:10px 0;padding:12px;border:1px solid #e6e8ec;border-radius:16px;background:#fafbfc}",
   ".ql-plan.here{border-color:#dff58f;background:#fcfef5}",
-  ".ql-plan-top b{margin-left:6px;font-size:14.5px}",
-  ".ql-plan-st{margin:8px 0 2px;font-size:13px;color:#3a3f47}",
-  ".ql-plan-st.on{color:#4f6b00;font-weight:600}",
-  ".ql-pays{margin:6px 0 0;padding:0;list-style:none}",
-  ".ql-pays li{display:flex;align-items:flex-start;margin:0 0 8px;font-size:12.5px}",
-  ".ql-pays li .ql-ic{margin:2px 8px 0 0}",
-  ".ql-pays li.approved .ql-ic{color:#4f6b00}.ql-pays li.rejected .ql-ic{color:#b91c1c}.ql-pays li.pending .ql-ic{color:#9a5b13}",
-  ".ql-pay-head{display:flex;align-items:center;margin-bottom:8px}",
-  ".ql-pay-head .ql-btn.sec{margin:0 8px 0 0}",
-  ".ql-pay-head b{margin-left:6px;font-size:14.5px}",
-  ".ql-step{position:relative;margin:12px 0;padding-left:30px}",
-  ".ql-step>b{display:block;margin:2px 0 8px}",
-  ".ql-step-n{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#0b0b0d;color:#c6f432;font-size:12px;font-weight:700;line-height:22px;text-align:center}",
-  ".ql-tier{display:flex;align-items:center;width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 11px;border:1px solid #e6e8ec;border-radius:12px;background:#fff;color:#1f2328;font-size:13px;text-align:left;cursor:pointer}",
-  ".ql-tier>span{flex-grow:1}",
-  ".ql-tier .ql-tier-p{flex-grow:0;white-space:nowrap;margin-left:8px;font-size:12px}",
-  ".ql-tier.on{border-color:#0b0b0d;box-shadow:0 0 0 1px #0b0b0d}",
-  ".ql-paycard{margin:8px 0;padding:12px;border-radius:14px;background:#0b0b0d;color:#fff}",
-  ".ql-paycard .ql-small{display:block;color:#c6f432}",
-  ".ql-copyline{display:inline-block;margin:4px 0;padding:0;border:0;background:none;color:inherit;font-size:16px;cursor:pointer}",
-  ".ql-copyline .ql-ic{margin:-3px 0 0 8px;opacity:.7}",
-  ".ql-paysum{margin:8px 0 2px;font-size:13px}",
-  ".ql-paysum .ql-copyline{margin-left:8px;color:#0b0b0d}",
   ".ql-file{display:block;position:relative;overflow:hidden;margin:0 0 8px;padding:10px 12px;border:1px dashed #b9bec5;border-radius:12px;background:#fafbfc;font-weight:500;cursor:pointer}",
   ".ql-file .ql-ic{margin:-2px 8px 0 0;color:#4f6b00}",
   ".ql-file.has{border-style:solid;border-color:#8db310;background:#f4fcdb}",
   ".ql-file input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;filter:alpha(opacity=0);cursor:pointer}",
-  ".ql-done{padding:12px 4px;text-align:center}",
-  ".ql-done .ql-ic{color:#4f6b00}",
-  ".ql-done h3{margin:8px 0 6px;font-family:" + DISPLAY + ";font-size:18px}",
   ".ql-btn.danger{border-color:#e5484d;color:#b91c1c}",
   // templates
-  ".ql-cats{margin-top:8px}",
-  ".ql-cats a{display:inline-block;margin:0 4px 4px 0;padding:4px 11px;border:1px solid #e6e8ec;border-radius:999px;background:#fff;color:#3a3f47;font-size:12px;font-weight:600;cursor:pointer}",
-  ".ql-cats a.on{border-color:#0b0b0d;background:#0b0b0d;color:#fff}",
-  ".ql-tpl{display:flex;align-items:flex-start;width:100%;box-sizing:border-box;margin:0 0 8px;padding:11px 12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff;color:#1f2328;font-size:13px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04)}",
-  ".ql-tpl:hover{border-color:#8db310;background:#fcfef5}",
-  ".ql-tpl.on{border-color:#8db310;background:#f4fcdb}",
-  ".ql-tpl[disabled],.ql-op[disabled]{opacity:.6;cursor:default}",
-  ".ql-xnote .ql-status{margin:0 0 6px}",
-  ".ql-tpl-ic{flex-shrink:0;width:34px;height:34px;margin-right:10px;border-radius:10px;background:#f4fcdb;color:#4f6b00;text-align:center}",
-  ".ql-tpl-ic .ql-ic{margin-top:7px}",
-  ".ql-plan-list{margin:8px 0;padding-left:20px}",
-  ".ql-plan-list li{margin:0 0 6px}",
-  ".ql-live{max-height:220px;font-size:12.5px}",
-  ".ql-doc{max-height:420px;background:#fff;border-color:#e6e8ec;color:#1f2328}",
   // formatting
-  ".ql-presets{margin-bottom:6px}",
-  ".ql-preset{display:flex;align-items:center;width:100%;box-sizing:border-box;margin:0 0 6px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;color:#1f2328;font-size:13px;text-align:left;cursor:pointer}",
-  ".ql-preset .ql-ic{margin-right:10px;color:#4f6b00}",
-  ".ql-preset.on{border-color:#0b0b0d;box-shadow:0 0 0 1px #0b0b0d}",
-  ".ql-page{margin:4px auto 6px;padding:22px 18px 22px 26px;max-width:260px;min-height:300px;border:1px solid #e6e8ec;background:#fff;box-shadow:0 6px 18px rgba(16,24,40,.08);overflow:hidden}",
-  ".ql-page p{color:#1f2328}",
-  ".ql-stepper{display:flex;align-items:center;margin:10px 2px 0}",
-  ".ql-stepper>.ql-small{flex-grow:1;font-weight:600;color:#3a3f47}",
-  ".ql-stepper button{width:30px;height:30px;border:1px solid #e6e8ec;border-radius:9px;background:#fff;font-size:15px;cursor:pointer}",
-  ".ql-stepper input{width:58px;height:30px;margin:0 4px;padding:0 4px;border:1px solid #e6e8ec;border-radius:9px;text-align:center;font-size:13px}",
-  ".ql-seg a .ql-ic{margin-top:-2px}",
   // history
   ".ql-hist{margin:10px 0 6px;padding:0;list-style:none}",
-  ".ql-hist-g{margin:12px 2px 4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8b919a}",
-  ".ql-hist-i{display:flex;align-items:flex-start;margin:0 0 6px;padding:9px 11px;border:1px solid #e6e8ec;border-radius:12px;background:#fff;cursor:pointer}",
-  ".ql-hist-i:hover{border-color:#8db310;background:#fcfef5}",
-  ".ql-hist-t{flex-grow:1;min-width:0;margin-right:8px;overflow:hidden;word-wrap:break-word}",
-  ".ql-in{background:#fafbfc;border-color:#e6e8ec;max-height:160px}",
-  ".ql-empty{padding:18px 8px;text-align:center}",
   // inbox
-  ".ql-notes{margin:10px 0 0;padding:0;list-style:none}",
-  ".ql-note{margin:0 0 8px;padding:11px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff}",
-  ".ql-note.new{border-color:#dff58f;background:#fcfef5}",
-  ".ql-note h4{margin:8px 0 4px;font-size:14px}",
-  ".ql-note p{margin:0;font-size:13px;color:#3a3f47}",
-  ".ql-note.warning .ql-kind{background:#fef2f2;color:#b91c1c}.ql-note.promo .ql-kind{background:#ece7fb;color:#5b3fb5}.ql-note.update .ql-kind{background:#f4fcdb;color:#4f6b00}",
-  ".ql-team{margin:12px 2px 6px;color:#3a3f47}",
-  ".ql-team .ql-ic{margin:-2px 6px 0 0;color:#4f6b00}",
-  ".ql-chatbox{max-height:340px;overflow-y:auto;padding:2px}",
-  ".ql-time{display:block;margin-top:3px;font-size:10.5px;color:#8b919a}",
-  ".ql-pic{display:block;max-width:100%;border-radius:10px}",
-  ".ql-attach{position:relative;overflow:hidden;display:inline-block;width:32px;height:32px;margin:0;border-radius:9px;color:#3a3f47;text-align:center;cursor:pointer}",
-  ".ql-attach:hover{background:#eef0f3}",
-  ".ql-attach .ql-ic{margin-top:7px}",
-  ".ql-attach input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;filter:alpha(opacity=0);cursor:pointer}",
   "[data-ibimg]{cursor:pointer;text-decoration:underline}",
   // settings (SettingsView.tsx)
-  ".ql-sec{margin:14px 2px 0}",
-  ".ql-sec h3{margin:0 0 8px;font-size:12.5px;font-weight:700;color:#3a3f47}",
-  ".ql-sec h3 .ql-ic{margin:-2px 6px 0 0;color:#4f6b00}",
-  ".ql-lang{display:flex;align-items:center;width:100%;box-sizing:border-box;margin:0 0 6px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;color:#1f2328;text-align:left;cursor:pointer}",
-  ".ql-lang:hover{border-color:#cfd3d9}",
-  ".ql-lang.on{border-color:#8db310;background:#fcfef5;box-shadow:0 0 0 1px #8db310}",
-  ".ql-lang-code{flex-shrink:0;width:34px;height:34px;margin-right:10px;border-radius:10px;background:#eef0f3;color:#3a3f47;font-size:12px;font-weight:700;line-height:34px;text-align:center}",
-  ".ql-lang.on .ql-lang-code{background:#0b0b0d;color:#c6f432}",
-  ".ql-lang-t{flex-grow:1}",
-  ".ql-lang-t b{display:block;font-size:13.5px}",
-  ".ql-lang-t span{font-size:12px;color:#6b7280}",
-  ".ql-radio{flex-shrink:0;width:18px;height:18px;border:1.5px solid #cfd3d9;border-radius:50%;text-align:center;color:#0b0b0d}",
-  ".ql-lang.on .ql-radio{border-color:#8db310;background:#c6f432}",
-  ".ql-radio .ql-ic{margin-top:2px}",
-  ".ql-tile{margin:0 0 8px;padding:11px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff}",
-  ".ql-tile-h{display:flex;align-items:center}",
-  ".ql-tile-ic{flex-shrink:0;width:34px;height:34px;margin-right:10px;border-radius:10px;background:#eef3fe;color:#2b6de8;text-align:center}",
-  ".ql-tile-ic.x{background:#e8f6ee;color:#21a366}.ql-tile-ic.s{background:#f4fcdb;color:#4f6b00}",
-  ".ql-tile-ic .ql-ic{margin-top:7px}",
-  ".ql-tile-n{display:block;font-weight:600;font-size:13.5px}",
-  ".ql-st-pill{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:#f4fcdb;color:#4f6b00;font-size:11.5px;font-weight:600}",
-  ".ql-st-pill.off{background:#fffaf0;color:#92610e}.ql-st-pill.busy{background:#eef0f3;color:#8b919a}",
-  ".ql-priv{margin:0;padding:0;list-style:none}",
-  ".ql-priv li{display:flex;align-items:flex-start;margin:0 0 8px;font-size:13px;color:#3a3f47}",
-  ".ql-priv li span{flex-shrink:0;width:28px;height:28px;margin-right:10px;border-radius:9px;background:#f4fcdb;color:#4f6b00;text-align:center}",
-  ".ql-priv li span .ql-ic{margin-top:6px}",
-  ".ql-about{margin:18px 0 0;padding:16px;border:1px solid #e6e8ec;border-radius:16px;text-align:center}",
-  ".ql-about .ql-wm{display:inline-block;font-size:24px}",
-  ".ql-about .ql-wm svg{display:inline-block;vertical-align:middle}",
-  ".ql-about span{display:block;margin-top:6px;font-size:12px;color:#6b7280}",
-  ".ql-about .ql-wm span{display:inline;margin:0;font-size:inherit;color:inherit}",
   // donate (DonateView.tsx)
-  ".ql-dn-kick{display:inline-block;padding:3px 10px;border-radius:999px;background:#0b0b0d;color:#c6f432;font-size:11.5px;font-weight:600}",
-  ".ql-dn-goal{margin:12px 0 0;padding:12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff}",
-  ".ql-dn-goal b{font-family:" + DISPLAY + ";font-size:18px}",
-  ".ql-sums{margin:6px 0 4px}",
-  ".ql-sum{display:inline-block;width:48%;box-sizing:border-box;margin:0 1% 8px;padding:10px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;color:#1f2328;text-align:left;vertical-align:top;cursor:pointer}",
-  ".ql-sum b{display:block;font-family:" + DISPLAY + ";font-size:16px}",
-  ".ql-sum span{font-size:11.5px;color:#6b7280}",
-  ".ql-sum.on{border-color:#0b0b0d;box-shadow:0 0 0 1px #0b0b0d}",
-  ".ql-dn-check{display:block;margin:10px 2px 0;font-size:12.5px;font-weight:500;cursor:pointer}",
-  ".ql-dn-check input{margin:0 6px 0 0;vertical-align:-2px}",
 ].join("\n");
 
-/** A Phosphor icon as inline SVG; `duo` draws the duotone version when there is one. */
-function icon(name: string, size: number, duo?: boolean): string {
-  const paths = (duo && ICONS[name + "Duo"]) || ICONS[name] || [];
+/**
+ * A Phosphor icon as inline SVG, like the React views' <Name size weight>: true or "duo" draws the
+ * duotone version, "bold" and "fill" those weights (scripts/legacy-icons.mjs collects them).
+ */
+function icon(name: string, size: number, weight?: boolean | "duo" | "bold" | "fill"): string {
+  const w = weight === true ? "duo" : weight || "";
+  const paths = (w === "duo" && ICONS[name + "Duo"]) || (w && w !== "duo" && ICONS[name + ":" + w]) || ICONS[name] || [];
   let h = '<svg class="ql-ic" width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">';
   for (let i = 0; i < paths.length; i++) {
     const d = paths[i] as string;
@@ -1120,10 +856,19 @@ function icon(name: string, size: number, duo?: boolean): string {
 }
 
 /** The mascot nib, the same drawing as src/components/Logo.tsx. */
-function nib(height: number): string {
+let nibs = 0;
+function nib(height: number, light?: boolean): string {
+  // One gradient id per nib: a shared id would leave the others unfilled when one is redrawn.
+  const fill = "ql-nib-" + ++nibs;
+  if (light) {
+    // On a dark card the main app inverts the drawing with a CSS filter, which IE11 lacks.
+    return '<svg height="' + height + '" width="' + Math.round(height * 216 / 366) + '" viewBox="-8 -8 216 366" aria-hidden="true" focusable="false">' +
+      '<path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="#f1f1f3" stroke="#a09e97" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#0b0b0d" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="230" r="9" fill="#94918a"/><path d="M111 250l6 76" stroke="#94918a" stroke-width="5" stroke-linecap="round"/></svg>';
+  }
   return '<svg height="' + height + '" width="' + Math.round(height * 216 / 366) + '" viewBox="-8 -8 216 366" aria-hidden="true" focusable="false">' +
-    '<defs><linearGradient id="ql-nib-' + height + '" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>' +
-    '<path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#ql-nib-' + height + ')" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>' +
+    '<defs><linearGradient id="' + fill + '" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>' +
+    '<path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#' + fill + ')" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>' +
     '<path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>' +
     '<path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>' +
     '<circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></svg>';
@@ -1149,13 +894,16 @@ function ring(left: number, limit: number): string {
 }
 
 function planButton(): string {
-  if (plan && plan.pro) {
-    return '<button class="ql-pl pro" id="ql-plan" type="button" title="Pro"><span class="ql-pl-crown">' + icon("Crown", 13) + '</span><span class="ql-pl-t">Pro</span>' +
-      '<span class="ql-pl-u">' + plan.units + "</span></button>";
+  const st = currentPlan(ctx);
+  const sub = st && st.pro && st.quota ? st.quota.subscription : null;
+  if (sub) {
+    return '<button class="ql-pl pro" id="ql-plan" type="button" title="Pro" aria-label="' + esc(t("pl.ariaPro", { n: sub.unitsLeft })) + '"><span class="ql-pl-crown">' + icon("Crown", 13, "fill") + '</span><span class="ql-pl-t">Pro</span>' +
+      '<span class="ql-pl-u">' + sub.unitsLeft + '</span><i class="pl-shine" aria-hidden="true"></i></button>';
   }
+  const free = user && st && st.quota ? st.quota.free : null;
   return '<button class="ql-pl" id="ql-plan" type="button" title="' + esc(t("pl.ariaFree")) + '"><span class="ql-pl-seg">' +
-    (user && plan ? ring(plan.left, plan.limit) : icon("Sparkle", 13)) + '<span class="ql-pl-t">' + esc(t("pl.free")) + "</span></span>" +
-    '<span class="ql-pl-cta">' + icon("Crown", 14) + '<span class="ql-pl-t2">' + esc(t("pl.cta")) + "</span></span></button>";
+    (free ? ring(free.remaining, free.limit) : icon("Sparkle", 13, "fill")) + '<span class="ql-pl-t">' + esc(t("pl.free")) + "</span></span>" +
+    '<span class="ql-pl-cta">' + icon("Crown", 14, "fill") + '<span class="ql-pl-t2">' + esc(t("pl.cta")) + '</span><i class="pl-shine" aria-hidden="true"></i></span></button>';
 }
 
 /** The header's server status pill (the main app's useBackend). */
@@ -1165,9 +913,8 @@ function syncButton(): string {
     icon("CaretDown", 11).replace('class="ql-ic"', 'class="ql-ic ql-caret"') + "</button>";
 }
 
-function openSettingsFromSync() {
-  ping();
-  openPage("settings");
+function openStatus() {
+  togglePopover(ctx, "status");
 }
 
 function header(): string {
@@ -1176,14 +923,38 @@ function header(): string {
     '<span class="q">qalam</span><span class="l">ly</span></span></button>' +
     syncButton() + '<span class="ql-sp"></span>' + planButton() +
     '<span class="ql-hact"><button class="ql-heart' + (page === "donate" ? " on" : "") + '" id="ql-heart" type="button" title="' + esc(t("nav.donate")) + '"><span><i>' + heart(15) + "</i></span></button>" +
-    '<button class="ql-ibtn' + (inboxOpen ? " on" : "") + '" id="ql-bell" type="button" title="' + esc(t("ib.bell")) + '">' + icon("Bell", 20, inboxOpen) + (badge ? "<i>" + badge + "</i>" : "") + "</button>" +
+    '<button class="ql-ibtn' + (inboxOpen ? " on" : "") + '" id="ql-bell" type="button" title="' + esc(t("ib.bell")) + '">' + icon("Bell", 20, inboxOpen || !!badge) + (badge ? "<i>" + (badge > 9 ? "9+" : badge) + "</i>" : "") + "</button>" +
     '<button class="ql-ibtn' + (page === "settings" ? " on" : "") + '" id="ql-gear" type="button" title="' + esc(t("nav.settings")) + '">' + icon("GearSix", 20, page === "settings") + "</button>" +
     '<button class="ql-ibtn' + (accountOpen ? " on" : "") + '" id="ql-acc" type="button" title="' + esc(t("nav.account")) + '">' + icon("UserCircle", 21, accountOpen) + "</button></span></div>";
 }
 
-/** A notice above every view (e.g. "signed out on this device"). */
-function notes(): string {
-  return notice ? '<p class="ql-status err">' + esc(notice) + "</p>" : "";
+/** Each label's longest word, measured once: the nav's items are never narrower (as min-content in the main app). */
+const wordWidth: Record<string, number> = {};
+function fitRail(root: HTMLElement) {
+  const items = root.querySelectorAll(".ql-rail");
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i] as HTMLElement;
+    const label = item.querySelector("b");
+    if (!label) continue;
+    const cs = getComputedStyle(label);
+    const font = cs.fontSize + cs.fontWeight;
+    const key = font + "|" + (label.textContent || "");
+    let w = wordWidth[key];
+    if (w === undefined) {
+      const words = (label.textContent || "").split(/\s+/);
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+      label.appendChild(probe);
+      w = 0;
+      for (let k = 0; k < words.length; k++) {
+        probe.textContent = words[k] as string;
+        w = Math.max(w, probe.offsetWidth);
+      }
+      label.removeChild(probe);
+      wordWidth[key] = w;
+    }
+    item.style.minWidth = Math.max(46, Math.ceil(w) + 6) + "px";
+  }
 }
 
 function tabs(): string {
@@ -1208,11 +979,6 @@ function hero(ic: string, eyebrow: string, title: string, em: string, sub: strin
     '<p class="ql-sub">' + esc(t(sub)) + "</p></div>";
 }
 
-function needLogin(): string {
-  return '<div class="ql-card"><p class="ql-sub" style="margin:4px 4px 0">' + esc(t("needLogin")) + "</p>" +
-    '<button class="ql-btn wide" id="ql-go-login" type="button">' + icon("SignIn", 18) + esc(t("login")) + "</button></div>";
-}
-
 // The chat start screen's quick prompts (src/modules/chat/suggestions.ts).
 const SUGGESTIONS: Array<[string, string]> = [
   ["#8b5cf6", "chat.s.format"], ["#0ea5e9", "chat.s.grammar"], ["#8db310", "chat.s.toc"],
@@ -1230,7 +996,7 @@ let draft = "";
 /** Files on the next message, as the server takes them (backend/src/ai/routes.ts). */
 type Att = { kind: "image"; name: string; mediaType: string; data: string } | { kind: "pdf"; name: string; data: string } | { kind: "text"; name: string; text: string };
 let files: Att[] = [];
-let problem: "" | "signIn" | string = "";
+let problem: Problem = null;
 
 function ctxLabel(m: CtxMode): string {
   const x = app === "excel";
@@ -1247,6 +1013,31 @@ function heroBg(): string {
     '<circle r="290" fill="none" stroke="#7c6cf0" stroke-width="1.5" stroke-dasharray="2 14" stroke-linecap="round" opacity="0.3"/>' +
     '<circle cx="163" cy="-163" r="8" fill="rgba(198,244,50,0.32)"/><circle cx="163" cy="-163" r="3.5" fill="#8db310"/>' +
     '<circle cx="-205" cy="205" r="7" fill="rgba(139,124,246,0.16)"/><circle cx="-205" cy="205" r="3" fill="#8b7cf6"/></svg></div>';
+}
+
+const thinking = () => '<span class="chat-thinking"><span class="au-spin ql-spin">' + icon("CircleNotch", 14) + "</span>" + esc(t("chat.thinking")) + "</span>";
+const fileIcon = (f: Att) => f.kind === "image" ? icon("FileImage", 13, true) : f.kind === "pdf" ? icon("FilePdf", 13, true) : icon("FileText", 13, true);
+
+/** The answer as it is being written: only its own box is redrawn, so typing the next question is not disturbed. */
+function showStream(text: string) {
+  const box = document.getElementById("ql-stream");
+  if (!box) return;
+  const root = document.documentElement;
+  const atEnd = root.scrollHeight - root.clientHeight - window.pageYOffset < 80;
+  box.innerHTML = text ? mdView(text) : thinking();
+  if (atEnd) window.scrollTo(0, root.scrollHeight);
+}
+const scrollEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
+
+/** Stop the answer being written; what came so far stays, as in the main app. */
+function stopChat() {
+  if (!abortChat) return;
+  abortChat();
+  abortChat = null;
+  busy = false;
+  const last = chat[chat.length - 1];
+  if (last && last.role === "assistant" && !last.text) chat.pop();
+  saveChat(ctx, chatId, chatAt, chat);
 }
 
 function composer(dock: boolean): string {
@@ -1275,13 +1066,11 @@ function composer(dock: boolean): string {
     h += "</div>";
   }
   h += '</span><label class="ql-clip" title="' + esc(t("chat.attach")) + '">' + icon("Paperclip", 18) +
-    '<input type="file" id="ql-file" multiple accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.md,.csv,.json,.xml,.html,.htm"></label>' +
+    '<input type="file" id="ql-file" multiple accept="' + FILE_ACCEPT + '"></label>' +
     '<button type="button" class="ql-go' + (canSend() ? " on" : "") + '" id="ql-send" aria-label="' + esc(t("chat.send")) + '"><span>' + esc(t("chat.send")) + "</span>" + icon("ArrowUp", 16) + "</button></div></div></div>";
-  if (problem === "signIn") {
-    h += '<div class="ql-notice">' + icon("SignIn", 16) + esc(t("chat.signIn")) + '<button class="ql-btn sec" id="ql-go-login" type="button">' + esc(t("chat.signInBtn")) + "</button></div>";
-  } else if (problem) {
-    h += '<p class="ql-status err">' + esc(problem) + "</p>";
-  }
+  if (problem && problem.kind === "signIn") {
+    h += '<div class="tl-notice info chat-problem ql-chat-problem" role="status">' + icon("SignIn", 16, "bold") + "<span>" + esc(t("chat.signIn")) + '</span><button type="button" class="tr-chip" data-openacc="1">' + esc(t("chat.signInBtn")) + "</button></div>";
+  } else if (problem) h += '<div class="chat-problem ql-chat-problem">' + problemHtml(ctx, problem) + "</div>";
   return h + '<div class="ql-status" id="ql-st"></div>';
 }
 
@@ -1312,13 +1101,33 @@ function viewChat(): string {
   h += '<div class="ql-msgs">';
   for (let i = 0; i < chat.length; i++) {
     const m = chat[i] as Msg;
-    h += '<div class="ql-msg ' + m.role + '">' + (m.role === "assistant" ? '<div class="ql-md">' + mdToHtml(m.text) + "</div>" : esc(m.text));
-    if (m.files && m.files.length) h += '<div class="ql-small">' + icon("Paperclip", 12) + " " + esc(m.files.join(", ")) + "</div>";
+    const streaming = busy && m.role === "assistant" && i === chat.length - 1 && !m.applying;
+    const acted = !!(m.actions && m.actions.length) || !!(m.xActions && m.xActions.length);
+    h += '<div class="ql-msg ' + m.role + '">';
+    if (m.atts && m.atts.length) {
+      h += '<ul class="chat-files">';
+      for (let k = 0; k < m.atts.length; k++) {
+        const f = m.atts[k] as Att;
+        h += "<li>" + fileIcon(f) + '<span title="' + esc(f.name) + '">' + esc(f.name) + "</span></li>";
+      }
+      h += "</ul>";
+    }
+    if (m.droppedFiles && m.droppedFiles.length) {
+      h += '<ul class="chat-files dropped">';
+      for (let k = 0; k < m.droppedFiles.length; k++) h += '<li title="' + esc(t("hist.fileDropped")) + '"><span>' + esc(m.droppedFiles[k] as string) + "</span></li>";
+      h += "</ul>";
+    }
+    if (m.role === "user") h += m.text ? '<span class="chat-user-text">' + esc(m.text) + "</span>" : "";
+    else if (streaming) h += '<div id="ql-stream">' + (m.text ? mdView(m.text) : thinking()) + "</div>";
+    else if (m.text) h += mdView(m.text);
     if (m.actions && m.actions.length) h += cardHtml(t, esc, icon, m.actions, m.results, !!m.applying || busy, i);
     if (m.xActions && m.xActions.length) h += xlCardHtml(t, esc, icon, { xActions: m.xActions, xResults: m.xResults, undo: m.undo, undone: m.undone, applying: !!m.applying || busy }, i);
-    if (m.role === "assistant" && !(m.actions && m.actions.length) && !(m.xActions && m.xActions.length)) {
-      h += '<div class="ql-acts"><button class="ql-btn sec" type="button" data-insert="' + i + '">' + icon("ArrowRight", 13) + esc(t(x ? "insertX" : "insert")) + "</button>" +
-        '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + icon("Copy", 13) + esc(t("copy")) + "</button></div>";
+    if (streaming) h += '<div class="ql-acts"><button type="button" class="tr-chip" id="ql-stop">' + icon("Stop", 13, "fill") + esc(t("chat.stop")) + "</button></div>";
+    else if (m.role === "assistant" && m.text) {
+      h += '<div class="ql-acts"><button type="button" class="icon-btn" data-copy="' + i + '" title="' + esc(t("common.copy")) + '" aria-label="' + esc(t("common.copy")) + '">' + (m.note === "copied" ? icon("Check", 17) : icon("Copy", 17)) + "</button>" +
+        // Excel puts its changes in by itself; a version without the Excel API gets the text into the cell.
+        (acted || x && ctx.hasExcelApi() ? "" : '<button type="button" class="icon-btn" data-insert="' + i + '" title="' + esc(t(x ? "hist.toCell" : "common.insert")) + '" aria-label="' + esc(t(x ? "hist.toCell" : "common.insert")) + '">' + (m.note === "inserted" ? icon("Check", 17) : icon("FilePlus", 17)) + "</button>") +
+        (m.truncated ? '<span class="chat-note">' + esc(t("chat.truncated")) + "</span>" : "") + "</div>";
     }
     h += "</div>";
   }
@@ -1326,208 +1135,6 @@ function viewChat(): string {
 }
 
 // ── settings (SettingsView.tsx) ───────────────────────────────────────────
-const GREETING: Record<Lang, string> = { uz: "Salom! Qalaysiz?", en: "Hello! How are you?", ru: "Привет! Как дела?" };
-const LOCALE_NAMES: Record<Lang, string> = { uz: "Oʻzbekcha", ru: "Русский", en: "English" };
-
-function viewSettings(): string {
-  const x = app === "excel";
-  let h = '<div class="ql-hero"><span class="ql-greet">' + icon("GearSix", 14, true) + esc(t("set.eyebrow")) + "</span>" +
-    '<h2 class="ql-title">' + esc(t("set.title")) + " <em>" + esc(t("set.titleEm")) + "</em> " + esc(t("set.titleEnd")) + "</h2>" +
-    '<p class="ql-sub">' + esc(t("set.sub")) + "</p></div>";
-  h += '<div class="ql-sec"><h3>' + icon("Globe", 15) + esc(t("set.language")) + "</h3>";
-  const list: Lang[] = ["uz", "en", "ru"];
-  for (let i = 0; i < list.length; i++) {
-    const l = list[i] as Lang;
-    h += '<button type="button" class="ql-lang' + (l === lang ? " on" : "") + '" data-lang="' + l + '"><span class="ql-lang-code">' + l.toUpperCase() + "</span>" +
-      '<span class="ql-lang-t"><b>' + esc(LOCALE_NAMES[l]) + "</b><span>" + esc(GREETING[l]) + '</span></span><span class="ql-radio">' + (l === lang ? icon("Check", 11) : "") + "</span></button>";
-  }
-  h += "</div>";
-  const srv = online === "ok" ? ["", "set.ok"] : online === "off" ? [" off", "set.unreachable"] : [" busy", "set.checking"];
-  h += '<div class="ql-sec"><h3>' + icon("ShieldCheck", 15) + esc(t("set.connection")) + "</h3>" +
-    '<div class="ql-tile"><div class="ql-tile-h"><span class="ql-tile-ic' + (x ? " x" : "") + '">' + icon(x ? "MicrosoftExcelLogo" : "MicrosoftWordLogo", 20) + "</span>" +
-    '<span><span class="ql-tile-n">' + esc(t(x ? "set.excel" : "set.word")) + '</span><span class="ql-st-pill">' + esc(t("set.ok")) + "</span></span></div></div>" +
-    '<div class="ql-tile"><div class="ql-tile-h"><span class="ql-tile-ic s">' + icon("CloudCheck", 20, true) + "</span>" +
-    '<span><span class="ql-tile-n">' + esc(t("set.server")) + '</span><span class="ql-st-pill' + srv[0] + '">' + esc(t(srv[1] as string)) + "</span></span></div></div></div>";
-  const priv: Array<[string, string]> = [["Key", "set.p.keys"], ["PaperPlaneTilt", "set.p.send"], ["FloppyDiskBack", "set.p.store"], ["Eye", "set.p.confirm"]];
-  h += '<div class="ql-sec"><h3>' + icon("LockSimple", 15) + esc(t("set.privacy")) + '</h3><ul class="ql-priv">';
-  for (let i = 0; i < priv.length; i++) h += "<li><span>" + icon((priv[i] as [string, string])[0], 16, true) + "</span>" + esc(t((priv[i] as [string, string])[1])) + "</li>";
-  h += "</ul></div>";
-  return h + '<div class="ql-about"><span class="ql-wm" role="img" aria-label="qalamly">' + nib(28) + '<span class="q">qalam</span><span class="l">ly</span></span>' +
-    "<span>" + esc(t("set.addin")) + "</span><span>" + esc(t("set.version")) + " " + esc(__APP_VERSION__) + "</span></div>";
-}
-
-// ── donate (DonateView.tsx) ───────────────────────────────────────────────
-interface DonateInfo { enabled: boolean; methods: Array<{ id: string; number: string; holder: string }>; presets: number[]; min: number; max: number; receiptMaxMb: number; goal: { amount: number; raised: number; supporters: number } }
-let dnInfo: DonateInfo | null = null;
-let dnLoading = false;
-let dnSum = 0;
-let dnStep: "pick" | "pay" | "done" = "pick";
-let dnFile: { name: string; data: string } | null = null;
-let dnErr = "";
-
-function som(n: number): string {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-}
-
-function loadDonate() {
-  if (dnLoading) return;
-  dnLoading = true;
-  send<DonateInfo>("GET", "donations", undefined, false, (err, res) => {
-    dnLoading = false;
-    if (!err && res) {
-      dnInfo = res;
-      if (!dnSum && res.presets && res.presets.length) dnSum = res.presets[Math.min(1, res.presets.length - 1)] as number;
-    }
-    if (page === "donate") render();
-  });
-}
-
-function viewDonate(): string {
-  let h = '<div class="ql-hero c"><span class="ql-dn-kick">' + esc(t("dn.kicker")) + "</span>" +
-    '<h2 class="ql-title" style="margin-top:12px">' + esc(t("dn.title")) + ' <span class="ql-heart-big">' + heart(26) + "</span></h2>" +
-    '<p class="ql-sub">' + esc(t("dn.story")) + "</p>";
-  const d = dnInfo;
-  if (d && d.goal && d.goal.amount > 0) {
-    const left = Math.max(0, d.goal.amount - d.goal.raised);
-    const pct = Math.min(100, Math.round((d.goal.raised / d.goal.amount) * 100));
-    h += '<div class="ql-dn-goal" style="text-align:left"><span class="ql-cap">' + esc(t("dn.goal")) + "</span><b>" + som(d.goal.raised) + "</b> / " + som(d.goal.amount) + " " + esc(t("dn.som")) +
-      '<div class="ql-bar"><i style="width:' + pct + '%"></i></div><p class="ql-small" style="margin:6px 0 0">' +
-      esc(left > 0 ? t("dn.goalLeft", { left: som(left) }) : t("dn.goalDone")) + " · " + esc(t("dn.helped", { n: d.goal.supporters })) + "</p></div>";
-  }
-  h += "</div>";
-  if (!d) return h + '<p class="ql-status">' + esc(t("set.loading")) + "</p>";
-  if (dnStep === "done") {
-    return h + '<div class="ql-card ql-done">' + heart(40) + "<h3>" + esc(user && user.name ? t("dn.thanksTitle", { name: user.name }) : t("dn.thanksTitleAnon")) + "</h3>" +
-      '<p class="ql-sub">' + esc(t("dn.thanksText")) + '</p><p class="ql-small">' + esc(t("dn.thanksPending")) + "</p></div>";
-  }
-  if (dnStep === "pay") {
-    h += '<div class="ql-card"><button class="ql-btn sec" id="ql-dn-back" type="button" style="margin-top:0">' + icon("ArrowLeft", 13) + esc(t("dn.back")) + "</button>" +
-      '<h2 class="ql-h" style="margin-top:10px">' + esc(t("dn.payTitle", { sum: som(dnSum) })) + '</h2><p class="ql-small">' + esc(t("dn.payHint")) + "</p>";
-    for (let i = 0; i < d.methods.length; i++) {
-      const m = d.methods[i] as { id: string; number: string; holder: string };
-      h += '<div class="ql-paycard"><span class="ql-small">' + esc(m.id.toUpperCase()) + '</span><button class="ql-copyline" type="button" data-dncopy="' + esc(m.number) + '">' +
-        esc(m.number.replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ")) + icon("Copy", 14) + '</button><span class="ql-small">' + esc(t("dn.holder")) + ": " + esc(m.holder) + "</span></div>";
-    }
-    if (!user) {
-      return h + '<p class="ql-notice">' + icon("SignIn", 16) + esc(t("dn.signIn")) + '<button class="ql-btn sec" id="ql-go-login" type="button">' + esc(t("dn.signInBtn")) + "</button></p></div>";
-    }
-    h += '<label class="ql-file' + (dnFile ? " has" : "") + '">' + icon(dnFile ? "CheckCircle" : "Receipt", 16) + esc(dnFile ? dnFile.name : t("dn.drop")) +
-      '<input type="file" id="ql-dn-file" accept="image/png,image/jpeg,image/webp,application/pdf"></label>' +
-      '<p class="ql-small">' + esc(dnFile ? t("dn.change") : t("dn.dropSub", { mb: d.receiptMaxMb })) + "</p>" +
-      "<label>" + esc(t("dn.name")) + '</label><input type="text" id="ql-dn-name" maxlength="60" placeholder="' + esc(t("dn.namePh")) + '" value="' + esc(user.name || "") + '">' +
-      "<label>" + esc(t("dn.message")) + '</label><input type="text" id="ql-dn-msg" maxlength="300" placeholder="' + esc(t("dn.messagePh")) + '">' +
-      '<label class="ql-dn-check"><input type="checkbox" id="ql-dn-pub" checked>' + esc(t("dn.public")) + "</label>" +
-      '<button class="ql-btn wide" id="ql-dn-send" type="button">' + esc(t("dn.send")) + "</button>" +
-      (dnErr ? '<p class="ql-status err">' + esc(dnErr) + "</p>" : "") + '<div class="ql-status" id="ql-st"></div></div>';
-    return h;
-  }
-  h += '<div class="ql-card"><span class="ql-cap">' + esc(t("dn.pick")) + '</span><div class="ql-sums">';
-  for (let i = 0; i < d.presets.length; i++) {
-    const v = d.presets[i] as number;
-    h += '<button type="button" class="ql-sum' + (v === dnSum ? " on" : "") + '" data-dnsum="' + v + '"><b>' + som(v) + " " + esc(t("dn.som")) + "</b><span>" + esc(t("dn.preset." + i)) + "</span></button>";
-  }
-  h += "</div><label>" + esc(t("dn.custom")) + '</label><input type="text" id="ql-dn-sum" placeholder="' + esc(t("dn.customHint", { min: som(d.min) })) + '">' +
-    '<button class="ql-btn wide" id="ql-dn-next" type="button">' + heart(16) + " " + esc(dnSum ? t("dn.next", { sum: som(dnSum) }) : t("dn.nextEmpty")) + "</button>" +
-    (dnErr ? '<p class="ql-status err">' + esc(dnErr) + "</p>" : "") +
-    '<p class="ql-small" style="margin:10px 2px 0">' + icon("ShieldCheck", 13) + " " + esc(t("dn.safe")) + "</p></div>";
-  return h;
-}
-
-function langOptions(selected: string): string {
-  let h = "";
-  for (let i = 0; i < TR_LANGS.length; i++) {
-    const c = TR_LANGS[i] as string;
-    h += '<option value="' + c + '"' + (c === selected ? " selected" : "") + ">" + esc(LANG_NAMES[lang][c] || c) + "</option>";
-  }
-  return h;
-}
-
-let trTarget = "ru";
-function viewTr(): string {
-  const h = hero("Translate", "trEyebrow", "trTitle", "trTitleEm", "trSub");
-  if (!user) return h + needLogin();
-  return h + '<div class="ql-card"><span class="ql-cap">' + esc(t("trTo")) + '</span><select id="ql-trto">' + langOptions(trTarget) + "</select>" +
-    '<button class="ql-btn wide" id="ql-tr" type="button">' + icon("Translate", 18) + esc(t(app === "excel" ? "trRunX" : "trRun")) + "</button>" +
-    '<div class="ql-status" id="ql-st"></div><div id="ql-res"></div></div>';
-}
-
-let tlTarget: Script = "new";
-function viewTl(): string {
-  const opt = (v: Script, k: string) => '<option value="' + v + '"' + (tlTarget === v ? " selected" : "") + ">" + esc(t(k)) + "</option>";
-  return hero("TextAa", "tlEyebrow", "tlTitle", "tlTitleEm", "tlSub") +
-    '<div class="ql-card"><span class="ql-cap">' + esc(t("tlTo")) + '</span><select id="ql-tlto">' + opt("old", "tlOld") + opt("new", "tlNew") + opt("cyr", "tlCyr") + "</select>" +
-    '<button class="ql-btn wide" id="ql-tl" type="button">' + icon("TextAa", 18) + esc(t(app === "excel" ? "tlRunX" : "tlRun")) + "</button>" +
-    '<div class="ql-status" id="ql-st"></div><div id="ql-res"></div></div>' +
-    '<p class="ql-sub" style="padding:0 4px">' + esc(t("tlNote")) + "</p>";
-}
-
-function viewFx(): string {
-  const h = hero("Function", "fxEyebrow", "fxTitle", "fxTitleEm", "fxSub");
-  if (!user) return h + needLogin();
-  let c = '<div class="ql-card"><textarea id="ql-fxq" placeholder="' + esc(t("fxHint")) + '"></textarea>' +
-    '<button class="ql-btn wide" id="ql-fx" type="button">' + icon("Function", 18) + esc(t("fxRun")) + "</button>" +
-    '<div class="ql-status" id="ql-st"></div>';
-  if (fxResult) {
-    c += '<div class="ql-out ql-code">' + esc(fxResult.formula) + "</div>" +
-      (fxResult.explanation ? '<p class="ql-status">' + esc(fxResult.explanation) + "</p>" : "") +
-      '<button class="ql-btn sec" id="ql-fxw" type="button">' + icon("ArrowRight", 13) + esc(t("fxWrite")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-fxc" type="button">' + icon("Copy", 13) + esc(t("copy")) + "</button>";
-  }
-  return h + c + "</div>";
-}
-
-let tg: { id: string; botUrl: string; phone: string; timer: number | null; expired: boolean; verified: boolean } | null = null;
-
-function viewAccount(): string {
-  if (user) {
-    return '<div class="ql-card"><h2 class="ql-h">' + esc(user.name || t("account")) + '</h2><p class="ql-sub" style="margin:0 2px">' + esc(user.email || user.phone || "") + "</p>" +
-      '<button class="ql-btn sec" id="ql-back" type="button">' + icon("ArrowLeft", 13) + esc(t("nav.back")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-logout" type="button">' + icon("SignOut", 13) + esc(t("logout")) + "</button></div>" + billingView(ctx);
-  }
-  if (tg) {
-    let h = '<div class="ql-card"><p class="ql-sub" style="margin:2px">' + esc(t("tgWait")) + "</p>" +
-      '<a class="ql-btn wide" href="' + esc(tg.botUrl) + '" target="_blank">' + icon("PaperPlaneRight", 18) + esc(t("tgOpen")) + "</a>" +
-      "<label>" + esc(t("tgCode")) + '</label><input type="text" id="ql-tgcode" maxlength="6">' +
-      '<button class="ql-btn wide" id="ql-tgv" type="button">' + esc(t("tgVerify")) + "</button>";
-    if (tg.expired) h += '<p class="ql-status err">' + esc(t("tgExpired")) + "</p>";
-    return h + '<div class="ql-status" id="ql-st"></div><p class="ql-switch"><a id="ql-tgback">←</a></p></div>';
-  }
-  const signup = authMode === "signup";
-  return '<div class="ql-card"><h2 class="ql-h">' + esc(t(signup ? "signup" : "login")) + "</h2>" +
-    "<label>" + esc(t("loginField")) + '</label><input type="text" id="ql-login" autocomplete="username">' +
-    "<label>" + esc(t("password")) + '</label><input type="password" id="ql-pass" autocomplete="' + (signup ? "new-password" : "current-password") + '">' +
-    (signup ? "<label>" + esc(t("name")) + '</label><input type="text" id="ql-name">' : "") +
-    '<button class="ql-btn wide" id="ql-auth" type="button">' + icon("SignIn", 18) + esc(t(signup ? "submitSignup" : "submitLogin")) + "</button>" +
-    '<div class="ql-status" id="ql-st"></div>' +
-    '<div class="ql-sep">' + esc(t("orTelegram")) + "</div>" +
-    "<label>" + esc(t("phone")) + '</label><input type="text" id="ql-phone" placeholder="+998 90 123 45 67">' +
-    '<button class="ql-btn sec wide" id="ql-tg" type="button">' + icon("PaperPlaneRight", 14) + esc(t("viaTelegram")) + "</button>" +
-    '<p class="ql-switch"><a id="ql-mode">' + esc(t(signup ? "login" : "signup")) + "</a></p></div>";
-}
-
-let deviceLimit: { ticket: string; devices: Array<{ id: string; app: string | null; platform: string | null; os: string | null; browser: string | null; lastUsedAt: string }>; remove: number; swaps?: { used: number; max: number }; message?: string } | null = null;
-
-function showDeviceLimit(err: ApiErr, _kind: "signin" | "refresh") {
-  const d = err.data as { ticket?: string; devices?: unknown[]; remove?: number; swaps?: { used: number; max: number } } | undefined;
-  if (!d || typeof d.ticket !== "string" || !d.devices) return;
-  deviceLimit = { ticket: d.ticket, devices: d.devices as never, remove: Math.max(1, Number(d.remove) || 1), swaps: d.swaps, message: err.message };
-  accountOpen = true;
-  render();
-}
-
-function viewDevices(): string {
-  if (!deviceLimit) return "";
-  let h = '<div class="ql-card"><h2 class="ql-h">' + esc(t("devTitle")) + '</h2><p class="ql-sub" style="margin:0 2px">' + esc(deviceLimit.message || t("devText")) + "</p>";
-  for (let i = 0; i < deviceLimit.devices.length; i++) {
-    const d = deviceLimit.devices[i] as (typeof deviceLimit.devices)[number];
-    const what = [d.app === "excel" ? "Excel" : d.app === "word" ? "Word" : "", d.platform || "", d.os || "", d.browser || ""].join(" ").replace(/\s+/g, " ");
-    h += '<label class="ql-dev"><input type="checkbox" name="ql-dev" value="' + esc(d.id) + '"' + (i < deviceLimit.remove ? " checked" : "") + ">" + esc(what) +
-      '<br><span class="ql-small">' + esc(t("devLast", { d: (d.lastUsedAt || "").slice(0, 10) })) + "</span></label>";
-  }
-  if (deviceLimit.swaps && deviceLimit.swaps.max) h += '<p class="ql-small">' + esc(t("devSwaps", { u: deviceLimit.swaps.used, m: deviceLimit.swaps.max })) + "</p>";
-  return h + '<button class="ql-btn wide" id="ql-claim" type="button">' + esc(t("devRemove")) + '</button><div class="ql-status" id="ql-st"></div></div>';
-}
-
 /** What the sections in their own files get (kit.ts). */
 const ctx: Ctx = {
   t,
@@ -1535,21 +1142,20 @@ const ctx: Ctx = {
   app: () => app,
   signedIn: () => !!user,
   api,
+  publicApi: (method, path, body, done) => send(method, path, body, true, done),
   errorText,
   stream,
   goTab: (name) => {
-    tab = name as Tab;
-    accountOpen = false;
-    inboxOpen = false;
-    render();
+    go(name as Tab);
   },
   openChat: (id, createdAt, messages) => {
+    stopChat();
+    problem = null;
     chat = messages.slice();
     chatImages = {};
-    chatId = id;
-    chatAt = createdAt;
-    tab = "chat";
-    render();
+    chatId = id || newId();
+    chatAt = createdAt || Date.now();
+    go("chat");
   },
   blobUrl: (path, done) => {
     const go = (retry: boolean) => {
@@ -1574,18 +1180,78 @@ const ctx: Ctx = {
   loadUnits,
   rerender: () => render(),
   rerenderKeep: () => renderKeep(),
+  refreshHeader: () => {
+    const bell = document.getElementById("ql-bell");
+    const badge = inboxBadge();
+    const dot = bell ? bell.querySelector("i") : null;
+    if (dot && !badge && dot.parentNode) dot.parentNode.removeChild(dot);
+    else if (dot) dot.innerHTML = badge > 9 ? "9+" : String(badge);
+  },
   openAccount: () => {
+    if (!accountOpen) openAccountPage();
+    leave(true);
     accountOpen = true;
     render();
+    window.scrollTo(0, 0);
+  },
+  openInbox: (to) => {
+    leave();
+    inboxOpen = true;
+    openInbox(to);
+    render();
+  },
+  user: () => user,
+  refreshUser: () => {
+    api<{ user: AuthUser }>("GET", "me", undefined, (err, res) => {
+      if (err || !res || !res.user || !user) return;
+      user = res.user;
+      renderKeep();
+    });
+  },
+  restoring: () => restoring,
+  sessionCall,
+  acceptSession,
+  googleUrl: (mode) => {
+    const l = window.location;
+    const origin = l.origin || l.protocol + "//" + l.host;
+    return __API_BASE__ + "/auth/google?mode=" + mode + "&lang=" + lang + "&client=office&origin=" + encodeURIComponent(origin) + "&app=" + app + "&device=" + encodeURIComponent(DEVICE) + "&platform=" + encodeURIComponent(platform);
+  },
+  signOut: logout,
+  online: () => online,
+  features: () => features,
+  recheck: () => {
+    online = "busy";
+    renderKeep();
+    ping();
+  },
+  setLang: (l) => {
+    lang = l;
+    try {
+      localStorage.setItem("officeai.locale", l); // the same choice the main app keeps
+    } catch (e) {
+      // storage blocked: this session only
+    }
+    renderKeep();
+  },
+  openLink: (url) => {
+    const ui = (typeof Office !== "undefined" && Office.context ? Office.context.ui : null) as unknown as { openBrowserWindow?: (u: string) => void } | null;
+    try {
+      if (ui && ui.openBrowserWindow) return ui.openBrowserWindow(url);
+    } catch (e) {
+      // fall through to window.open
+    }
+    window.open(url, "_blank");
   },
   isBusy: () => busy,
   setBusy,
   esc,
   icon,
+  nib,
+  heart,
   hero,
-  needLogin,
   status,
   copyText,
+  copyRich,
   on,
   onEach: (attr, fn) => {
     const els = document.querySelectorAll("[" + attr + "]");
@@ -1686,30 +1352,80 @@ function render() {
   }
 }
 
+/**
+ * Whether the view on screen is written with the React view's own markup (drawn by the main
+ * stylesheet, scripts/legacy-css.mjs): it brings its own padding, as in the main app.
+ */
+function mainMarkup(): boolean {
+  return !!page || accountOpen || inboxOpen || tab !== "chat";
+}
+
+/** Leave whatever header page is open (the section under it shows again). */
+function leave(keepPayment?: boolean) {
+  // A payment asked for from the plan window (checkout) survives the way to the account page.
+  if (accountOpen && !keepPayment) resetBilling(false);
+  page = "";
+  accountOpen = false;
+  inboxOpen = false;
+  closeInbox();
+  closePopover();
+}
+
+function go(to: Tab) {
+  leave();
+  tab = to;
+  if (to === "hist") refreshHistory();
+  render();
+}
+
+/** The page on screen: while it stays the same, a redraw does not play its entrance again. */
+let drawnKey = "";
+function viewKey(): string {
+  return accountOpen ? "acc-" + (user ? "in" : accountKey()) : inboxOpen ? "inbox" : page === "donate" ? "donate-" + donateKey() : page || tab;
+}
+
 function renderNow(root: HTMLElement) {
   let body: string;
-  if (deviceLimit) body = notes() + viewDevices();
-  else if (accountOpen) body = notes() + viewAccount();
+  if (accountOpen) body = accountView(ctx);
   else if (inboxOpen) body = inboxView(ctx);
-  else if (page === "settings") body = viewSettings();
-  else if (page === "donate") body = viewDonate();
+  else if (page === "settings") body = settingsView(ctx);
+  else if (page === "donate") body = donateView(ctx);
   else {
     if ((app === "excel" && (tab === "wr" || tab === "tl")) || (tab === "fx" && app !== "excel")) tab = "chat";
-    body = notes() + (tab === "chat" ? viewChat() : tab === "wr" ? writerView(ctx) : tab === "sp" ? spellView(ctx) : tab === "tr" ? viewTr() : tab === "tl" ? viewTl()
-      : tab === "tpl" ? (app === "excel" ? xtemplatesView(ctx) : templatesView(ctx)) : tab === "fm" ? (app === "excel" ? xformatView(ctx) : formatView(ctx)) : tab === "hist" ? historyView(ctx) : viewFx());
+    body = tab === "chat" ? viewChat() : tab === "wr" ? writerView(ctx) : tab === "sp" ? reviewView(ctx) : tab === "tr" ? (app === "excel" ? xTranslateView(ctx) : translateView(ctx)) : tab === "tl" ? translitView(ctx)
+      : tab === "tpl" ? (app === "excel" ? xtemplatesView(ctx) : templatesView(ctx)) : tab === "fm" ? (app === "excel" ? xformatView(ctx) : formatView(ctx)) : tab === "hist" ? historyView(ctx) : formulasView(ctx);
   }
-  root.innerHTML = '<div class="ql"><div class="ql-head">' + header() + (deviceLimit ? "" : tabs()) + '</div><div class="ql-body">' + body + "</div></div>";
+  // The page is drawn anew; the nav keeps where it was scrolled to (the main app's stays mounted).
+  const oldNav = root.querySelector(".ql-nav");
+  const navScroll = oldNav ? oldNav.scrollLeft : 0;
+  const key = viewKey();
+  const still = key === drawnKey && !gateOpen();
+  drawnKey = key;
+  root.innerHTML = '<div class="ql' + (still ? " ql-still" : "") + '"><div class="ql-head">' + header() + tabs() + '</div><div class="ql-notices">' + noticesHtml(ctx) + '</div><div class="ql-body' + (mainMarkup() ? " flat" : "") + '">' + body + "</div>" + popoverHtml(ctx) + gateView(ctx) + "</div>";
+  wrapText(root);
+  fitRail(root);
+  const nav = root.querySelector(".ql-nav");
+  if (nav) nav.scrollLeft = navScroll;
   bind();
-  if (accountOpen && user) bindBilling(ctx);
-  else if (accountOpen || page) return;
+  bindNotices(ctx);
+  bindPopover(ctx);
+  bindGate(ctx);
+  ctx.onEach("data-recheck", () => ctx.recheck());
+  if (accountOpen) bindAccount(ctx);
   else if (inboxOpen) bindInbox(ctx);
+  else if (page === "settings") bindSettings(ctx);
+  else if (page === "donate") bindDonate(ctx);
   else if (tab === "wr") bindWriter(ctx);
-  else if (tab === "sp") bindSpell(ctx);
+  else if (tab === "tr" && app === "excel") bindXTranslate(ctx);
+  else if (tab === "tr") bindTranslate(ctx);
+  else if (tab === "tl") bindTranslit(ctx);
+  else if (tab === "sp") bindReview(ctx);
   else if (tab === "tpl" && app === "excel") bindXTemplates(ctx);
   else if (tab === "tpl") bindTemplates(ctx);
   else if (tab === "fm" && app === "excel") bindXFormat(ctx);
   else if (tab === "fm") bindFormat(ctx);
   else if (tab === "hist") bindHistory(ctx);
+  else if (tab === "fx") bindFormulas(ctx);
 }
 
 // ── actions ───────────────────────────────────────────────────────────────
@@ -1750,10 +1466,10 @@ function sendChat() {
   const q = draft.replace(/^\s+|\s+$/g, "");
   if (!q && !files.length) return;
   if (!user) {
-    problem = "signIn";
+    problem = { kind: "signIn" };
     return render();
   }
-  problem = "";
+  problem = null;
   const attached = files;
   // In Word the AI may change the document itself (wordchat.ts), as in the main app.
   const word = app === "word" && typeof Word !== "undefined" && supports("WordApi");
@@ -1768,20 +1484,20 @@ function sendChat() {
     }
   }
   const go = (context: string, outline: Outline | null, workbook?: Workbook | null) => {
-    chat.push({ role: "user", text: q, files: attached.length ? attached.map((f) => f.name) : undefined });
+    chat.push({ role: "user", text: q, atts: attached.length ? attached : undefined });
     draft = "";
     files = [];
     busy = true;
-    render();
-    status("ql-st", t("thinking"));
-    // Earlier turns go as text; this turn carries its files.
+    const reply: Msg = { role: "assistant", text: "" };
     const messages: Array<{ role: string; text: string; attachments?: Att[] }> = [];
     const recent = chat.slice(-20);
     for (let i = 0; i < recent.length; i++) {
       const m = recent[i] as Msg;
-      messages.push({ role: m.role, text: ((m.text || (m.files ? m.files.join(", ") : "")) + actionsNote(m)).slice(0, 8000) });
+      // A message of only files still asks something: say what.
+      const turn: (typeof messages)[number] = { role: m.role, text: ((m.text || (m.role === "user" ? t("chat.filesOnly") : "")) + actionsNote(m)).slice(0, 8000) };
+      if (m.atts && m.atts.length) turn.attachments = m.atts;
+      messages.push(turn);
     }
-    if (attached.length) (messages[messages.length - 1] as { attachments?: Att[] }).attachments = attached;
     // The server wants the conversation to start with a user message.
     while (messages.length && (messages[0] as { role: string }).role !== "user") messages.shift();
     const body: { messages: typeof messages; selection?: string; document?: string; word?: boolean; workbook?: Workbook } = { messages };
@@ -1794,16 +1510,32 @@ function sendChat() {
       if (context && ctxMode === "selection") body.selection = context.slice(0, 20000);
       if (context && ctxMode === "document") body.document = context.slice(0, 200000);
     }
-    api<{ message?: { text?: string }; actions?: unknown }>("POST", "ai/chat", body, (err, res) => {
+    chat.push(reply);
+    render();
+    scrollEnd();
+    const mine = chat;
+    abortChat = stream("ai/chat/stream", body, (text) => {
+      reply.text = text;
+      showStream(text);
+    }, (err, res, text) => {
+      abortChat = null;
       busy = false;
-      if (err || !res || !res.message) {
-        chat.pop();
-        draft = q;
-        files = attached;
-        problem = err ? errorText(err) : t("chat.err.generic");
-        return render();
+      if (chat !== mine) return render();
+      if (err || !res) {
+        // Drop the empty answer and give the question back, so nothing is lost.
+        if (!reply.text) {
+          chat.pop();
+          chat.pop();
+          draft = draft || q;
+          if (!files.length) files = attached;
+        }
+        problem = describe(ctx, err);
+        return render(); // the box shows draft, which follows the typing
       }
-      const answer: Msg = { role: "assistant", text: String(res.message.text || "") };
+      const msg = res.message as { text?: string } | undefined;
+      const answer = reply;
+      answer.text = msg && typeof msg.text === "string" ? msg.text : text || "";
+      answer.truncated = res.truncated === true;
       const acts = word ? readActions(res.actions) : [];
       const xacts = workbook ? readXlActions(res.actions) : [];
       if (xacts.length) {
@@ -1818,7 +1550,6 @@ function sendChat() {
           answer.outlineTables = outline.tables;
         }
       }
-      chat.push(answer);
       saveChat(ctx, chatId, chatAt, chat);
       loadUnits();
       // The changes go straight into the document, as in the main app; Ctrl+Z undoes them.
@@ -1863,7 +1594,7 @@ function runActions(i: number) {
   }, (results) => {
     m.applying = false;
     if (results) m.results = results;
-    else problem = t("chat.act.err.failed");
+    else problem = { kind: "error", text: t("chat.act.err.failed") };
     saveChat(ctx, chatId, chatAt, chat);
     render();
   });
@@ -1892,7 +1623,7 @@ function undoXl(i: number) {
   undoXlActions(m.undo, (ok) => {
     m.applying = false;
     if (ok) m.undone = true;
-    else problem = t("chat.xa.err.undo");
+    else problem = { kind: "error", text: t("chat.xa.err.undo") };
     saveChat(ctx, chatId, chatAt, chat);
     render();
   });
@@ -1928,10 +1659,7 @@ function readDocument(done: (text: string) => void) {
   readText((err, text) => done(err ? "" : (text || "")));
 }
 
-const TEXT_EXT = /\.(txt|md|csv|json|xml|html?|log|tsv)$/i;
-const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
-
-/** Read the picked files into the chat's attachments: images and PDFs as base64, text as text. */
+/** Read the picked files into the chat's attachments, as the main app does (files.ts). */
 function attachFiles(list: FileList) {
   let pending = list.length;
   const finish = () => {
@@ -1940,358 +1668,103 @@ function attachFiles(list: FileList) {
   };
   for (let i = 0; i < list.length; i++) {
     const f = list[i] as File;
-    const ext = (f.name.split(".").pop() || "").toLowerCase();
-    if (files.length >= 10 || f.size > 20 * 1024 * 1024) {
+    if (files.length >= 10) {
       finish();
       continue;
     }
-    const reader = new FileReader();
-    if (TEXT_EXT.test(f.name)) {
-      reader.onload = () => {
-        const text = String(reader.result || "").slice(0, 120000);
-        if (/\S/.test(text)) files.push({ kind: "text", name: f.name, text });
-        finish();
-      };
-      reader.onerror = finish;
-      reader.readAsText(f);
-      continue;
-    }
-    const mediaType = IMAGE_TYPES[ext];
-    if (!mediaType && ext !== "pdf") {
+    readFile(f, (err, att) => {
+      if (err || !att) problem = { kind: "error", text: t("chat.file." + (err || "unreadable"), { name: f.name }) };
+      else files.push(att);
       finish();
-      continue;
-    }
-    reader.onload = () => {
-      const url = String(reader.result || "");
-      const data = url.slice(url.indexOf(",") + 1);
-      if (data) files.push(mediaType ? { kind: "image", name: f.name, mediaType, data } : { kind: "pdf", name: f.name, data });
-      finish();
-    };
-    reader.onerror = finish;
-    reader.readAsDataURL(f);
+    });
   }
+}
+
+/** "Copied" / "inserted" on the answer's button, for a moment. */
+function noteAnswer(m: Msg, note: "copied" | "inserted") {
+  m.note = note;
+  renderKeep();
+  window.setTimeout(() => {
+    if (m.note !== note) return;
+    m.note = undefined;
+    renderKeep();
+  }, 1800);
 }
 
 function insertAnswer(i: number) {
   const m = chat[i];
   if (!m) return;
-  const done = (err: string | null) => status("ql-st", err ? t("errOffice", { m: err }) : t(app === "excel" ? "insertedX" : "inserted"), err ? "err" : "ok");
-  // Word gets the answer formatted (headings, lists, bold); a cell gets plain text.
+  const done = (err: string | null) => {
+    if (!err) return noteAnswer(m, "inserted");
+    problem = { kind: "error", text: t("chat.err.insert") };
+    renderKeep();
+  };
+  // Word gets the answer formatted (headings, lists, tables, bold); a cell gets plain text.
   if (app === "excel") writeText(mdToText(m.text), done);
-  else writeHtml(mdToHtml(m.text), done);
+  else writeHtml(mdToWordHtml(m.text), done);
 }
 
-function showResult(text: string, kind: "tr" | "tl") {
-  lastResult = text;
-  const res = $("ql-res");
-  res.innerHTML = '<div class="ql-out">' + esc(text) + "</div>" +
-    '<button class="ql-btn sec" id="ql-rep" type="button">' + icon("ArrowRight", 13) + esc(t("replace")) + "</button>" +
-    '<button class="ql-btn sec" id="ql-cp" type="button">' + icon("Copy", 13) + esc(t("copy")) + "</button>";
-  on("ql-rep", "click", () => writeText(lastResult, (err) => status("ql-st", err ? t("errOffice", { m: err }) : t("inserted"), err ? "err" : "ok")));
-  on("ql-cp", "click", () => status("ql-st", copyText(lastResult) ? t("copied") : t("errGeneric"), "ok"));
-  void kind;
-}
-
-function runTranslate() {
-  if (busy) return;
-  trTarget = val("ql-trto");
-  status("ql-st", "");
-  $("ql-res").innerHTML = "";
-  if (app === "excel") {
-    readCells((err, cells) => {
-      if (err || !cells) return status("ql-st", t("errOffice", { m: err || "?" }), "err");
-      const where: Array<[number, number]> = [];
-      const texts: string[] = [];
-      for (let r = 0; r < cells.length; r++) {
-        const row = cells[r] || [];
-        for (let c = 0; c < row.length; c++) {
-          if (isTextCell(row[c])) {
-            where.push([r, c]);
-            texts.push(String(row[c]));
-          }
-        }
-      }
-      if (!texts.length) return status("ql-st", t("noCells"), "err");
-      let total = 0;
-      for (let i = 0; i < texts.length; i++) total += (texts[i] || "").length;
-      if (texts.length > 100 || total > 5000) return status("ql-st", t("tooLong"), "err");
-      setBusy(true);
-      status("ql-st", t("thinking"));
-      api<{ translations?: string[] }>("POST", "translate", { texts, source: "auto", target: trTarget }, (e, res) => {
-        setBusy(false);
-        if (e || !res || !res.translations) return status("ql-st", e ? errorText(e) : t("errGeneric"), "err");
-        for (let i = 0; i < where.length; i++) {
-          const at = where[i] as [number, number];
-          (cells[at[0]] as Cells[number])[at[1]] = res.translations[i] ?? "";
-        }
-        writeCells(cells, (we) => status("ql-st", we ? t("errOffice", { m: we }) : t("trDoneX", { n: where.length }), we ? "err" : "ok"));
-        loadUnits();
-        logActivity(ctx, "cellsTranslate", "auto \u2192 " + trTarget, texts.join("\n"), res.translations.join("\n"));
-      });
-    });
-    return;
-  }
-  readText((err, text) => {
-    if (err) return status("ql-st", t("errOffice", { m: err }), "err");
-    if (!text || !/\S/.test(text)) return status("ql-st", t("emptySel"), "err");
-    if (text.length > 5000) return status("ql-st", t("tooLong"), "err");
-    setBusy(true);
-    status("ql-st", t("thinking"));
-    api<{ translations?: string[] }>("POST", "translate", { texts: [text], source: "auto", target: trTarget }, (e, res) => {
-      setBusy(false);
-      if (e || !res || !res.translations) return status("ql-st", e ? errorText(e) : t("errGeneric"), "err");
-      status("ql-st", "");
-      showResult(res.translations[0] || "", "tr");
-      loadUnits();
-      logActivity(ctx, "translate", "auto \u2192 " + trTarget, text, res.translations[0] || "");
-    });
-  });
-}
-
-function toScript(text: string, to: Script): string {
-  const from = detectScript(text);
-  return convert(text, from, to);
-}
-
-function runTranslit() {
-  tlTarget = val("ql-tlto") as Script;
-  status("ql-st", "");
-  $("ql-res").innerHTML = "";
-  if (app === "excel") {
-    readCells((err, cells) => {
-      if (err || !cells) return status("ql-st", t("errOffice", { m: err || "?" }), "err");
-      let n = 0;
-      for (let r = 0; r < cells.length; r++) {
-        const row = cells[r] || [];
-        for (let c = 0; c < row.length; c++) {
-          const v = row[c];
-          if (isTextCell(v)) {
-            const out = toScript(v, tlTarget);
-            if (out !== v) {
-              row[c] = out;
-              n++;
-            }
-          }
-        }
-      }
-      if (!n) return status("ql-st", t("noCells"), "err");
-      writeCells(cells, (we) => status("ql-st", we ? t("errOffice", { m: we }) : t("tlDoneX", { n }), we ? "err" : "ok"));
-    });
-    return;
-  }
-  readText((err, text) => {
-    if (err) return status("ql-st", t("errOffice", { m: err }), "err");
-    if (!text || !/\S/.test(text)) return status("ql-st", t("emptySel"), "err");
-    const out = toScript(text, tlTarget);
-    showResult(out, "tl");
-    logActivity(ctx, "translit", detectScript(text) + " \u2192 " + tlTarget, text, out);
-  });
-}
-
-function runFormula() {
-  if (busy) return;
-  const q = val("ql-fxq").replace(/^\s+|\s+$/g, "");
-  if (!q) return;
-  setBusy(true);
-  status("ql-st", t("thinking"));
-  // Context for the formula: the selected cells, as tab-separated text.
-  readText((_e, context) => {
-    const body: { mode: string; request: string; lang: Lang; context?: string } = { mode: "write", request: q, lang };
-    if (context && /\S/.test(context)) body.context = context.slice(0, 30000);
-    api<{ formula?: string; explanation?: string }>("POST", "ai/formula", body, (err, res) => {
-      setBusy(false);
-      if (err || !res || !res.formula) return status("ql-st", err ? errorText(err) : t("errGeneric"), "err");
-      fxResult = { formula: res.formula, explanation: res.explanation || "" };
-      logActivity(ctx, "formula", q.slice(0, 80), q, res.formula, res.explanation || "");
-      render();
-      ($("ql-fxq") as HTMLTextAreaElement).value = q;
-      loadUnits();
-    });
-  });
-}
-
-function submitAuth() {
-  if (busy) return;
-  const login = val("ql-login").replace(/^\s+|\s+$/g, "");
-  const password = val("ql-pass");
-  if (!login || !password) return;
-  const body: Record<string, string> = { login, password };
-  if (authMode === "signup") {
-    const name = val("ql-name").replace(/^\s+|\s+$/g, "");
-    if (name) body.name = name;
-  }
-  setBusy(true);
-  sessionCall(authMode === "signup" ? "auth/register" : "auth/login", body, (err) => {
-    setBusy(false);
-    if (err) {
-      if (err.code !== "DEVICE_LIMIT") status("ql-st", errorText(err), "err");
-      return;
-    }
-    accountOpen = false;
-    render();
-  });
-}
-
-function phoneDigits(s: string): string {
-  let d = s.replace(/\D/g, "");
-  if (d.indexOf("998") === 0 && d.length === 12) d = d.slice(3);
-  return d;
-}
-
-function startTelegram() {
-  if (busy) return;
-  const d = phoneDigits(val("ql-phone"));
-  if (d.length !== 9) return status("ql-st", t("phone") + ": +998 XX XXX XX XX", "err");
-  setBusy(true);
-  send<{ id: string; botUrl: string; phone: string }>("POST", "auth/telegram/start", { phone: "+998" + d, mode: authMode }, true, (err, res) => {
-    setBusy(false);
-    if (err || !res || !/^https:\/\/t\.me\//.test(res.botUrl)) return status("ql-st", err ? errorText(err) : t("errGeneric"), "err");
-    tg = { id: res.id, botUrl: res.botUrl, phone: res.phone, timer: null, expired: false, verified: false };
-    render();
-    pollTelegram();
-  });
-}
-
-function pollTelegram() {
-  if (!tg || tg.expired) return;
-  const id = tg.id;
-  tg.timer = window.setTimeout(() => {
-    if (!tg || tg.id !== id) return;
-    send<{ status: string; code?: string }>("GET", "auth/telegram/" + encodeURIComponent(id), undefined, true, (err, res) => {
-      if (!tg || tg.id !== id) return;
-      if (!err && res && res.status === "expired") {
-        tg.expired = true;
-        render();
-        return;
-      }
-      if (!err && res && res.status === "verified" && res.code && !tg.verified) {
-        tg.verified = true;
-        const input = document.getElementById("ql-tgcode") as HTMLInputElement | null;
-        if (input) input.value = res.code;
-        verifyTelegram(res.code);
-        return;
-      }
-      pollTelegram();
-    });
-  }, 2000);
-}
-
-function verifyTelegram(code?: string) {
-  if (!tg) return;
-  const c = phoneDigits(code || val("ql-tgcode"));
-  if (c.length !== 6) return;
-  setBusy(true);
-  sessionCall("auth/telegram/" + encodeURIComponent(tg.id) + "/verify", { code: c, mode: authMode }, (err) => {
-    setBusy(false);
-    if (err) {
-      if (err.code !== "DEVICE_LIMIT") status("ql-st", errorText(err), "err");
-      return;
-    }
-    stopTelegram();
-    accountOpen = false;
-    render();
-  });
-}
-
-function stopTelegram() {
-  if (tg && tg.timer) window.clearTimeout(tg.timer);
-  tg = null;
-}
-
-function claimDevices() {
-  if (!deviceLimit || busy) return;
-  const boxes = document.getElementsByName("ql-dev");
-  const remove: string[] = [];
-  for (let i = 0; i < boxes.length; i++) if ((boxes[i] as HTMLInputElement).checked) remove.push((boxes[i] as HTMLInputElement).value);
-  if (remove.length < deviceLimit.remove) return;
-  setBusy(true);
-  const ticket = deviceLimit.ticket;
-  sessionCall("auth/devices/claim", { ticket, remove }, (err) => {
-    setBusy(false);
-    if (err) return status("ql-st", errorText(err), "err");
-    deviceLimit = null;
-    stopTelegram();
-    accountOpen = false;
-    render();
-  });
-}
-
-function logout() {
+function logout(done: () => void) {
   send("POST", "auth/logout", undefined, true, () => undefined);
+  stopChat();
   token = null;
   user = null;
-  plan = null;
   chat = [];
   chatImages = {};
-  accountOpen = false;
   resetWriter();
-  resetSpell();
+  resetTranslate();
+  resetReview();
+  resetXTranslate();
+  resetFormulas();
   resetBilling(true);
   resetTemplates();
   resetXFormat();
   resetXTemplates();
   resetHistory();
   resetInbox();
-  inboxOpen = false;
+  resetDonate();
+  resetNotices();
+  resetAccount();
   chatId = newId();
-  render();
+  done();
 }
 
-/** Open a header page (settings, donate), or close it when it is open. */
-function openPage(p: "settings" | "donate") {
-  page = page === p ? "" : p;
-  accountOpen = false;
-  inboxOpen = false;
-  dnErr = "";
-  if (page === "donate") {
-    dnStep = "pick";
-    loadDonate();
+/** Open a header page (or close it when it is open: back to the chat, as in the main app). */
+function openPage(p: "settings" | "donate" | "account" | "inbox") {
+  const was = accountOpen ? "account" : inboxOpen ? "inbox" : page;
+  leave();
+  if (was === p) tab = "chat";
+  else if (p === "account") {
+    accountOpen = true;
+    openAccountPage();
+    resetBilling(false);
+  } else if (p === "inbox") {
+    inboxOpen = true;
+    openInbox();
+  } else {
+    page = p;
+    if (p === "donate") openDonate(ctx);
   }
   render();
+  window.scrollTo(0, 0);
 }
 
 function bind() {
-  on("ql-home", "click", () => {
-    page = "";
-    accountOpen = false;
-    inboxOpen = false;
-    tab = "chat";
-    render();
-  });
-  on("ql-sync", "click", openSettingsFromSync);
+  on("ql-home", "click", () => go("chat"));
+  on("ql-sync", "click", openStatus);
   on("ql-plan", "click", openPlan);
   on("ql-heart", "click", () => openPage("donate"));
   on("ql-gear", "click", () => openPage("settings"));
-  on("ql-acc", "click", () => {
-    accountOpen = !accountOpen;
-    inboxOpen = false;
-    page = "";
-    resetBilling(false);
-    render();
-  });
-  on("ql-bell", "click", () => {
-    inboxOpen = !inboxOpen;
-    accountOpen = false;
-    page = "";
-    render();
-  });
+  on("ql-acc", "click", () => openPage("account"));
+  on("ql-bell", "click", () => openPage("inbox"));
   const tabBtns = document.querySelectorAll("[data-tab]");
   for (let i = 0; i < tabBtns.length; i++) {
     (tabBtns[i] as Element).addEventListener("click", function (this: HTMLElement) {
-      tab = this.getAttribute("data-tab") as Tab;
-      page = "";
-      accountOpen = false;
-      inboxOpen = false;
-      if (tab === "hist") refreshHistory();
-      render();
+      go(this.getAttribute("data-tab") as Tab);
+      window.scrollTo(0, 0);
     });
   }
-  on("ql-go-login", "click", () => {
-    problem = "";
-    page = "";
-    accountOpen = true;
-    render();
-  });
+  if (tab === "chat" && !page && !accountOpen && !inboxOpen) bindProblem(ctx);
   // the composer
   on("ql-send", "click", sendChat);
   on("ql-q", "keydown", (e) => {
@@ -2341,20 +1814,22 @@ function bind() {
     (ideas[i] as Element).addEventListener("click", function (this: HTMLElement) {
       // Clicking a suggestion fills the input; nothing is sent automatically (as in the main app).
       draft = t(this.getAttribute("data-idea") || "");
-      problem = "";
+      problem = null;
       render();
       const q = document.getElementById("ql-q") as HTMLTextAreaElement | null;
       if (q) q.focus();
     });
   }
-  on("ql-hist", "click", () => {
-    tab = "hist";
-    refreshHistory();
-    render();
+  on("ql-hist", "click", () => go("hist"));
+  on("ql-stop", "click", () => {
+    stopChat();
+    renderKeep();
   });
-  bindDonate();
   on("ql-new", "click", () => {
-    problem = "";
+    stopChat();
+    draft = "";
+    files = [];
+    problem = null;
     chat = [];
     chatImages = {};
     chatId = newId();
@@ -2389,135 +1864,9 @@ function bind() {
   for (let i = 0; i < cps.length; i++) {
     (cps[i] as Element).addEventListener("click", function (this: HTMLElement) {
       const m = chat[Number(this.getAttribute("data-copy"))];
-      if (m) status("ql-st", copyText(mdToText(m.text)) ? t("copied") : t("errGeneric"), "ok");
+      if (m && copyRich(m.text)) noteAnswer(m, "copied");
     });
   }
-  on("ql-tr", "click", runTranslate);
-  on("ql-tl", "click", runTranslit);
-  on("ql-fx", "click", runFormula);
-  on("ql-fxw", "click", () => {
-    if (fxResult) writeText(fxResult.formula, (err) => status("ql-st", err ? t("errOffice", { m: err }) : t("insertedX"), err ? "err" : "ok"));
-  });
-  on("ql-fxc", "click", () => {
-    if (fxResult) status("ql-st", copyText(fxResult.formula) ? t("copied") : t("errGeneric"), "ok");
-  });
-  on("ql-auth", "click", submitAuth);
-  on("ql-pass", "keydown", (e) => {
-    if ((e as KeyboardEvent).keyCode === 13) submitAuth();
-  });
-  on("ql-mode", "click", () => {
-    authMode = authMode === "login" ? "signup" : "login";
-    render();
-  });
-  on("ql-tg", "click", startTelegram);
-  on("ql-tgv", "click", () => verifyTelegram());
-  on("ql-tgback", "click", () => {
-    stopTelegram();
-    render();
-  });
-  on("ql-logout", "click", logout);
-  on("ql-back", "click", () => {
-    accountOpen = false;
-    render();
-  });
-  on("ql-claim", "click", claimDevices);
-  const ls = document.querySelectorAll("[data-lang]");
-  for (let i = 0; i < ls.length; i++) {
-    (ls[i] as Element).addEventListener("click", function (this: HTMLElement) {
-      lang = this.getAttribute("data-lang") as Lang;
-      try {
-        localStorage.setItem("officeai.locale", lang); // the same choice the main app keeps
-      } catch (e) {
-        // storage blocked: this session only
-      }
-      render();
-    });
-  }
-}
-
-function bindDonate() {
-  const sums = document.querySelectorAll("[data-dnsum]");
-  for (let i = 0; i < sums.length; i++) {
-    (sums[i] as Element).addEventListener("click", function (this: HTMLElement) {
-      dnSum = Number(this.getAttribute("data-dnsum")) || 0;
-      dnErr = "";
-      render();
-    });
-  }
-  on("ql-dn-sum", "keyup", function (this: HTMLInputElement) {
-    const n = Number(this.value.replace(/\D/g, ""));
-    if (n > 0) {
-      dnSum = n;
-      const next = document.getElementById("ql-dn-next");
-      if (next) next.innerHTML = heart(16) + " " + esc(t("dn.next", { sum: som(n) }));
-    }
-  });
-  on("ql-dn-next", "click", () => {
-    const d = dnInfo;
-    if (!d) return;
-    if (!dnSum || dnSum < d.min || dnSum > d.max) {
-      dnErr = t("dn.minErr", { min: som(d.min), max: som(d.max) });
-      return render();
-    }
-    dnErr = "";
-    dnStep = "pay";
-    render();
-  });
-  on("ql-dn-back", "click", () => {
-    dnStep = "pick";
-    dnErr = "";
-    render();
-  });
-  const copies = document.querySelectorAll("[data-dncopy]");
-  for (let i = 0; i < copies.length; i++) {
-    (copies[i] as Element).addEventListener("click", function (this: HTMLElement) {
-      copyText(this.getAttribute("data-dncopy") || "");
-      status("ql-st", t("dn.copied"), "ok");
-    });
-  }
-  on("ql-dn-file", "change", function (this: HTMLInputElement) {
-    const f = this.files && this.files[0];
-    if (!f || !dnInfo) return;
-    if (f.size > dnInfo.receiptMaxMb * 1024 * 1024) {
-      dnErr = t("dn.tooBig", { mb: dnInfo.receiptMaxMb });
-      return render();
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = String(reader.result || "");
-      dnFile = { name: f.name, data: url.slice(url.indexOf(",") + 1) };
-      dnErr = "";
-      render();
-    };
-    reader.readAsDataURL(f);
-  });
-  on("ql-dn-send", "click", () => {
-    const d = dnInfo;
-    if (!d || busy) return;
-    if (!dnFile) {
-      dnErr = t("dn.needReceipt");
-      return render();
-    }
-    const name = val("ql-dn-name").replace(/^\s+|\s+$/g, "");
-    const message = val("ql-dn-msg").replace(/^\s+|\s+$/g, "");
-    const body: { amount: number; method: string; name?: string; message?: string; public: boolean; receipt: { data: string } } = {
-      amount: dnSum, method: d.methods.length ? (d.methods[0] as { id: string }).id : "", public: ($("ql-dn-pub") as HTMLInputElement).checked, receipt: { data: dnFile.data },
-    };
-    if (name) body.name = name;
-    if (message) body.message = message;
-    setBusy(true);
-    status("ql-st", t("dn.sending"));
-    api("POST", "donations", body, (err) => {
-      setBusy(false);
-      if (err) {
-        dnErr = err.message || t("dn.sendErr");
-        return render();
-      }
-      dnFile = null;
-      dnStep = "done";
-      render();
-    });
-  });
 }
 
 // ── start ─────────────────────────────────────────────────────────────────
@@ -2539,22 +1888,47 @@ function start(host: string | null) {
     display = "";
   }
   lang = pickLang(display);
+  // The main app's stylesheet made readable to IE11 (scripts/legacy-css.mjs, next to this script):
+  // the sections written with the React views' class names look the same from it. This pane's own
+  // rules (ql-*) come after it.
+  const head = document.getElementsByTagName("head")[0] || document.documentElement;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = fontBase().replace(/fonts\/$/, "") + "qalamly-legacy.css?v=" + __CSS_HASH__;
+  head.appendChild(link);
   const style = document.createElement("style");
   style.type = "text/css";
-  style.appendChild(document.createTextNode(fontFaces() + CSS + CARD_CSS + XL_CARD_CSS));
-  (document.getElementsByTagName("head")[0] || document.documentElement).appendChild(style);
+  style.appendChild(document.createTextNode(fontFaces() + CSS + CARD_CSS + XL_CARD_CSS + UI_CSS + FORMAT_CSS + BILLING_CSS + ACCOUNT_CSS + INBOX_CSS + DONATE_CSS + SETTINGS_CSS + POPOVER_CSS));
+  head.appendChild(style);
+  // Auto-convert while typing, if the user left it on (translit.ts): runs whichever section is open.
+  syncAutoConvert(ctx);
+  // A click outside an open picker menu closes it (ui.ts).
+  document.addEventListener("click", (e) => {
+    closeMenus(e.target as Element | null, renderKeep);
+    closePopoverOutside(e.target as Element | null, renderKeep);
+  }, false);
+  watchPayments(ctx);
   render();
   ping();
   window.setInterval(ping, 60 * 1000);
   refresh((ok) => {
+    restoring = false;
     if (ok) {
       loadUnits();
       pollInbox(ctx);
     }
     renderKeep();
   });
-  // The bell: a look at the inbox every five minutes.
-  window.setInterval(() => pollInbox(ctx), 5 * 60 * 1000);
+  // The bell and the plan, as in the main app: once a minute while the pane is in view, and at once
+  // when it comes back.
+  const look = () => {
+    if (document.hidden) return;
+    pollInbox(ctx);
+    tickBilling(ctx);
+  };
+  window.setInterval(() => tickBilling(ctx), 15 * 1000);
+  window.setInterval(look, 60 * 1000);
+  document.addEventListener("visibilitychange", look);
   void __APP_VERSION__;
 }
 

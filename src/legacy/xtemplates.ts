@@ -8,7 +8,9 @@ import { TEMPLATES, templateActions, templateDesc, templateName, templateSheet, 
 import { useXk } from "../modules/excelKit/texts";
 import { setShimLocale } from "./i18n-shim";
 import type { Ctx } from "./kit";
+import { spin } from "./scan";
 
+// icons duo: Wallet Receipt Users Package CalendarCheck Bank ListChecks ChartLineUp
 const ICONS: Record<string, string> = {
   budget: "Wallet", invoice: "Receipt", payroll: "Users", inventory: "Package", attendance: "CalendarCheck", loan: "Bank", tasks: "ListChecks", sales: "ChartLineUp",
 };
@@ -48,23 +50,32 @@ export function resetXTemplates() {
   made = "";
 }
 
+/** ExcelTemplatesView.tsx: same markup. */
 export function xtemplatesView(c: Ctx): string {
-  let h = '<div class="ql-hero"><span class="ql-greet">' + c.icon("FilePlus", 14, true) + "Excel</span>" +
-    '<h2 class="ql-title">' + c.esc(x(c, "tp.title")) + " <em>" + c.esc(x(c, "tp.titleEm")) + "</em></h2>" +
-    '<p class="ql-sub">' + c.esc(x(c, "tp.sub")) + "</p></div>";
-  if (!c.hasExcelApi()) return h + '<div class="ql-card"><p class="ql-status err">' + c.esc(c.t("needApi")) + "</p></div>";
+  let h = xHead(c, c.icon("Layout", 26, true), c.icon("ClipboardText", 15, true), x(c, "tp.title"), x(c, "tp.titleEm"), x(c, "tp.sub"));
+  if (!c.hasExcelApi()) return h + '<section class="tr-card"><p class="tr-hint">' + c.esc(c.t("needApi")) + "</p></section></div>";
   if (note) {
-    h += '<div class="ql-card ql-xnote"><p class="ql-status ' + (noteOk ? "ok" : "err") + '">' + c.esc(note) + "</p>" +
-      (made && noteOk ? '<button type="button" class="ql-chip" id="ql-xtremove">' + c.icon("Trash", 14) + " " + c.esc(x(c, "tp.remove")) + "</button>" : "") + "</div>";
+    h += xNote(c, noteOk, note, made && noteOk ? '<button type="button" class="tr-chip" id="ql-xtremove">' + c.icon("ArrowCounterClockwise", 13, "bold") + c.esc(x(c, "tp.remove")) + "</button>" : "");
   }
-  h += '<div class="ql-card"><div class="ql-tpls">';
+  h += '<section class="tr-card"><div class="xk-tpls">';
   for (let i = 0; i < TEMPLATES.length; i++) {
     const t = TEMPLATES[i] as TemplateInfo;
-    h += '<button type="button" class="ql-tpl' + (busyId === t.id ? " on" : "") + '" data-xtpl="' + t.id + '"' + (busyId ? " disabled" : "") + ">" +
-      '<span class="ql-tpl-ic">' + c.icon(busyId === t.id ? "Hourglass" : ICONS[t.id] || "FileText", 20, true) + "</span>" +
-      "<span><b>" + c.esc(templateName(t, c.lang())) + '</b><br><span class="ql-small">' + c.esc(templateDesc(t, c.lang())) + "</span></span></button>";
+    h += '<button type="button" class="xk-tpl" data-xtpl="' + t.id + '"' + (busyId ? " disabled" : "") + '><span class="xk-tpl-ic">' + (busyId === t.id ? spin(c, 20) : c.icon(ICONS[t.id] || "Wallet", 20, true)) + "</span>" +
+      '<span class="xk-tpl-text"><span class="xk-tpl-name">' + c.esc(templateName(t, c.lang())) + '</span><span class="xk-tpl-desc">' + c.esc(templateDesc(t, c.lang())) + "</span></span></button>";
   }
-  return h + '</div><p class="ql-small">' + c.esc(x(c, "tp.hint")) + "</p></div>";
+  return h + '</div><p class="sp-hint">' + c.esc(x(c, "tp.hint")) + "</p></section></div>";
+}
+
+/** The Excel tabs' head card; opens the page's .tr. */
+export function xHead(c: Ctx, orb: string, small: string, title: string, em: string, sub: string): string {
+  return '<div class="tr"><section class="tr-head"><div class="tr-wash" aria-hidden="true"></div><div class="tr-paper" aria-hidden="true"></div><span class="wr-orb" aria-hidden="true">' + orb + "</span>" +
+    '<span class="tr-greet">' + small + 'Excel</span><h2 class="tr-title wr-title">' + c.esc(title) + " <em>" + c.esc(em) + '</em></h2><p class="tr-sub">' + c.esc(sub) + "</p></section>";
+}
+
+/** What happened, with its undo button. */
+export function xNote(c: Ctx, ok: boolean, text: string, button: string): string {
+  return '<div class="xk-float"><div class="tl-notice ' + (ok ? "ok" : "error") + '" role="status">' + (ok ? c.icon("CheckCircle", 16, "fill") : c.icon("WarningCircle", 16, "fill")) +
+    "<span>" + c.esc(text) + "</span>" + button + "</div></div>";
 }
 
 export function bindXTemplates(c: Ctx) {
@@ -96,7 +107,7 @@ function create(c: Ctx, id: TemplateId) {
         let chain: OfficeExtension.IPromise<unknown> = ctx.sync();
         for (let i = 1; i < actions.length; i++) {
           const a = actions[i] as ExcelAction;
-          chain = chain.then(() => step(ctx, a).then(null, () => { failed++; }));
+          chain = chain.then(() => step(ctx, a)).then(null, () => { failed++; });
         }
         return chain;
       });

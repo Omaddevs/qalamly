@@ -1,4 +1,7 @@
-import { convert, detectScript, type Script } from "./alifbo";
+import { convert, detectScript, LETTERS_FALLBACK, propRegex, type Script } from "./alifbo";
+
+/** Any letter (no /\p{L}/u literal: the Office 2016/2019 pane shares this module, in IE11). */
+const LETTER = propRegex("\\p{L}", `[${LETTERS_FALLBACK}]`);
 
 export type FromScript = Script | "auto";
 
@@ -15,7 +18,7 @@ export interface Replacement {
 export function planReplacements(pieces: readonly string[], from: FromScript, to: Script): Replacement[] {
   const out: Replacement[] = [];
   pieces.forEach((text, index) => {
-    if (!text || !/\p{L}/u.test(text)) return;
+    if (!text || !LETTER.test(text)) return;
     const source = from === "auto" ? detectScript(text) : from;
     const next = convert(text, source, to);
     if (next !== text) out.push({ index, text: next });

@@ -6,7 +6,7 @@ export const IMAGE_MAX_MB = 5;
 const MAX_SIDE = 2200;
 /** A file this small with a size within MAX_SIDE goes as it is (screenshots stay sharp PNGs). */
 const KEEP_BYTES = 1.5 * 1024 * 1024;
-const SENDABLE = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const SENDABLE = /^image\/(png|jpeg|webp|gif)$/;
 
 export interface Picture {
   /** Base64, without the data: prefix. */
@@ -28,7 +28,11 @@ export class PictureProblem extends Error {
 
 /** The first picture among the files of a paste or a drop, if any. */
 export function pictureIn(files: FileList | File[] | null | undefined): File | null {
-  for (const f of Array.from(files ?? [])) if (f.type.startsWith("image/")) return f;
+  const list = files ?? [];
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    if (f && f.type.indexOf("image/") === 0) return f;
+  }
   return null;
 }
 
@@ -54,6 +58,13 @@ function toBase64(blob: Blob): Promise<string> {
   });
 }
 
+function dataUrlBlob(url: string): Blob {
+  const raw = atob(url.slice(url.indexOf(",") + 1));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new Blob([bytes], { type: "image/jpeg" });
+}
+
 /** Read a picture; throws PictureProblem("type") when the browser cannot show it, ("big") when too large. */
 export async function preparePicture(file: Blob): Promise<Picture> {
   const img = await loadImage(file);
@@ -65,7 +76,7 @@ export async function preparePicture(file: Blob): Promise<Picture> {
   let out: Blob = file;
   let w = w0;
   let h = h0;
-  const keep = SENDABLE.has(file.type) && Math.max(w0, h0) <= MAX_SIDE && (file.size <= KEEP_BYTES || file.type === "image/gif");
+  const keep = SENDABLE.test(file.type) && Math.max(w0, h0) <= MAX_SIDE && (file.size <= KEEP_BYTES || file.type === "image/gif");
   if (!keep) {
     const k = Math.min(1, MAX_SIDE / Math.max(w0, h0));
     w = Math.round(w0 * k);
@@ -78,7 +89,10 @@ export async function preparePicture(file: Blob): Promise<Picture> {
     ctx.fillStyle = "#fff"; // a transparent PNG would turn black as JPEG
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.88));
+    // Internet Explorer 11 (Office 2016/2019) has no toBlob.
+    const blob = typeof canvas.toBlob === "function"
+      ? await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.88))
+      : dataUrlBlob(canvas.toDataURL("image/jpeg", 0.88));
     if (!blob) throw new PictureProblem("type");
     out = blob;
   }

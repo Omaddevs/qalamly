@@ -107,17 +107,21 @@ export function columnFormats(formats: readonly (readonly string[])[], values: r
   const out: Record<string, string> = {};
   const columns = formats[0]?.length ?? 0;
   for (let c = 0; c < columns; c++) {
-    const counts = new Map<string, number>();
+    // A record, not a Map: Office 2016/2019 (IE11) shares this module and can't iterate a Map.
+    const counts: Record<string, number> = Object.create(null) as Record<string, number>;
+    const order: string[] = [];
     let filled = 0;
     for (let r = 0; r < formats.length; r++) {
       const v = values[r]?.[c];
       if (v === "" || v === null || v === undefined) continue;
       filled++;
       const f = formats[r]?.[c] ?? "General";
-      if (f !== "General") counts.set(f, (counts.get(f) ?? 0) + 1);
+      if (f === "General") continue;
+      if (!(f in counts)) order.push(f);
+      counts[f] = (counts[f] ?? 0) + 1;
     }
     let best: [string, number] | null = null;
-    for (const e of counts) if (!best || e[1] > best[1]) best = e;
+    for (const f of order) if (!best || (counts[f] as number) > best[1]) best = [f, counts[f] as number];
     if (best && best[1] * 2 >= filled) out[columnLetter(left + c)] = best[0];
   }
   return out;

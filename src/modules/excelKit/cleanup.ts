@@ -2,17 +2,22 @@
 // without Excel; excelCells.transformSelection runs them over the selection. Formulas are never passed
 // in: only constants change.
 
+import { propRegex } from "../transliteration/alifbo";
+
 export type CleanOp = "trim" | "upper" | "lower" | "proper" | "toNumber" | "lineBreaks" | "fillDown";
 
 /** Spaces of any kind (non-breaking, doubled, at the ends) made single. */
 export const tidySpaces = (s: string) => s.replace(/[\s   ]+/g, " ").trim();
+
+/** The first letter of a word. Office 2016/2019 (IE11) shares this module and has no \p{…}: Latin and Cyrillic letters there. */
+const WORD_START = propRegex("(^|[\\s\\-–—(«\"“/])(\\p{L})", "(^|[\\s\\-–—(«\"“/])([A-Za-zÀ-ɏЀ-ӿ])", "g");
 
 /**
  * Each word capitalised, the rest lower case. A letter after an apostrophe stays small (oʻzbek →
  * Oʻzbek, where Excel's PROPER gives OʻZbek); parts of hyphenated names are capitalised (Abdulla-Xoja).
  */
 export function properCase(s: string): string {
-  return s.toLocaleLowerCase().replace(/(^|[\s\-–—(«"“/])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
+  return s.toLocaleLowerCase().replace(WORD_START, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
 }
 
 /**
@@ -24,7 +29,7 @@ export function parseNumber(raw: string): number | null {
   s = s.replace(/^(uzs|usd|\$|€|₽)/i, "").replace(/(uzs|usd|so[ʻʼ'‘`]?m|сум|сўм|руб\.?|р\.|\$|€|₽)$/i, "");
   if (!s) return null;
   let percent = false;
-  if (s.endsWith("%")) {
+  if (s.charAt(s.length - 1) === "%") {
     percent = true;
     s = s.slice(0, -1);
   }
@@ -50,7 +55,7 @@ export function parseNumber(raw: string): number | null {
   }
   if (!s) return null;
   const n = Number(s);
-  if (!Number.isFinite(n)) return null;
+  if (!isFinite(n)) return null;
   return (neg ? -n : n) / (percent ? 100 : 1);
 }
 

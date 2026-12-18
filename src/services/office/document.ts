@@ -12,18 +12,10 @@ const PARAGRAPH_BATCH = 40;
 /** Cap on text read from a selection into the task pane. */
 export const MAX_SELECTION_CHARS = 20_000;
 
-export class WordUnavailableError extends Error {
-  constructor() {
-    super("Word is not available");
-    this.name = "WordUnavailableError";
-  }
-}
+import { ensureWord, WordUnavailableError } from "./docxFile";
 
-const wordReady = () => typeof Word !== "undefined" && typeof Word.run === "function";
+export { WordUnavailableError };
 
-function ensureWord() {
-  if (!wordReady()) throw new WordUnavailableError();
-}
 
 /** The selected text (trimmed to MAX_SELECTION_CHARS). Empty string when nothing is selected. */
 export async function readSelectionText(): Promise<{ text: string; truncated: boolean }> {
@@ -446,66 +438,7 @@ export async function insertBlocksAfterSelection(blocks: readonly Block[]): Prom
   }));
 }
 
-/** Open a .docx (base64) as a new Word document in its own window (WordApi 1.3). */
-export async function openDocxAsNewDocument(base64: string): Promise<void> {
-  ensureWord();
-  await Word.run(async (context) => {
-    context.application.createDocument(base64).open();
-    await context.sync();
-  });
-}
-
-const apiAtLeast = (v: string) =>
-  typeof Office !== "undefined" && Office.context?.requirements?.isSetSupported("WordApi", v) === true;
-
-/**
- * Put a .docx (base64) into this document: it replaces an empty document, otherwise it goes
- * at the end after a page break. Then the table of contents is brought up to date where Word
- * allows it (WordApi 1.5), so its page numbers are exact.
- */
-export async function insertDocxIntoDocument(base64: string): Promise<void> {
-  ensureWord();
-  await guardWrite(() => Word.run(async (context) => {
-    const body = context.document.body;
-    body.load("text");
-    await context.sync();
-    const empty = !body.text?.trim();
-    let whole = false;
-    if (empty && apiAtLeast("1.5")) {
-      // An empty document takes the template whole: its styles (otherwise Word keeps its own
-      // Normal and Heading styles, so the font and spacing come out wrong), margins and footer.
-      try {
-        context.document.insertFileFromBase64(base64, Word.InsertLocation.replace, {
-          importStyles: true,
-          importParagraphSpacing: true,
-          importTheme: false,
-          importPageColor: false,
-        });
-        await context.sync();
-        whole = true;
-      } catch {
-        // Falls back to inserting the body below.
-      }
-    }
-    if (!whole) {
-      if (!empty) body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
-      body.insertFileFromBase64(base64, empty ? Word.InsertLocation.replace : Word.InsertLocation.end);
-      await context.sync();
-    }
-
-    if (!apiAtLeast("1.5")) return;
-    try {
-      const fields = body.fields;
-      fields.load("items/code");
-      await context.sync();
-      const tocs = fields.items.filter((f) => /^\s*TOC\b/i.test(f.code ?? ""));
-      for (const f of tocs) f.updateResult();
-      if (tocs.length) await context.sync();
-    } catch {
-      // The contents stay as written; Word updates them on request (right click → Update field).
-    }
-  }));
-}
+export { insertDocxIntoDocument, openDocxAsNewDocument } from "./docxFile";
 
 /** Replace the selected text with plain text (lines become paragraphs). False when nothing is selected. */
 export async function replaceSelectionText(text: string): Promise<boolean> {

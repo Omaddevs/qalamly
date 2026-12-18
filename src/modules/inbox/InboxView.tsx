@@ -14,6 +14,7 @@ import { QalamNib } from "../../components/Logo";
 import {
   getSupport, readSupport, rememberImage, sendSupport, SUPPORT_MAX, supportImageUrl, type Note, type SupportMessage,
 } from "../../services/inbox/inboxApi";
+import { dayKey, imageRatio, teamAwake } from "../../services/inbox/support";
 import { formatBytes, IMAGE_MAX_MB, pictureIn, PictureProblem, preparePicture, type Picture } from "../../services/inbox/picture";
 import { ApiError } from "../../services/api/client";
 import { openExternal } from "../../services/office/dialog";
@@ -169,14 +170,6 @@ const TOPICS: { id: string; icon: Icon }[] = [
 ];
 
 const POLL_MS = 8_000;
-
-/** The team answers fastest in the Tashkent daytime. */
-const teamAwake = (now = new Date()) => {
-  const h = (now.getUTCHours() + 5) % 24;
-  return h >= 9 && h < 22;
-};
-
-const dayKey = (iso: string) => new Date(iso).toDateString();
 
 function SupportChat() {
   const { t, locale } = useI18n();
@@ -476,7 +469,7 @@ function BubblePic({ image, onView, sending }: { image: BubbleImage; onView?: (u
     supportImageUrl(image.id).then((u) => live && setUrl(u), () => live && setFailed(true));
     return () => { live = false; };
   }, [image.id, image.url]);
-  const ratio = image.w && image.h ? Math.min(Math.max(image.h / image.w, 0.3), 2.2) : 0.62;
+  const ratio = imageRatio(image.w, image.h);
   return (
     <button type="button" className={`ib-bpic${url ? "" : " wait"}${sending ? " sending" : ""}`} style={{ aspectRatio: `${1 / ratio}` }}
       onClick={() => url && onView?.(url)} aria-label={t("ib.image")} disabled={!url}>

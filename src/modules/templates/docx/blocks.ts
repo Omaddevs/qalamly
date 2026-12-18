@@ -2,6 +2,7 @@
 // bold, italic) plus pipe tables and two alignment marks: a line starting with "^^ " is
 // centered, one starting with ">> " is right-aligned. Parsed into blocks the .docx builder lays out.
 
+import { propRegex } from "../../transliteration/alifbo";
 import { parseInline, parseMarkdown, type Span } from "../../chat/markdown";
 
 export type { Span };
@@ -101,7 +102,9 @@ export function blocksLength(blocks: readonly DocBlock[]): number {
   return n;
 }
 
-const norm = (s: string) => s.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+// Built at run time: the Office 2016/2019 pane (IE11) shares this module and has no \p{…}.
+const NOT_WORD = propRegex("[^\\p{L}\\p{N}]+", "[^A-Za-z0-9À-ɏЀ-ӿ]+", "g");
+const norm = (s: string) => s.toLocaleLowerCase().replace(NOT_WORD, "");
 
 /** Drop a leading heading that repeats the section heading the document already has. */
 export function dropRepeatedHeading(blocks: DocBlock[], heading: string): DocBlock[] {

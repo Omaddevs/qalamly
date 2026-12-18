@@ -3,6 +3,8 @@
 // Word can receive it as real formatting, and the clipboard can get clean text. Nothing here
 // produces HTML from raw input: every piece of text is escaped where HTML is made.
 
+import { each } from "./officeText";
+
 export interface Span {
   text: string;
   bold?: boolean;
@@ -23,9 +25,10 @@ const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 /** **bold**, __bold__, *italic*, `code`; anything else is text. Unclosed marks stay as text. */
 export function parseInline(src: string): Span[] {
   const out: Span[] = [];
-  const re = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|__(.+?)__|\*(?![\s*])(.+?)(?<![\s*])\*|`([^`]+)`/g;
+  // No lookbehind (the Office 2016/2019 pane, IE11, shares this): italic text ends on a character that is not a space or *.
+  const re = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|__(.+?)__|\*(?![\s*])(.*?[^\s*])\*|`([^`]+)`/g;
   let last = 0;
-  for (const m of src.matchAll(re)) {
+  for (const m of each(re, src)) {
     const at = m.index ?? 0;
     if (at > last) out.push({ text: src.slice(last, at) });
     if (m[1] !== undefined) out.push({ text: m[1], bold: true, italic: true });

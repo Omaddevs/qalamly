@@ -3,7 +3,7 @@
 // its own section (new page), in one document. Styles, headers, footers, pictures and page
 // setup are the template's own, untouched.
 
-import { unzip } from "../chat/attachments";
+import { decodeXml, each } from "../chat/officeText";
 import { zip } from "../templates/docx/zip";
 
 export const FIELD = /\{\{\s*([^{}<>]{1,60}?)\s*\}\}/g;
@@ -12,7 +12,7 @@ export const FIELD = /\{\{\s*([^{}<>]{1,60}?)\s*\}\}/g;
 export function fieldsInText(text: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const m of text.matchAll(FIELD)) {
+  for (const m of each(FIELD, text)) {
     const name = (m[1] as string).trim();
     if (name && !seen.has(key(name))) {
       seen.add(key(name));
@@ -26,11 +26,6 @@ export function fieldsInText(text: string): string[] {
 export const key = (name: string) => name.toLowerCase().replace(/[ʻʼ‘’`']/g, "'").replace(/\s+/g, " ").trim();
 
 const escapeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const decodeXml = (s: string) => s
-  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
-  .replace(/&amp;/g, "&");
 
 /** Where a field stands once marked: its (escaped) name between two private-use characters. */
 const OPEN = "";
@@ -44,7 +39,7 @@ const MARK = new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}`, "g");
 export function markFields(xml: string): string {
   const T = /<w:t(\s[^>]*)?>([^<]*)<\/w:t>/g;
   const tokens: { start: number; end: number; attrs: string; text: string }[] = [];
-  for (const m of xml.matchAll(T)) {
+  for (const m of each(T, xml)) {
     tokens.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, attrs: m[1] ?? "", text: decodeXml(m[2] ?? "") });
   }
   if (!tokens.length) return xml;
@@ -68,7 +63,7 @@ export function markFields(xml: string): string {
   const texts = tokens.map((t) => t.text);
   const touched = new Set<number>();
   // From the right, so cutting an element's text never moves a place still to be cut.
-  for (const m of [...all.matchAll(FIELD)].reverse()) {
+  for (const m of each(FIELD, all).reverse()) {
     const from = m.index ?? 0;
     const to = from + m[0].length;
     const i = at(from);
@@ -153,12 +148,15 @@ export function mergeDocumentXml(documentXml: string, rows: readonly ((field: st
 // ── The package ───────────────────────────────────────────────────────────────
 
 
-/** A .docx with its body repeated and filled once per row. */
-export async function mergeDocx(template: Uint8Array, rows: readonly ((field: string) => string | undefined)[]): Promise<Uint8Array> {
-  const files = await unzip(template, () => true);
+/**
+ * A .docx package (its parts, by name, in order) with its body repeated and filled once per row.
+ * Shared with the Office 2016/2019 pane, which unzips with its own reader (src/legacy/files.ts).
+ */
+export function mergePackage(parts: readonly (readonly [string, Uint8Array])[], rows: readonly ((field: string) => string | undefined)[]): Uint8Array {
   const name = "word/document.xml";
-  const doc = files.get(name);
+  let doc: Uint8Array | undefined;
+  for (const [n, data] of parts) if (n === name) doc = data;
   if (!doc) throw new Error("no document.xml");
   const merged = mergeDocumentXml(new TextDecoder().decode(doc), rows);
-  return zip([...files].map(([n, data]) => ({ name: n, data: n === name ? merged : data })));
+  return zip(parts.map(([n, data]) => ({ name: n, data: n === name ? merged : data })));
 }

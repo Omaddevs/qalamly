@@ -11,3 +11,6 @@ export function setShimLocale(l: string) {
 export function useI18n(): { locale: string } {
   return { locale: locale };
 }
+
+// The main app's text types, for the modules that name them (erased in the build).
+export type { Locale, MessageKey } from "../i18n/index";

@@ -16,11 +16,4 @@ export async function scanDocument(
   return { text: typeof d.text === "string" ? d.text : text, truncated: d.truncated === true };
 }
 
-/** The language of a document's text, for Word's proofing: Uzbek unless it is clearly Russian or English. */
-export function guessLang(text: string): "uz" | "ru" | "en" {
-  const cyr = (text.match(/[Ѐ-ӿ]/g) ?? []).length;
-  const lat = (text.match(/[A-Za-z]/g) ?? []).length;
-  if (cyr > lat) return /[ўқғҳЎҚҒҲ]/.test(text) ? "uz" : "ru";
-  if (/[ʻʼ‘’'`](?=\p{L})|[öğşçÖĞŞÇ]|\b(va|bilan|uchun|boʻyicha|yil|raqam)\b/iu.test(text)) return "uz";
-  return /\b(the|and|of|to|is|for)\b/i.test(text) ? "en" : "uz";
-}
+export { guessLang } from "./guessLang";

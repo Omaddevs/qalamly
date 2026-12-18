@@ -418,42 +418,6 @@ export async function applyRemote(owner: string, items: readonly RemoteItem[]): 
   return n;
 }
 
-// ---- Grouping -------------------------------------------------------------------------------
+// ---- Grouping and search (shared with the Office 2016/2019 pane) ----------------------------
 
-export type DayGroup = "pinned" | "today" | "yesterday" | "week" | "month" | "older";
-
-/** Which heading an entry goes under, by its time relative to `now` (local days). */
-export function dayGroup(at: number, now: number = Date.now()): Exclude<DayGroup, "pinned"> {
-  const day = (t: number) => {
-    const d = new Date(t);
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  };
-  const days = Math.round((day(now) - day(at)) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return "week";
-  if (days < 30) return "month";
-  return "older";
-}
-
-/** Entries under their headings, in order; empty headings left out. */
-export function groupByDay<T>(items: readonly T[], at: (item: T) => number, pinned: (item: T) => boolean = () => false, now = Date.now()): { group: DayGroup; items: T[] }[] {
-  const order: DayGroup[] = ["pinned", "today", "yesterday", "week", "month", "older"];
-  const map = new Map<DayGroup, T[]>();
-  for (const item of items) {
-    const g: DayGroup = pinned(item) ? "pinned" : dayGroup(at(item), now);
-    map.set(g, [...(map.get(g) ?? []), item]);
-  }
-  return order.filter((g) => map.has(g)).map((group) => ({ group, items: map.get(group) as T[] }));
-}
-
-/** Does the entry contain every word of the query (case and Cyrillic/Latin case folded)? */
-export function matchesQuery(query: string, ...texts: (string | undefined)[]): boolean {
-  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
-  const hay = texts.filter(Boolean).join("\n").toLocaleLowerCase();
-  return words.every((w) => hay.includes(w));
-}
-
-/** The text of a chat to search in: its title and every message. */
-export const chatSearchText = (c: ChatRecord) => [c.title, ...c.messages.map((m) => m.text)].join("\n");
+export { dayGroup, groupByDay, matchesQuery, chatSearchText, type DayGroup } from "./list";

@@ -48,9 +48,9 @@ export function pickAnnouncement(state: InboxState, seen: Seen, now = Date.now()
     if (!quiet.support) show = { kind: "support", at: s.updatedAt };
   }
 
-  const known = new Set(seen.notes);
-  const fresh = state.notifications.filter((n) => !n.read && !known.has(n.id));
-  for (const n of fresh) next.notes.push(n.id);
+  const known = seen.notes;
+  const fresh = state.notifications.filter((n) => !n.read && known.indexOf(n.id) < 0);
+  fresh.forEach((n) => next.notes.push(n.id));
   const newest = fresh
     .filter((n) => now - Date.parse(n.createdAt) < FRESH_MS)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];

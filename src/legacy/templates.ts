@@ -1,13 +1,20 @@
-// Templates in the lite pane: the main app's catalogue and AI writer (src/modules/templates), the
-// document put into Word as HTML (Word makes its own headings, lists and tables of it). The main
-// app builds a .docx in the browser, which Internet Explorer cannot; so no cover page styles or
-// table of contents field here, and no "open as a new document" (WordApi 1.3).
+// Templates in the Office 2016/2019 pane, as the main app has them (src/modules/templates): the
+// catalogue and the AI writer in the same markup, and the same .docx builder, opened as a new Word
+// document, put into this one, or saved to the computer.
 
 import { blueprintOf } from "../modules/templates/blueprints";
-import { TEMPLATE_CATEGORIES, TEMPLATES, type TemplateInfo } from "../modules/templates/catalog";
-import { convert, detectScript } from "../modules/transliteration/alifbo";
+import { searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory, type TemplateInfo } from "../modules/templates/catalog";
+import { thumbnailSvg } from "../modules/templates/thumbnailShapes";
+import { bindScan, downloadDocx, resetScan, scanView, spin } from "./scan";
+import { bindMerge, mergeView, resetMerge } from "./merge";
 import type { Ctx } from "./kit";
-import { mdToText, tplToHtml, type TplLook } from "./md";
+import { dropRepeatedHeading, parseTemplateMarkdown, spansText, type DocBlock } from "../modules/templates/docx/blocks";
+import { buildDocx, type BuildInput, type BuiltSection } from "../modules/templates/docx/build";
+import { toBase64 } from "../modules/templates/docx/zip";
+import { propRegex } from "../modules/transliteration/alifbo";
+import { insertDocxIntoDocument, openDocxAsNewDocument } from "../services/office/docxFile";
+import { mdView, previewText } from "./mdview";
+import { bindProblem, describe, problemHtml, type Problem } from "./ui";
 
 type DocLang = "uz" | "ru" | "en";
 type Stage = "form" | "planning" | "plan" | "writing" | "done";
@@ -15,12 +22,6 @@ interface Plan { title: string; sections: Array<{ heading: string; kind: string;
 
 const PROFILE_KEY = "qalam.tpl.profile";
 const LANG_NAME: Record<DocLang, string> = { uz: "Oʻzbekcha", ru: "Русский", en: "English" };
-const LOOKS: Record<string, TplLook> = {
-  article: { font: "Times New Roman", sizePt: 14, indentCm: 1.25, align: "justify" },
-  business: { font: "Times New Roman", sizePt: 14, indentCm: 1.25, align: "justify" },
-  cv: { font: "Calibri", sizePt: 11, indentCm: 0, align: "left" },
-};
-
 let category = "all";
 let query = "";
 let current: TemplateInfo | null = null;
@@ -32,10 +33,9 @@ let live = "";
 let paused = false;
 /** Each writing run has its own number: an answer from a stopped run is dropped. */
 let run = 0;
-let error = "";
-let note = "";
-
-const newLatin = (s: string) => convert(s, detectScript(s), "new");
+let problem: Problem = null;
+let note: "opened" | "inserted" | "" = "";
+let acting = false;
 
 function loadProfile() {
   try {
@@ -55,135 +55,217 @@ function saveProfile() {
   }
 }
 
-function matches(tpl: TemplateInfo, lang: DocLang): boolean {
-  if (category !== "all" && tpl.category !== category) return false;
-  const q = query.replace(/^\s+|\s+$/g, "").toLowerCase();
-  if (!q) return true;
-  const qs = [q, newLatin(q)];
-  const fields = [tpl.title.uz, tpl.title.ru, tpl.title.en, tpl.description.uz, tpl.description.ru, tpl.description.en];
-  for (let i = 0; i < fields.length; i++) {
-    const f = String(fields[i]).toLowerCase();
-    const vs = [f, newLatin(f)];
-    for (let a = 0; a < qs.length; a++) for (let b = 0; b < vs.length; b++) if ((vs[b] as string).indexOf(qs[a] as string) >= 0) return true;
-  }
-  void lang;
-  return false;
+/** Category colour: accent for the page sketch, soft for the card's backdrop (TemplatesView.tsx TONE). */
+const TONE: Record<string, { accent: string; soft: string }> = {
+  official: { accent: "#8db310", soft: "#f4fcdb" },
+  business: { accent: "#3b6fe0", soft: "#e8efff" },
+  personal: { accent: "#8a5cf0", soft: "#f0eafe" },
+};
+
+function filterIcon(c: Ctx, cat: string, on: boolean, size: number): string {
+  if (cat === "official") return on ? c.icon("Stamp", size, "fill") : c.icon("Stamp", size, "bold");
+  if (cat === "business") return on ? c.icon("Briefcase", size, "fill") : c.icon("Briefcase", size, "bold");
+  if (cat === "personal") return on ? c.icon("UserCircle", size, "fill") : c.icon("UserCircle", size, "bold");
+  return on ? c.icon("SquaresFour", size, "fill") : c.icon("SquaresFour", size, "bold");
 }
 
+/** "Picture or PDF to Word" or mail merge, opened from the catalogue's two entry cards. */
+let sub: "scan" | "merge" | null = null;
+
+/** The catalogue (TemplatesView.tsx): same markup, the main app's stylesheet. */
 export function templatesView(c: Ctx): string {
+  if (sub === "scan") return scanView(c);
+  if (sub === "merge") return mergeView(c);
   if (current) return composer(c, current);
   const lang = c.lang();
-  let h = c.hero("FilePlus", "tpl.eyebrow", "tpl.title", "tpl.titleEm", "tpl.sub", "tpl.titleEnd").replace("{count}", String(TEMPLATES.length));
-  h += '<div class="ql-card"><input type="text" id="ql-tq" placeholder="' + c.esc(c.t("tpl.search")) + '" value="' + c.esc(query) + '">' +
-    '<div class="ql-cats"><a data-tcat="all"' + (category === "all" ? ' class="on"' : "") + ">" + c.esc(c.t("tpl.all")) + "</a>";
-  for (let i = 0; i < TEMPLATE_CATEGORIES.length; i++) {
-    const cat = TEMPLATE_CATEGORIES[i] as string;
-    h += '<a data-tcat="' + cat + '"' + (category === cat ? ' class="on"' : "") + ">" + c.esc(c.t("tpl.cat." + cat)) + "</a>";
+  const results = searchTemplates(TEMPLATES, query, category as TemplateCategory | "all");
+  let h = '<div class="tr"><section class="tr-head tp-head"><div class="tr-wash" aria-hidden="true"></div><div class="tr-paper" aria-hidden="true"></div><div class="tp-stack" aria-hidden="true">';
+  const stack = ["business", "official", "personal"];
+  for (let i = 0, k = 0; i < stack.length; i++) {
+    let first: TemplateInfo | undefined;
+    for (let j = 0; j < TEMPLATES.length && !first; j++) if ((TEMPLATES[j] as TemplateInfo).category === stack[i]) first = TEMPLATES[j];
+    if (!first) continue;
+    const tone = TONE[first.category] as { accent: string; soft: string };
+    h += '<span class="tp-stack-page p' + k++ + '">' + thumbnailSvg(first.layout, tone.accent, tone.soft, 56) + "</span>";
   }
-  h += "</div></div>";
-  let n = 0;
-  let list = "";
-  for (let i = 0; i < TEMPLATES.length; i++) {
-    const tpl = TEMPLATES[i] as TemplateInfo;
-    if (!matches(tpl, lang)) continue;
-    n++;
-    list += '<button type="button" class="ql-tpl" data-tpl="' + tpl.id + '"><span class="ql-tpl-ic">' + c.icon("FileText", 20, true) + "</span>" +
-      "<span><b>" + c.esc(tpl.title[lang] || tpl.title.uz) + "</b><br>" + '<span class="ql-small">' + c.esc(tpl.description[lang] || tpl.description.uz) + "</span></span></button>";
+  h += '</div><span class="tr-greet">' + c.icon("Layout", 15, true) + c.esc(c.t("tpl.eyebrow", { count: TEMPLATES.length })) + "</span>" +
+    '<h2 class="tr-title tp-title">' + c.esc(c.t("tpl.title")) + " <em>" + c.esc(c.t("tpl.titleEm")) + "</em> " + c.esc(c.t("tpl.titleEnd")) + "</h2>" +
+    '<p class="tr-sub">' + c.esc(c.t("tpl.sub")) + "</p></section>";
+  h += '<button type="button" class="sc-entry" id="ql-tscan"><span class="sc-entry-ic">' + c.icon("Scan", 22, true) + '</span><span class="sc-entry-text"><b>' + c.esc(c.t("scan.entry")) +
+    "</b><span>" + c.esc(c.t("scan.entryHint")) + "</span></span>" + c.icon("ArrowRight", 16, "bold") + "</button>" +
+    '<button type="button" class="sc-entry" id="ql-tmerge"><span class="sc-entry-ic">' + c.icon("Files", 22, true) + '</span><span class="sc-entry-text"><b>' + c.esc(c.t("mm.entry")) +
+    "</b><span>" + c.esc(c.t("mm.entryHint")) + "</span></span>" + c.icon("ArrowRight", 16, "bold") + "</button>";
+
+  h += '<div class="tp-tools"><label class="tp-search">' + c.icon("MagnifyingGlass", 17, "bold") +
+    '<input type="text" id="ql-tq" value="' + c.esc(query) + '" placeholder="' + c.esc(c.t("tpl.search")) + '" aria-label="' + c.esc(c.t("tpl.search")) + '">' +
+    (query ? '<button type="button" class="tp-search-clear" id="ql-tqx" aria-label="' + c.esc(c.t("tpl.clear")) + '">' + c.icon("X", 13, "bold") + "</button>" : "") +
+    '</label><div class="tp-filters" role="tablist">';
+  const filters = ["all"].concat(TEMPLATE_CATEGORIES as readonly string[] as string[]);
+  for (let i = 0; i < filters.length; i++) {
+    const f = filters[i] as string;
+    const on = category === f;
+    h += '<button type="button" role="tab" aria-selected="' + on + '" class="tp-filter' + (on ? " on" : "") + '" data-tcat="' + f + '">' + filterIcon(c, f, on, 15) +
+      c.esc(f === "all" ? c.t("tpl.all") : c.t("tpl.cat." + f)) + '<span class="tp-filter-n">' + searchTemplates(TEMPLATES, query, f as TemplateCategory | "all").length + "</span></button>";
   }
-  h += '<p class="ql-small" style="margin:0 4px 8px">' + c.esc(c.t("tpl.count", { count: n })) + "</p>";
-  if (!n) h += '<div class="ql-card"><b>' + c.esc(c.t("tpl.empty")) + '</b><p class="ql-small">' + c.esc(c.t("tpl.emptyHint")) + "</p></div>";
-  return h + '<div class="ql-tpls">' + list + "</div>";
+  h += "</div></div>" +
+    '<div class="tp-soon">' + c.icon("Info", 16, "fill") + "<span>" + c.esc(c.t("tpl.soon")) + "</span></div>" +
+    '<div class="tp-count">' + c.esc(c.t("tpl.count", { count: results.length })) + "</div>";
+  if (!results.length) {
+    return h + '<div class="tp-empty"><span class="tp-empty-ic">' + c.icon("MagnifyingGlass", 26, true) + "</span><b>" + c.esc(c.t("tpl.empty")) + "</b><span>" +
+      c.esc(c.t("tpl.emptyHint")) + '</span><button type="button" class="btn primary sm" id="ql-treset">' + c.esc(c.t("tpl.clear")) + "</button></div></div>";
+  }
+  h += '<ul class="tp-grid">';
+  for (let i = 0; i < results.length; i++) {
+    const tpl = results[i] as TemplateInfo;
+    const tone = TONE[tpl.category] as { accent: string; soft: string };
+    const title = tpl.title[lang] || tpl.title.uz;
+    // The main app sets --tp-soft/--tp-accent on the card; IE11 has no custom properties: the colours go on the parts.
+    h += '<li class="tp-card" style="animation-delay:' + Math.min(i, 10) * 35 + 'ms"><button type="button" class="tp-card-btn" data-tpl="' + tpl.id + '" aria-label="' + c.esc(c.t("tpl.use") + ": " + title) + '">' +
+      '<div class="tp-preview" style="background-color:' + tone.soft + '"><span class="tp-page">' + thumbnailSvg(tpl.layout, tone.accent, tone.soft, 66) + "</span>" +
+      '<span class="tp-format">' + c.icon("FileDoc", 12, "fill") + c.esc(tpl.format) + "</span></div>" +
+      '<div class="tp-body"><span class="tp-cat" style="color:' + tone.accent + '">' + filterIcon(c, tpl.category, true, 12) + c.esc(c.t("tpl.cat." + tpl.category)) + "</span>" +
+      '<h3 class="tp-name">' + c.esc(title) + '</h3><p class="tp-desc">' + c.esc(tpl.description[lang] || tpl.description.uz) + "</p>" +
+      '<div class="tp-langs" title="' + c.esc(c.t("tpl.language")) + '">';
+    for (let k = 0; k < tpl.languages.length; k++) h += "<span>" + c.esc(String(tpl.languages[k]).toUpperCase()) + "</span>";
+    h += "</div></div></button></li>";
+  }
+  return h + "</ul></div>";
 }
 
+const trim = (s: string) => s.replace(/^\s+|\s+$/g, "");
+const WORD = propRegex("\\p{L}", "[A-Za-z\u00C0-\u024F\u02BB\u02BC\u0400-\u04FF]", "");
+
+function countWords(list: string[]): number {
+  const words = list.join(" ").split(/\s+/);
+  let n = 0;
+  for (let i = 0; i < words.length; i++) if (WORD.test(words[i] as string)) n++;
+  return n;
+}
+
+function problemBox(c: Ctx): string {
+  if (problem && problem.kind === "signIn") {
+    return '<div class="tl-notice info" role="status">' + c.icon("SignIn", 16, "bold") + "<span>" + c.esc(c.t("tpl.signIn")) + "</span>" +
+      '<button type="button" class="tr-chip" data-openacc="1">' + c.esc(c.t("tpl.signInBtn")) + "</button></div>";
+  }
+  return problemHtml(c, problem);
+}
+
+/** The document's form, plan, writing and result (TemplateComposer.tsx): same markup. */
 function composer(c: Ctx, tpl: TemplateInfo): string {
   const lang = c.lang();
   const bp = blueprintOf(tpl.id);
-  let h = '<div class="ql-card"><div class="ql-pay-head"><button class="ql-btn sec" id="ql-tback" type="button" title="' + c.esc(c.t("tpl.back")) + '">' + c.icon("ArrowLeft", 14) + "</button>" +
-    c.icon("FileText", 20, true) + "<b>" + c.esc(tpl.title[lang] || tpl.title.uz) + "</b></div>" +
-    '<p class="ql-small" style="margin:0 2px 6px">' + c.esc(tpl.description[lang] || tpl.description.uz) + "</p>";
-  if (!c.signedIn()) return h + "</div>" + c.needLogin();
-  if (stage === "form") {
-    h += "<label>" + c.esc(c.t("tpl.form.topic")) + '</label><input type="text" id="ql-ttopic" maxlength="300" value="' + c.esc(form.topic) + '" placeholder="' + c.esc(c.t("tpl.form.topicPh." + tpl.category)) + '">' +
-      "<label>" + c.esc(c.t("tpl.form.details")) + ' <span class="ql-small">(' + c.esc(c.t("tpl.form.optional")) + ')</span></label><textarea id="ql-tdet" maxlength="4000" placeholder="' + c.esc(c.t("tpl.form.detailsPh")) + '">' + c.esc(form.details) + "</textarea>" +
-      "<label>" + c.esc(c.t("tpl.form.lang")) + '</label><span class="ql-seg">';
+  let h = '<div class="tr tc"><div class="tc-head"><button type="button" class="tc-back" id="ql-tback">' + c.icon("ArrowLeft", 15, "bold") + c.esc(c.t("tpl.back")) + "</button>" +
+    '<span class="tp-cat">' + c.esc(c.t("tpl.cat." + tpl.category)) + '</span><h2 class="tc-title">' + c.esc(tpl.title[lang] || tpl.title.uz) + "</h2>" +
+    '<p class="tc-desc">' + c.esc(tpl.description[lang] || tpl.description.uz) + "</p></div>";
+
+  if (stage === "form" || stage === "planning") {
+    const busy = stage === "planning";
+    const off = busy ? " disabled" : "";
+    h += '<section class="tr-card tc-form"><label class="tc-label" for="ql-ttopic">' + c.esc(c.t("tpl.form.topic")) + "</label>" +
+      '<textarea id="ql-ttopic" class="tc-input tc-topic" rows="2" maxlength="500" placeholder="' + c.esc(c.t("tpl.form.topicPh." + tpl.category)) + '"' + off + ">" + c.esc(form.topic) + "</textarea>" +
+      '<label class="tc-label" for="ql-tdet">' + c.esc(c.t("tpl.form.details")) + " <i>\u00b7 " + c.esc(c.t("tpl.form.optional")) + "</i></label>" +
+      '<textarea id="ql-tdet" class="tc-input" rows="3" maxlength="3000" placeholder="' + c.esc(c.t("tpl.form.detailsPh")) + '"' + off + ">" + c.esc(form.details) + "</textarea>" +
+      '<span class="tc-label">' + c.esc(c.t("tpl.form.lang")) + '</span><div class="tc-langs" role="radiogroup" aria-label="' + c.esc(c.t("tpl.form.lang")) + '">';
     const langs: DocLang[] = ["uz", "ru", "en"];
-    for (let i = 0; i < langs.length; i++) h += '<a data-tlang="' + langs[i] + '"' + (form.lang === langs[i] ? ' class="on"' : "") + ">" + c.esc(LANG_NAME[langs[i] as DocLang]) + "</a>";
-    h += "</span>";
-    if (bp.titlePage) {
-      h += '<span class="ql-cap" style="margin-top:12px">' + c.esc(c.t("tpl.form.titlePage")) + "</span>" +
-        "<label>" + c.esc(c.t("tpl.form.institution")) + '</label><input type="text" id="ql-tinst" maxlength="200" value="' + c.esc(form.institution) + '">' +
-        "<label>" + c.esc(c.t("tpl.form.author")) + '</label><input type="text" id="ql-tauth" maxlength="200" value="' + c.esc(form.author) + '">' +
-        "<label>" + c.esc(c.t("tpl.form.city")) + '</label><input type="text" id="ql-tcity" maxlength="100" value="' + c.esc(form.city) + '">' +
-        '<p class="ql-small">' + c.esc(c.t("tpl.form.titleHint")) + "</p>";
+    for (let i = 0; i < langs.length; i++) {
+      const l = langs[i] as DocLang;
+      if (tpl.languages.indexOf(l) < 0) continue;
+      h += '<button type="button" role="radio" aria-checked="' + (form.lang === l) + '" class="tc-lang' + (form.lang === l ? " on" : "") + '" data-tlang="' + l + '"' + off + ">" + c.esc(LANG_NAME[l]) + "</button>";
     }
-    h += '<button class="ql-btn wide" id="ql-tstart" type="button">' + c.icon("Sparkle", 18) + c.esc(c.t(bp.long ? "tpl.start.long" : "tpl.start.single")) + "</button>";
-  } else if (stage === "planning") {
-    h += '<p class="ql-status">' + c.esc(c.t("tpl.planning")) + "</p>";
-  } else if (stage === "plan" && plan) {
-    h += '<span class="ql-cap">' + c.esc(c.t("tpl.plan.title")) + "</span><b>" + c.esc(plan.title) + '</b><ol class="ql-plan-list">';
+    h += "</div>";
+    if (bp.titlePage) {
+      const field = (id: string, ic: string, key: "institution" | "author" | "city") =>
+        '<div class="au-field tc-field"><span class="au-field-ic" aria-hidden="true">' + ic + '</span><span class="au-field-sep" aria-hidden="true"></span>' +
+        '<input type="text" id="' + id + '" maxlength="200" value="' + c.esc(form[key]) + '" placeholder="' + c.esc(c.t("tpl.form." + key)) + '" aria-label="' + c.esc(c.t("tpl.form." + key)) + '"' + off + "></div>";
+      h += '<div class="tc-title-page"><span class="tc-label">' + c.esc(c.t("tpl.form.titlePage")) + "</span>" +
+        field("ql-tinst", c.icon("Buildings", 17), "institution") + field("ql-tauth", c.icon("User", 17), "author") + field("ql-tcity", c.icon("MapPin", 17), "city") +
+        '<p class="tc-hint">' + c.esc(c.t("tpl.form.titleHint")) + "</p></div>";
+    }
+    return h + problemBox(c) +
+      '<button type="button" class="tr-go" id="ql-tstart"' + (busy || trim(form.topic).length < 2 ? " disabled" : "") + ">" +
+      (busy ? spin(c, 18) : bp.long ? c.icon("ListNumbers", 18, "fill") : c.icon("Sparkle", 18, "fill")) +
+      c.esc(busy ? c.t("tpl.planning") : c.t(bp.long ? "tpl.start.long" : "tpl.start.single")) + "</button>" +
+      (busy ? '<button type="button" class="tr-chip tc-cancel" id="ql-tcancel">' + c.esc(c.t("tpl.stop")) + "</button>" : "") + "</section></div>";
+  }
+
+  h += '<section class="tr-card">';
+  if (stage === "plan" && plan) {
+    h += '<span class="tc-label">' + c.esc(c.t("tpl.plan.title")) + '</span><h3 class="tc-plan-title">' + c.esc(plan.title) + '</h3><ol class="tc-plan">';
     for (let i = 0; i < plan.sections.length; i++) {
       const s = plan.sections[i] as Plan["sections"][number];
-      h += "<li><b>" + c.esc(s.heading) + "</b>" + (s.subsections.length ? '<br><span class="ql-small">' + c.esc(s.subsections.join(" · ")) + "</span>" : "") + "</li>";
+      const subs = s.subsections || [];
+      h += "<li><b>" + c.esc(s.heading) + "</b>";
+      if (subs.length) {
+        h += "<ul>";
+        for (let k = 0; k < subs.length; k++) h += "<li>" + c.esc(subs[k] as string) + "</li>";
+        h += "</ul>";
+      }
+      h += "</li>";
     }
-    h += '</ol><p class="ql-small">' + c.esc(c.t("tpl.plan.hint", { count: plan.sections.length })) + "</p>" +
-      '<button class="ql-btn wide" id="ql-twrite" type="button">' + c.icon("Sparkle", 18) + c.esc(c.t("tpl.plan.write")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-tplan" type="button">' + c.icon("ArrowsClockwise", 13) + c.esc(c.t("tpl.plan.again")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-tedit" type="button">' + c.esc(c.t("tpl.edit")) + "</button>";
-  } else if (stage === "writing") {
-    const total = plan ? plan.sections.length : 1;
-    const name = plan ? (plan.sections[texts.length] || { heading: "" }).heading : "";
-    h += '<p class="ql-status">' + c.esc(paused ? c.t("tpl.paused") : plan ? c.t("tpl.writing", { name }) : c.t("tpl.writingDoc")) + "</p>" +
-      (plan ? '<p class="ql-small">' + c.esc(c.t("tpl.progress", { done: texts.length, total })) + '</p><div class="ql-bar"><i style="width:' + Math.round((texts.length / total) * 100) + '%"></i></div>' : "") +
-      '<div class="ql-out ql-live" id="ql-tlive">' + c.esc(live.replace(/^\s*(\^\^|>>)\s?/gm, "")) + "</div>" +
-      (paused ? '<button class="ql-btn" id="ql-tresume" type="button">' + c.icon("Sparkle", 15) + c.esc(c.t("tpl.resume")) + "</button>"
-        : '<button class="ql-btn sec" id="ql-tstop" type="button">' + c.icon("Stop", 13) + c.esc(c.t("tpl.stop")) + "</button>");
-  } else if (stage === "done") {
-    const words = (texts.join(" ").match(/[A-Za-zÀ-ɏЀ-ӿ]+/g) || []).length;
-    h += '<p class="ql-status ok">' + c.icon("CheckCircle", 15) + " " + c.esc(c.t("tpl.done", { words })) + "</p>" +
-      '<button class="ql-btn wide" id="ql-tins" type="button">' + c.icon("ArrowRight", 18) + c.esc(c.t("tpl.insert")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-tcopy" type="button">' + c.icon("Copy", 13) + c.esc(c.t("common.copy")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-tnew" type="button">' + c.icon("ArrowsClockwise", 13) + c.esc(c.t("tpl.restart")) + "</button>" +
-      '<p class="ql-small">' + c.esc(c.t("tpl.verify")) + "</p>" +
-      '<div class="ql-out ql-md ql-doc">' + documentHtml(tpl) + "</div>";
+    return h + '</ol><p class="tc-hint">' + c.esc(c.t("tpl.plan.hint", { count: plan.sections.length })) + "</p>" + problemBox(c) +
+      '<button type="button" class="tr-go" id="ql-twrite">' + c.icon("Play", 18, "fill") + c.esc(c.t("tpl.plan.write")) + "</button>" +
+      '<div class="tc-row"><button type="button" class="tr-chip" id="ql-tplan">' + c.icon("ArrowsClockwise", 13, "bold") + c.esc(c.t("tpl.plan.again")) + "</button>" +
+      '<button type="button" class="tr-chip" id="ql-tedit">' + c.icon("PencilSimple", 13, "bold") + c.esc(c.t("tpl.edit")) + "</button></div></section></div>";
   }
-  h += '<div class="ql-status' + (error ? " err" : note ? " ok" : "") + '" id="ql-st">' + c.esc(error || note) + "</div>";
-  return h + "</div>";
-}
 
-/** The whole document: cover page (long works), then the sections or the one text. */
-function documentHtml(tpl: TemplateInfo): string {
-  const bp = blueprintOf(tpl.id);
-  const look = LOOKS[bp.profile] || (LOOKS.business as TplLook);
-  const p = "font-family:'" + look.font + "';font-size:" + look.sizePt + "pt;margin:0;text-indent:0;";
-  const blank = "________________";
-  let html = "";
+  const writing = stage === "writing" && !paused;
+  const done = texts.length;
   if (plan) {
-    if (bp.titlePage) {
-      const year = new Date().getFullYear();
-      html += '<p style="' + p + 'text-align:center"><b>' + esc(form.institution || blank).toUpperCase() + "</b></p>" +
-        new Array(9).join('<p style="' + p + '">&nbsp;</p>') +
-        '<p style="' + p + 'text-align:center;font-size:20pt"><b>' + esc(bp.workType ? bp.workType[form.lang] : "") + "</b></p>" +
-        '<p style="' + p + 'text-align:center;font-size:16pt"><b>' + esc(plan.title).toUpperCase() + "</b></p>" +
-        new Array(7).join('<p style="' + p + '">&nbsp;</p>') +
-        '<p style="' + p + 'text-align:right">' + esc((bp.authorLabel ? bp.authorLabel[form.lang] + " " : "") + (form.author || blank)) + "</p>" +
-        new Array(6).join('<p style="' + p + '">&nbsp;</p>') +
-        '<p style="' + p + 'text-align:center">' + esc((form.city || blank) + " – " + year) + "</p>" +
-        '<p style="' + p + 'page-break-before:always">&nbsp;</p>';
-    } else {
-      html += '<p style="' + p + 'text-align:center;margin-bottom:12pt;font-size:' + (look.sizePt + 2) + 'pt"><b>' + esc(plan.title).toUpperCase() + "</b></p>";
+    const total = plan.sections.length;
+    h += '<div class="tc-progress-head"><span class="tc-label">' + c.esc(c.t("tpl.progress", { done, total })) + "</span>" +
+      '<span class="tc-bar" aria-hidden="true"><i style="width:' + (done / total) * 100 + '%"></i></span></div><ol class="tc-steps">';
+    for (let i = 0; i < total; i++) {
+      const state = i < done ? "done" : i === done && writing ? "now" : "todo";
+      h += '<li class="' + state + '">' + (state === "done" ? c.icon("CheckCircle", 16, "fill") : state === "now" ? spin(c, 16) : c.icon("Circle", 16)) +
+        "<span>" + c.esc((plan.sections[i] as Plan["sections"][number]).heading) + "</span></li>";
     }
-    for (let i = 0; i < plan.sections.length && i < texts.length; i++) {
-      const s = plan.sections[i] as Plan["sections"][number];
-      html += (i ? '<p style="' + p + 'page-break-before:always;margin:0"></p>' : "") +
-        "<h1 style=\"font-family:'" + look.font + "'\">" + esc(s.heading) + "</h1>" + tplToHtml(texts[i] as string, 1, look, s.heading);
-    }
-    return html;
+    h += "</ol>";
   }
-  return tplToHtml(texts[0] || "", 0, look);
+  if (stage === "writing") {
+    const name = plan ? (plan.sections[done] || { heading: "" }).heading : "";
+    h += '<span class="tc-label">' + c.esc(writing ? (plan ? c.t("tpl.writing", { name }) : c.t("tpl.writingDoc")) : c.t("tpl.paused")) + "</span>";
+    if (live || writing) h += '<div class="tc-live" id="ql-tlive">' + (live ? mdView(previewText(live)) : '<div class="tr-skel" aria-hidden="true"><i></i><i></i><i></i></div>') + "</div>";
+    h += problemBox(c) + (writing
+      ? '<button type="button" class="tr-go" id="ql-tstop">' + c.icon("Stop", 18, "fill") + c.esc(c.t("tpl.stop")) + "</button>"
+      : '<button type="button" class="tr-go" id="ql-tresume">' + c.icon("Play", 18, "fill") + c.esc(c.t("tpl.resume")) + "</button>" + again(c));
+  } else {
+    const off = acting ? " disabled" : "";
+    h += '<div class="tl-notice ok" role="status">' + c.icon("CheckCircle", 16, "fill") + "<span>" + c.esc(c.t("tpl.done", { words: countWords(texts).toLocaleString(lang) })) + "</span></div>" +
+      '<button type="button" class="tr-go" id="ql-topen"' + off + ">" + (acting ? spin(c, 18) : c.icon("FilePlus", 18, "fill")) + c.esc(c.t("tpl.open")) + "</button>" +
+      '<button type="button" class="btn tc-wide" id="ql-tins"' + off + ">" + c.icon("FileArrowUp", 16, "bold") + c.esc(c.t("tpl.insert")) + "</button>" +
+      '<button type="button" class="tr-chip tc-wide" id="ql-tdl">' + c.icon("DownloadSimple", 14, "bold") + c.esc(c.t("tpl.download")) + "</button>" +
+      (note ? '<div class="tl-notice ok" role="status">' + c.icon("CheckCircle", 16, "fill") + "<span>" + c.esc(c.t(note === "opened" ? "tpl.opened" : "tpl.inserted")) + "</span></div>" : "") +
+      problemBox(c) + (plan && bp.tocHeading ? '<p class="tc-hint">' + c.esc(c.t("tpl.tocNote")) + "</p>" : "") +
+      '<div class="wr-integrity">' + c.icon("ShieldCheck", 16, "fill") + "<span>" + c.esc(c.t("tpl.verify")) + "</span></div>" + again(c);
+  }
+  return h + "</section></div>";
 }
 
-function esc(s: string): string {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function again(c: Ctx): string {
+  return '<div class="tc-row"><button type="button" class="tr-chip" id="ql-tnew">' + c.icon("FilePlus", 13, "bold") + c.esc(c.t("tpl.restart")) + "</button></div>";
+}
+
+/** What the main app's document builder needs, from the plan and the written sections. */
+function buildInput(tpl: TemplateInfo): BuildInput {
+  const info = { institution: form.institution, author: form.author, city: form.city, year: new Date().getFullYear() };
+  if (plan) {
+    const sections: BuiltSection[] = [];
+    for (let i = 0; i < plan.sections.length; i++) {
+      const heading = (plan.sections[i] as Plan["sections"][number]).heading;
+      sections.push({ heading, blocks: dropRepeatedHeading(parseTemplateMarkdown(texts[i] || "", 1), heading) });
+    }
+    return { templateId: tpl.id, lang: form.lang, title: plan.title, info, sections };
+  }
+  const blocks = parseTemplateMarkdown(texts[0] || "", 0);
+  let title = trim(form.topic);
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i] as DocBlock;
+    if (b.type === "heading" && b.level === 0) {
+      title = spansText(b.spans);
+      break;
+    }
+  }
+  return { templateId: tpl.id, lang: form.lang, title, info, blocks };
 }
 
 function readForm() {
@@ -200,20 +282,29 @@ function readForm() {
 }
 
 function body(tpl: TemplateInfo): Record<string, unknown> {
-  const b: Record<string, unknown> = { template: tpl.id, topic: form.topic.replace(/^\s+|\s+$/g, ""), lang: form.lang };
-  const d = form.details.replace(/^\s+|\s+$/g, "");
+  const b: Record<string, unknown> = { template: tpl.id, topic: trim(form.topic), lang: form.lang };
+  const d = trim(form.details);
   if (d) b.details = d;
   return b;
 }
 
+/** Signed out, the AI can't be asked: say so in place. */
+function ready(c: Ctx): boolean {
+  problem = c.signedIn() ? null : { kind: "signIn" };
+  if (problem) c.rerender();
+  return !problem;
+}
+
 function makePlan(c: Ctx, tpl: TemplateInfo) {
+  if (!ready(c)) return;
   stage = "planning";
-  error = "";
+  const mine = ++run;
   c.rerender();
   c.api<{ plan?: Plan }>("POST", "ai/template/plan", body(tpl), (err, res) => {
+    if (mine !== run) return;
     if (err || !res || !res.plan || !res.plan.sections) {
       stage = plan ? "plan" : "form";
-      error = err ? c.errorText(err) : c.t("errGeneric");
+      problem = describe(c, err);
       return c.rerender();
     }
     plan = res.plan;
@@ -226,18 +317,17 @@ function makePlan(c: Ctx, tpl: TemplateInfo) {
 
 /** Write what is not written yet, one request per section; stops at the first failure. */
 function write(c: Ctx, tpl: TemplateInfo) {
+  if (!ready(c)) return;
   stage = "writing";
   paused = false;
-  error = "";
   live = "";
   const mine = ++run;
-  c.rerender();
   const total = plan ? plan.sections.length : 1;
   const next = () => {
     if (mine !== run) return;
+    live = "";
     if (texts.length >= total) {
       stage = "done";
-      live = "";
       return c.rerender();
     }
     const b = body(tpl);
@@ -245,20 +335,20 @@ function write(c: Ctx, tpl: TemplateInfo) {
       b.plan = plan;
       b.section = texts.length;
     }
-    live = "";
     c.rerender();
     c.stream("ai/template/write/stream", b, (text) => {
+      if (mine !== run) return;
       live = text;
       const el = document.getElementById("ql-tlive");
       if (el) {
-        el.innerHTML = esc(text.replace(/^\s*(\^\^|>>)\s?/gm, ""));
+        el.innerHTML = mdView(previewText(text));
         el.scrollTop = el.scrollHeight;
       }
     }, (err, data, text) => {
       if (mine !== run) return;
       if (err) {
         paused = true;
-        error = c.errorText(err);
+        problem = describe(c, err);
         return c.rerender();
       }
       texts.push(data && typeof data.text === "string" ? data.text : text || "");
@@ -269,30 +359,43 @@ function write(c: Ctx, tpl: TemplateInfo) {
   next();
 }
 
-function insert(c: Ctx, tpl: TemplateInfo) {
-  const html = documentHtml(tpl);
-  error = "";
+/** Open the built document in Word, or put it into this one. */
+function act(c: Ctx, tpl: TemplateInfo, kind: "open" | "insert") {
+  problem = null;
   note = "";
-  const done = (ok: boolean) => {
-    if (ok) note = c.t("tpl.inserted");
-    else error = c.t("tpl.err.insert");
+  acting = true;
+  c.rerender();
+  const end = (ok: boolean) => {
+    acting = false;
+    if (ok) note = kind === "open" ? "opened" : "inserted";
+    else problem = { kind: "error", text: c.t(kind === "open" ? "tpl.err.open" : "tpl.err.insert") };
     c.rerender();
   };
-  if (!c.hasWordApi()) return c.writeHtml(html, (e) => done(!e));
-  // An empty document takes it whole; otherwise it goes at the end, after a page break.
-  Word.run((ctx) => {
-    const b = ctx.document.body;
-    b.load("text");
-    return ctx.sync().then(() => {
-      const empty = !/\S/.test(b.text || "");
-      if (!empty) b.insertBreak("Page", "End");
-      b.insertHtml(html, empty ? "Replace" : "End");
-      return ctx.sync();
-    });
-  }).then(() => done(true), () => done(false));
+  let b64: string;
+  try {
+    b64 = toBase64(buildDocx(buildInput(tpl)));
+  } catch (e) {
+    return end(false);
+  }
+  (kind === "open" ? openDocxAsNewDocument(b64) : insertDocxIntoDocument(b64)).then(() => end(true), () => end(false));
 }
 
 export function bindTemplates(c: Ctx) {
+  const back = () => {
+    sub = null;
+    c.rerender();
+  };
+  if (sub === "scan") return bindScan(c, back);
+  if (sub === "merge") return bindMerge(c, back);
+  c.on("ql-tscan", "click", () => {
+    sub = "scan";
+    c.rerender();
+  });
+  c.on("ql-tmerge", "click", () => {
+    sub = "merge";
+    resetMerge();
+    c.rerender();
+  });
   const tq = document.getElementById("ql-tq") as HTMLInputElement | null;
   if (tq) {
     tq.addEventListener("keyup", () => {
@@ -306,16 +409,27 @@ export function bindTemplates(c: Ctx) {
     category = v;
     c.rerender();
   });
+  c.on("ql-tqx", "click", () => {
+    query = "";
+    c.rerender();
+  });
+  c.on("ql-treset", "click", () => {
+    query = "";
+    category = "all";
+    c.rerender();
+  });
   c.onEach("data-tpl", (id) => {
     for (let i = 0; i < TEMPLATES.length; i++) if ((TEMPLATES[i] as TemplateInfo).id === id) current = TEMPLATES[i] as TemplateInfo;
     stage = "form";
     plan = null;
     texts = [];
-    error = "";
+    problem = null;
     note = "";
+    paused = false;
+    acting = false;
     form.topic = "";
     form.details = "";
-    form.lang = c.lang();
+    form.lang = current && current.languages.indexOf(c.lang()) < 0 ? "uz" : c.lang();
     loadProfile();
     c.rerender();
   });
@@ -326,6 +440,13 @@ export function bindTemplates(c: Ctx) {
     c.rerender();
   });
   if (!tpl) return;
+  bindProblem(c);
+  const go = document.getElementById("ql-tstart") as HTMLButtonElement | null;
+  const boxes = ["ql-ttopic", "ql-tdet", "ql-tinst", "ql-tauth", "ql-tcity"];
+  for (let i = 0; i < boxes.length; i++) c.on(boxes[i] as string, "input", () => {
+    readForm();
+    if (go) go.disabled = trim(form.topic).length < 2;
+  });
   c.onEach("data-tlang", (v) => {
     readForm();
     form.lang = v as DocLang;
@@ -333,42 +454,51 @@ export function bindTemplates(c: Ctx) {
   });
   c.on("ql-tstart", "click", () => {
     readForm();
-    if (form.topic.replace(/^\s+|\s+$/g, "").length < 2) {
-      error = c.t("tpl.form.topic") + ": ?";
-      return c.rerender();
-    }
+    if (trim(form.topic).length < 2) return;
     saveProfile();
-    if (blueprintOf(tpl.id).long) makePlan(c, tpl);
-    else {
-      plan = null;
-      texts = [];
-      write(c, tpl);
-    }
+    if (blueprintOf(tpl.id).long) return makePlan(c, tpl);
+    plan = null;
+    texts = [];
+    write(c, tpl);
   });
-  c.on("ql-tplan", "click", () => makePlan(c, tpl));
-  c.on("ql-tedit", "click", () => {
+  const toForm = () => {
+    run++;
     stage = "form";
     c.rerender();
+  };
+  c.on("ql-tcancel", "click", toForm);
+  c.on("ql-tedit", "click", toForm);
+  c.on("ql-tplan", "click", () => makePlan(c, tpl));
+  c.on("ql-twrite", "click", () => {
+    texts = [];
+    write(c, tpl);
   });
-  c.on("ql-twrite", "click", () => write(c, tpl));
   c.on("ql-tstop", "click", () => {
     run++;
     paused = true;
     c.rerender();
   });
   c.on("ql-tresume", "click", () => write(c, tpl));
-  c.on("ql-tins", "click", () => insert(c, tpl));
-  c.on("ql-tcopy", "click", () => c.status("ql-st", c.copyText(mdToText(texts.join("\n\n"))) ? c.t("copied") : c.t("errGeneric"), "ok"));
+  c.on("ql-topen", "click", () => act(c, tpl, "open"));
+  c.on("ql-tins", "click", () => act(c, tpl, "insert"));
+  c.on("ql-tdl", "click", () => downloadDocx(buildInput(tpl)));
   c.on("ql-tnew", "click", () => {
+    run++;
     stage = "form";
     plan = null;
     texts = [];
+    live = "";
+    paused = false;
+    problem = null;
     note = "";
     c.rerender();
   });
 }
 
 export function resetTemplates() {
+  sub = null;
+  resetScan();
+  resetMerge();
   run++;
   current = null;
   stage = "form";

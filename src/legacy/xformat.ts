@@ -1,15 +1,18 @@
-// Formatting and cleaning in Excel for the lite pane, like the main app's Format tab
-// (src/modules/excelKit/ExcelFormatView.tsx): one click on the selection, or on the sheet's table when
-// one cell is selected. Office 2016 has ExcelApi 1.1–1.2 at least; a tool that needs a newer set
-// (conditional formats 1.6, freezing 1.7, removing duplicates 1.9) is left out where it is missing.
-// Number formats and cleaning can be undone here; the rest is undone in Excel itself.
+// Formatting and cleaning in Excel for the Office 2016/2019 pane, as the main app's Format tab
+// (src/modules/excelKit/ExcelFormatView.tsx): the same tools, markup and workbook actions, each with
+// Undo. An Excel older than ExcelApi 1.7 (Office 2016 bought once) can't run the shared actions, so
+// for it the tools have simpler versions below; a tool it has no means for says so when pressed.
 
 import { useXk } from "../modules/excelKit/texts";
+import { cleanValue, fillDownGrid } from "../modules/excelKit/cleanup";
+import { FORMAT_GROUPS, type FormatOp } from "../modules/excelKit/formatOps";
+import { applyExcelActions, type UndoStep } from "../services/office/excelActions";
+import { transformSelection, undoSteps, workRange } from "../services/office/excelCells";
 import { setShimLocale } from "./i18n-shim";
 import type { Ctx } from "./kit";
+import { spin } from "./scan";
+import { xHead, xNote } from "./xtemplates";
 
-type Kind = "fmt" | "style" | "cf" | "data" | "clean";
-interface Op { id: string; icon: string; name: string; desc: string; kind: Kind; set?: string }
 interface Target { range: Excel.Range; sheet: Excel.Worksheet; address: string; rows: number; columns: number; row0: number; col0: number; selCol: number; selCells: number }
 type Undo = { address: string; formats?: unknown[][]; cells?: Array<{ r: number; c: number; v: unknown }> };
 
@@ -17,54 +20,23 @@ const SOM: Record<string, string> = { uz: '#,##0 "soʻm"', ru: '#,##0 "сум"',
 const FORMATS: Record<string, string> = { thousands: "#,##0", decimals: "#,##0.00", usd: "$#,##0.00", percent: "0.0%", date: "dd.mm.yyyy", text: "@" };
 const MAX_CELLS = 100000;
 
-const GROUPS: Array<{ title: string; ops: Op[] }> = [
-  { title: "g.numbers", ops: [
-    { id: "som", icon: "Coins", name: "f.som", desc: "f.somD", kind: "fmt" },
-    { id: "thousands", icon: "Hash", name: "f.thousands", desc: "f.thousandsD", kind: "fmt" },
-    { id: "decimals", icon: "ListNumbers", name: "f.decimals", desc: "f.decimalsD", kind: "fmt" },
-    { id: "usd", icon: "CurrencyDollar", name: "f.usd", desc: "f.usdD", kind: "fmt" },
-    { id: "percent", icon: "Percent", name: "f.percent", desc: "f.percentD", kind: "fmt" },
-    { id: "date", icon: "CalendarBlank", name: "f.date", desc: "f.dateD", kind: "fmt" },
-    { id: "text", icon: "TextT", name: "f.text", desc: "f.textD", kind: "fmt" },
-  ] },
-  { title: "g.style", ops: [
-    { id: "table", icon: "Table", name: "s.table", desc: "s.tableD", kind: "style" },
-    { id: "report", icon: "PaintBrush", name: "s.report", desc: "s.reportD", kind: "style" },
-    { id: "header", icon: "TextAa", name: "s.header", desc: "s.headerD", kind: "style" },
-    { id: "borders", icon: "GridFour", name: "s.borders", desc: "s.bordersD", kind: "style" },
-    { id: "autofit", icon: "ArrowsOutLineHorizontal", name: "s.autofit", desc: "s.autofitD", kind: "style", set: "1.2" },
-    { id: "center", icon: "TextAlignCenter", name: "s.center", desc: "s.centerD", kind: "style" },
-    { id: "wrap", icon: "ArrowsInLineHorizontal", name: "s.wrap", desc: "s.wrapD", kind: "style" },
-    { id: "freeze", icon: "PushPin", name: "s.freeze", desc: "s.freezeD", kind: "style", set: "1.7" },
-    { id: "clearFormat", icon: "Eraser", name: "s.clear", desc: "s.clearD", kind: "style" },
-  ] },
-  { title: "g.analyze", ops: [
-    { id: "bars", icon: "ChartBar", name: "a.bars", desc: "a.barsD", kind: "cf", set: "1.6" },
-    { id: "scale", icon: "Thermometer", name: "a.scale", desc: "a.scaleD", kind: "cf", set: "1.6" },
-    { id: "top", icon: "TrendUp", name: "a.top", desc: "a.topD", kind: "cf", set: "1.6" },
-    { id: "dups", icon: "Copy", name: "a.dups", desc: "a.dupsD", kind: "cf", set: "1.6" },
-    { id: "cfClear", icon: "Eraser", name: "a.clear", desc: "a.clearD", kind: "cf", set: "1.6" },
-  ] },
-  { title: "g.data", ops: [
-    { id: "sortAsc", icon: "SortAscending", name: "d.sortAsc", desc: "d.sortD", kind: "data", set: "1.2" },
-    { id: "sortDesc", icon: "SortDescending", name: "d.sortDesc", desc: "d.sortD", kind: "data", set: "1.2" },
-    { id: "dedupe", icon: "Stack", name: "d.dedupe", desc: "d.dedupeD", kind: "data", set: "1.9" },
-  ] },
-  { title: "g.clean", ops: [
-    { id: "trim", icon: "Broom", name: "c.trim", desc: "c.trimD", kind: "clean" },
-    { id: "toNumber", icon: "Hash", name: "c.toNumber", desc: "c.toNumberD", kind: "clean" },
-    { id: "proper", icon: "TextAa", name: "c.proper", desc: "c.properD", kind: "clean" },
-    { id: "upper", icon: "TextAa", name: "c.upper", desc: "c.upperD", kind: "clean" },
-    { id: "lower", icon: "TextAa", name: "c.lower", desc: "c.lowerD", kind: "clean" },
-    { id: "lineBreaks", icon: "Rows", name: "c.lineBreaks", desc: "c.lineBreaksD", kind: "clean" },
-    { id: "fillDown", icon: "Rows", name: "c.fillDown", desc: "c.fillDownD", kind: "clean" },
-  ] },
-];
+// The newest set each simple version needs (none: ExcelApi 1.1).
+const OLD_NEEDS: Record<string, string> = {
+  autofit: "1.2", freeze: "1.7", bars: "1.6", scale: "1.6", top: "1.6", dups: "1.6", cfClear: "1.6", sortAsc: "1.2", sortDesc: "1.2",
+};
+
+// icons bold: Coins Hash ListNumbers CurrencyDollar Percent CalendarBlank TextT Table PaintBrush TextAa GridFour ArrowsOutLineHorizontal TextAlignCenter
+// icons bold: ArrowsInLineHorizontal PushPin Eraser ChartBar Thermometer TrendUp Copy SortAscending SortDescending Stack Broom Rows
+const ICONS: Record<string, string> = {
+  som: "Coins", thousands: "Hash", decimals: "ListNumbers", usd: "CurrencyDollar", percent: "Percent", date: "CalendarBlank", text: "TextT", table: "Table", report: "PaintBrush", header: "TextAa", borders: "GridFour", autofit: "ArrowsOutLineHorizontal", center: "TextAlignCenter", wrap: "ArrowsInLineHorizontal", freeze: "PushPin", clearFormat: "Eraser", bars: "ChartBar", scale: "Thermometer", top: "TrendUp", dups: "Copy", cfClear: "Eraser", sortAsc: "SortAscending", sortDesc: "SortDescending", dedupe: "Stack", trim: "Broom", toNumber: "Hash", proper: "TextAa", upper: "TextAa", lower: "TextAa", lineBreaks: "Rows", fillDown: "Rows",
+};
 
 let busyId = "";
 let note = "";
 let noteOk = true;
 let undo: Undo | null = null;
+/** Undo of the shared actions. */
+let steps: UndoStep[] | null = null;
 
 function x(c: Ctx, key: string, vars?: Record<string, string | number>): string {
   setShimLocale(c.lang());
@@ -84,41 +56,58 @@ export function resetXFormat() {
   busyId = "";
   note = "";
   undo = null;
+  steps = null;
 }
 
 export function xformatView(c: Ctx): string {
-  let h = '<div class="ql-hero"><span class="ql-greet">' + c.icon("PaintBrush", 14, true) + "Excel</span>" +
-    '<h2 class="ql-title">' + c.esc(x(c, "fm.title")) + " <em>" + c.esc(x(c, "fm.titleEm")) + "</em></h2>" +
-    '<p class="ql-sub">' + c.esc(x(c, "fm.sub")) + "</p></div>";
-  if (!c.hasExcelApi()) return h + '<div class="ql-card"><p class="ql-status err">' + c.esc(c.t("needApi")) + "</p></div>";
+  let h = xHead(c, c.icon("PaintBrush", 26, true), c.icon("Wrench", 15, true), x(c, "fm.title"), x(c, "fm.titleEm"), x(c, "fm.sub"));
+  if (!c.hasExcelApi()) return h + '<section class="tr-card"><p class="tr-hint">' + c.esc(c.t("needApi")) + "</p></section></div>";
   if (note) {
-    h += '<div class="ql-card ql-xnote"><p class="ql-status ' + (noteOk ? "ok" : "err") + '">' + c.esc(note) + "</p>" +
-      (undo ? '<button type="button" class="ql-chip" id="ql-xundo">' + c.icon("ArrowCounterClockwise", 14) + " " + c.esc(x(c, "undo")) + "</button>" : "") + "</div>";
+    h += xNote(c, noteOk, note, undo || (steps && steps.length) ? '<button type="button" class="tr-chip" id="ql-xundo">' + c.icon("ArrowCounterClockwise", 13, "bold") + c.esc(x(c, "undo")) + "</button>" : "");
   }
-  h += '<div class="ql-card"><p class="ql-small" style="margin-top:0">' + c.esc(x(c, "fm.hint")) + "</p>";
-  for (let g = 0; g < GROUPS.length; g++) {
-    const group = GROUPS[g] as { title: string; ops: Op[] };
-    let ops = "";
+  h += '<section class="tr-card"><p class="xk-muted small">' + c.esc(x(c, "fm.hint")) + "</p>";
+  for (let g = 0; g < FORMAT_GROUPS.length; g++) {
+    const group = FORMAT_GROUPS[g] as (typeof FORMAT_GROUPS)[number];
+    h += '<div class="wr-group ' + group.tone + '"><div class="wr-group-title">' + c.esc(x(c, group.title)) + '</div><div class="wr-ops">';
     for (let i = 0; i < group.ops.length; i++) {
-      const op = group.ops[i] as Op;
-      if (!has(op.set)) continue;
-      ops += '<button type="button" class="ql-op' + (busyId === op.id ? " on" : "") + '" data-xop="' + op.id + '" title="' + c.esc(x(c, op.desc)) + '"' + (busyId ? " disabled" : "") + ">" +
-        c.icon(op.icon, 14) + c.esc(x(c, op.name)) + "</button>";
+      const op = group.ops[i] as FormatOp;
+      h += '<button type="button" class="wr-op" data-xop="' + op.id + '"' + (busyId ? " disabled" : "") + '><span class="wr-op-ic">' + (busyId === op.id ? spin(c, 16) : c.icon(ICONS[op.id] as string, 16, "bold")) + "</span>" +
+        '<span class="wr-op-text"><span class="wr-op-name">' + c.esc(x(c, op.name)) + '</span><span class="wr-op-desc">' + c.esc(x(c, op.desc)) + "</span></span></button>";
     }
-    if (ops) h += '<span class="ql-cap">' + c.esc(x(c, group.title)) + '</span><div class="ql-ops">' + ops + "</div>";
+    h += "</div></div>";
   }
-  return h + '<p class="ql-small">' + c.esc(x(c, "undoNote")) + "</p></div>";
+  return h + '<p class="sp-hint">' + c.esc(x(c, "undoNote")) + "</p></section></div>";
 }
 
 export function bindXFormat(c: Ctx) {
   c.onEach("data-xop", (id) => {
     if (busyId) return;
-    for (let g = 0; g < GROUPS.length; g++) {
-      const ops = (GROUPS[g] as { ops: Op[] }).ops;
-      for (let i = 0; i < ops.length; i++) if ((ops[i] as Op).id === id) run(c, ops[i] as Op);
+    for (let g = 0; g < FORMAT_GROUPS.length; g++) {
+      const ops = (FORMAT_GROUPS[g] as (typeof FORMAT_GROUPS)[number]).ops;
+      for (let i = 0; i < ops.length; i++) if ((ops[i] as FormatOp).id === id) run(c, ops[i] as FormatOp);
     }
   });
   c.on("ql-xundo", "click", () => restore(c));
+}
+
+/** The main app's way: workbook actions with undo. */
+function runShared(c: Ctx, op: FormatOp): Promise<void> {
+  if (op.clean) {
+    const kind = op.clean;
+    return transformSelection((values, formulas) =>
+      kind === "fillDown" ? fillDownGrid(values, formulas) : values.map((r) => r.map((v) => cleanValue(kind, v)))).then((out) => {
+      steps = out.count ? out.undo : null;
+      finish(c, out.count > 0, out.count ? x(c, "done.cells", { count: out.count }) : x(c, "done.nothing"), null);
+    });
+  }
+  return workRange().then((t) => applyExcelActions(op.actions ? op.actions(t, c.lang()) : []).then((res) => {
+    steps = res.undo;
+    for (let i = 0; i < res.results.length; i++) {
+      const r = res.results[i] as (typeof res.results)[number];
+      if (!r.ok) return finish(c, false, x(c, r.error === "unsupported" ? "err.unsupported" : "err.excel") + (r.detail ? " (" + r.detail + ")" : ""), null);
+    }
+    finish(c, true, x(c, "done.range", { address: t.address }) + (res.undo ? "" : " " + x(c, "done.noUndo")), null);
+  }));
 }
 
 function finish(c: Ctx, ok: boolean, text: string, u?: Undo | null) {
@@ -139,6 +128,15 @@ function colIndex(letters: string): number {
   let n = 0;
   for (let i = 0; i < letters.length; i++) n = n * 26 + letters.charCodeAt(i) - 64;
   return n - 1;
+}
+function colName(i: number): string {
+  let n = i + 1;
+  let s = "";
+  while (n > 0) {
+    s = String.fromCharCode(65 + (n - 1) % 26) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
 }
 /** "Sheet1!B2:D9" → the first cell's row and column (0-based). */
 function startOf(address: string): { row: number; col: number } {
@@ -167,18 +165,26 @@ function target(ctx: Excel.RequestContext, then: (t: Target) => void | OfficeExt
   });
 }
 
-function run(c: Ctx, op: Op) {
+function run(c: Ctx, op: FormatOp) {
   busyId = op.id;
   note = "";
+  undo = null;
+  steps = null;
   c.rerender();
-  if (op.kind === "clean") return clean(c, op.id);
+  if (has("1.7") && !(op.id === "dedupe" && !has("1.9"))) {
+    runShared(c, op).then(null, (e) => fail(c, e));
+    return;
+  }
+  if (!has(OLD_NEEDS[op.id])) return finish(c, false, x(c, "err.unsupported"), null);
+  if (op.clean) return clean(c, op.id);
+  const kind = FORMATS[op.id] || op.id === "som" ? "fmt" : op.id === "dedupe" || op.id === "sortAsc" || op.id === "sortDesc" ? "data" : OLD_NEEDS[op.id] === "1.6" ? "cf" : "style";
   let removed = -1;
   let addr = "";
   let u: Undo | null = null;
   Excel.run((ctx) => target(ctx, (t) => {
     const r = t.range;
     addr = localAddress(t.address);
-    if (op.kind === "fmt") {
+    if (kind === "fmt") {
       r.load("numberFormat");
       return ctx.sync().then(() => {
         u = { address: t.address, formats: r.numberFormat as unknown[][] };
@@ -188,37 +194,42 @@ function run(c: Ctx, op: Op) {
         return ctx.sync();
       });
     }
-    if (op.kind === "data" && op.id === "dedupe") {
-      const all: number[] = [];
-      for (let i = 0; i < t.columns; i++) all.push(i);
-      const res = r.removeDuplicates(all, true);
-      res.load("removed");
-      return ctx.sync().then(() => { removed = res.removed; });
+    if (op.id === "dedupe") {
+      // Rows seen before go (the first row is the header), and as many empty ones come in below, so
+      // what stands under the table stays in its place, as with Excel's own command.
+      r.load("values");
+      return ctx.sync().then(() => {
+        const seen: Record<string, boolean> = Object.create(null);
+        const gone: number[] = [];
+        for (let i = 1; i < t.rows; i++) {
+          const key = (r.values[i] as unknown[]).map((v) => typeof v + ":" + String(v).toLowerCase()).join("\u0001");
+          if (seen[key]) gone.push(i);
+          seen[key] = true;
+        }
+        for (let i = gone.length - 1; i >= 0; i--) r.getRow(gone[i] as number).delete("Up");
+        removed = gone.length;
+        if (removed) {
+          const from = t.row0 + t.rows - removed + 1;
+          t.sheet.getRange(colName(t.col0) + from + ":" + colName(t.col0 + t.columns - 1) + (t.row0 + t.rows)).insert("Down");
+        }
+        return ctx.sync();
+      });
     }
-    if (op.kind === "data") {
+    if (kind === "data") {
       // By the active cell's column when it is inside the table, else the first column.
       let key = t.selCells === 1 ? t.selCol - t.col0 : 0;
       if (key < 0 || key >= t.columns) key = 0;
-      if (t.selCells > 1 && has("1.7")) {
-        const cell = ctx.workbook.getActiveCell();
-        cell.load("address");
-        return ctx.sync().then(() => {
-          const k = startOf(cell.address).col - t.col0;
-          r.sort.apply([{ key: k >= 0 && k < t.columns ? k : 0, ascending: op.id === "sortAsc" }], false, true);
-          return ctx.sync();
-        });
-      }
       r.sort.apply([{ key: key, ascending: op.id === "sortAsc" }], false, true);
       return ctx.sync();
     }
-    if (op.kind === "cf") conditional(r, op.id);
+    if (kind === "cf") conditional(r, op.id);
     else style(t, op.id);
     return ctx.sync();
   })).then(() => {
     let text = x(c, "done.range", { address: addr });
     if (op.id === "dedupe") text = removed > 0 ? c.t("xDedupe", { count: removed }) : x(c, "done.nothing");
-    if (op.kind !== "fmt") text += " " + x(c, "done.noUndo");
-    finish(c, true, text, op.kind === "fmt" ? u : null);
+    if (kind !== "fmt") text += " " + x(c, "done.noUndo");
+    finish(c, true, text, kind === "fmt" ? u : null);
   }, (e) => fail(c, e));
 }
 
@@ -307,61 +318,7 @@ function conditional(r: Excel.Range, id: string) {
   }
 }
 
-// ── cleaning (ES5 versions of src/modules/excelKit/cleanup.ts) ────────────
-const tidy = (s: string) => s.replace(/[\s   ]+/g, " ").replace(/^ | $/g, "");
-const SEP = "\\s\\-–—(«\"“/";
-
-function properCase(s: string): string {
-  return s.toLocaleLowerCase().replace(new RegExp("(^|[" + SEP + "])([^" + SEP + "])", "g"), (_m, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
-}
-
-export function parseNumber(raw: string): number | null {
-  let s = raw.replace(/[\s   ]/g, "");
-  s = s.replace(/^(uzs|usd|\$|€|₽)/i, "").replace(/(uzs|usd|so[ʻʼ'‘`]?m|сум|сўм|руб\.?|р\.|\$|€|₽)$/i, "");
-  if (!s) return null;
-  let percent = false;
-  if (s.charAt(s.length - 1) === "%") {
-    percent = true;
-    s = s.slice(0, -1);
-  }
-  let neg = false;
-  if (/^\(.*\)$/.test(s)) {
-    neg = true;
-    s = s.slice(1, -1);
-  }
-  if (!/^[-+]?[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
-  const lastDot = s.lastIndexOf(".");
-  const lastComma = s.lastIndexOf(",");
-  if (lastDot >= 0 && lastComma >= 0) {
-    const dec = lastDot > lastComma ? "." : ",";
-    s = s.split(dec === "." ? "," : ".").join("").replace(dec, ".");
-  } else if (lastComma >= 0) {
-    s = /^[-+]?\d{1,3}(,\d{3})+$/.test(s) ? s.split(",").join("") : s.split(",").length === 2 ? s.replace(",", ".") : "";
-  } else if ((s.match(/\./g) || []).length > 1) {
-    s = /^[-+]?\d{1,3}(\.\d{3})+$/.test(s) ? s.split(".").join("") : "";
-  }
-  if (!s) return null;
-  const n = Number(s);
-  if (!isFinite(n)) return null;
-  return (neg ? -n : n) / (percent ? 100 : 1);
-}
-
-export function cleanValue(op: string, value: unknown): string | number | undefined {
-  if (typeof value !== "string" || value === "") return undefined;
-  let next: string | number = value;
-  if (op === "trim") next = tidy(value);
-  else if (op === "upper") next = value.toLocaleUpperCase();
-  else if (op === "lower") next = value.toLocaleLowerCase();
-  else if (op === "proper") next = properCase(value);
-  else if (op === "lineBreaks") next = value.replace(/\s*[\r\n]+\s*/g, " ").replace(/^\s+|\s+$/g, "");
-  else if (op === "toNumber") {
-    const n = parseNumber(value);
-    if (n === null) return undefined;
-    next = n;
-  }
-  return next === value ? undefined : next;
-}
-
+// ── cleaning ──────────────────────────────────────────────────────────────
 /** Text that Excel would read as a number or a date keeps a leading apostrophe. */
 function asWritten(v: unknown): unknown {
   return typeof v === "string" && /^\s*([-+]?[\d\s.,]+%?|\d{1,4}[./-]\d{1,2}([./-]\d{1,4})?|=.*)\s*$/.test(v) && /\d|=/.test(v) ? "'" + v : v;
@@ -395,7 +352,7 @@ function clean(c: Ctx, op: string) {
             continue;
           }
           if (isFormula(i, j)) continue;
-          const next = cleanValue(op, v);
+          const next = cleanValue(op as Parameters<typeof cleanValue>[0], v);
           if (next === undefined) continue;
           cells.push({ r: i, c: j, v: v });
           r.getCell(i, j).values = [[asWritten(next)]];
@@ -409,6 +366,15 @@ function clean(c: Ctx, op: string) {
 }
 
 function restore(c: Ctx) {
+  if (steps && !busyId) {
+    const list = steps;
+    busyId = "undo";
+    undoSteps(list).then(() => {
+      steps = null;
+      finish(c, true, x(c, "undone"), null);
+    }, (e) => fail(c, e));
+    return;
+  }
   const u = undo;
   if (!u || busyId) return;
   busyId = "undo";

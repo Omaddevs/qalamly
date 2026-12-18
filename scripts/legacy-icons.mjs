@@ -1,7 +1,9 @@
 // Writes src/legacy/icons.ts: the Phosphor icons the lite pane draws, as SVG paths (no React there).
-// Each name gets its regular drawing and, as "<Name>Duo", its duotone one (a leading "~" marks the
-// 20% fill). Add a name to NAMES and run: node scripts/legacy-icons.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+// Each name gets its regular drawing; as "<Name>Duo" its duotone one (a leading "~" marks the 20%
+// fill); as "<Name>:bold" and "<Name>:fill" those weights. Add a name to NAMES (and to DUO, BOLD or
+// FILL for those weights) and run: node scripts/legacy-icons.mjs. scripts/build-legacy.mjs fails
+// when the pane asks for an icon or weight that is not here.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -27,6 +29,31 @@ const DUO = new Set([
   "FloppyDiskBack", "Eye", "FileImage", "FilePdf", "Globe", "LockSimple",
 ]);
 
+/** Weights besides regular and duotone, as the React views use them (weight="bold" / "fill"). */
+const BOLD = new Set([]);
+const FILL = new Set([]);
+
+/** Every icon("Name", size, weight) the pane's source asks for with literal arguments. */
+export function iconsUsed(dir) {
+  const used = [];
+  const re = /\bicon\(\s*"([A-Z]\w+)"\s*,\s*[^,()]+?(?:,\s*(?:"(bold|fill|duo)"|(true)))?\s*\)/g;
+  for (const f of readdirSync(dir)) {
+    if (!/\.ts$/.test(f) || /\.test\.ts$/.test(f) || f === "icons.ts") continue;
+    const src = readFileSync(resolve(dir, f), "utf8");
+    let m;
+    while ((m = re.exec(src))) used.push({ name: m[1], weight: m[3] ? "duo" : m[2] || "regular", file: f });
+    // Icons named in a table and drawn through a variable are listed in a comment: "// icons bold: Coins Hash".
+    for (const d of src.matchAll(/^\s*\/\/ icons (regular|bold|fill|duo): (.+)$/gm)) for (const name of d[2].trim().split(/\s+/)) used.push({ name, weight: d[1], file: f });
+  }
+  return used;
+}
+for (const u of iconsUsed(resolve(root, "src/legacy"))) {
+  if (u.weight === "bold") BOLD.add(u.name);
+  else if (u.weight === "fill") FILL.add(u.name);
+  else if (u.weight === "duo") DUO.add(u.name);
+  if (!NAMES.includes(u.name)) NAMES.push(u.name);
+}
+
 function weight(src, name) {
   const at = src.indexOf(`"${name}"`);
   if (at < 0) return null;
@@ -45,11 +72,16 @@ let ts = `// Phosphor icon paths (MIT, @phosphor-icons/react), copied so the lit
 
 export const ICONS: Record<string, string[]> = {
 `;
-for (const name of NAMES) {
+if (import.meta.url === `file://${process.argv[1]}`) write();
+function write() {
+for (const name of new Set([...NAMES, ...BOLD, ...FILL])) {
   const src = readFileSync(resolve(root, `node_modules/@phosphor-icons/react/dist/defs/${name}.es.js`), "utf8");
   ts += `  ${JSON.stringify(name)}: ${JSON.stringify(weight(src, "regular"))},\n`;
   if (DUO.has(name)) ts += `  ${JSON.stringify(name + "Duo")}: ${JSON.stringify(weight(src, "duotone"))},\n`;
+  if (BOLD.has(name)) ts += `  ${JSON.stringify(name + ":bold")}: ${JSON.stringify(weight(src, "bold"))},\n`;
+  if (FILL.has(name)) ts += `  ${JSON.stringify(name + ":fill")}: ${JSON.stringify(weight(src, "fill"))},\n`;
 }
 ts += "};\n";
 writeFileSync(resolve(root, "src/legacy/icons.ts"), ts);
 console.log(`legacy-icons: ${NAMES.length} icons`);
+}

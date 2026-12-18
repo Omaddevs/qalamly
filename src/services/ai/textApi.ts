@@ -17,9 +17,7 @@ export async function writeText(
   return { text: data.text, truncated: data.truncated === true };
 }
 
-/** Server limits for one /translate request. */
-export const TRANSLATE_ITEMS = 100;
-export const TRANSLATE_CHARS = 5000;
+export { batchItems, TRANSLATE_CHARS, TRANSLATE_ITEMS } from "./batch";
 
 export async function translateTexts(
   req: { texts: string[]; source: string; target: string; lang: string; signal?: AbortSignal },
@@ -30,23 +28,4 @@ export async function translateTexts(
   const out = data?.translations;
   if (!Array.isArray(out) || out.length !== req.texts.length || out.some((x) => typeof x !== "string")) throw new AiRequestError("AI_BAD_OUTPUT");
   return out as string[];
-}
-
-/** Split items into batches that each fit one request. Items longer than the limit go alone (and are cut). */
-export function batchItems<T>(items: readonly T[], length: (item: T) => number, maxItems = TRANSLATE_ITEMS, maxChars = TRANSLATE_CHARS): T[][] {
-  const batches: T[][] = [];
-  let cur: T[] = [];
-  let chars = 0;
-  for (const it of items) {
-    const n = Math.min(length(it), maxChars);
-    if (cur.length && (cur.length >= maxItems || chars + n > maxChars)) {
-      batches.push(cur);
-      cur = [];
-      chars = 0;
-    }
-    cur.push(it);
-    chars += n;
-  }
-  if (cur.length) batches.push(cur);
-  return batches;
 }

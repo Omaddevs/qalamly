@@ -8,8 +8,9 @@ import { readParagraphTexts } from "../../services/office/wordActions";
 import { readDocumentFile, typeAtCursor } from "../../services/office/documentFile";
 import { openDocxAsNewDocument } from "../../services/office/document";
 import { toBase64 } from "../templates/docx/zip";
-import { fieldsInText, key, mergeDocx } from "./merge";
-import { parseDelimited, parseXlsx, type Table } from "./table";
+import { fieldsInText, key } from "./merge";
+import { parseDelimited, type Table } from "./table";
+import { mergeDocx, parseXlsx } from "./xlsx";
 
 /** Most copies in one merged document. */
 const MAX_ROWS = 1000;

@@ -4,6 +4,7 @@
 // does not undo what an add-in did.
 
 import { needsApostrophe, textSafe, type UndoStep } from "./excelActions";
+import { propRegex } from "../../modules/transliteration/alifbo";
 import { cellText, columnFormats, columnIndex, columnLetter, localAddress } from "./excelWorkbook";
 
 export interface SelectionInfo {
@@ -17,8 +18,11 @@ export interface SelectionInfo {
 }
 
 /** 'Savdo 2026' for a name that needs quotes, Savdo otherwise. */
+// Built at run time: Office 2016/2019 (IE11) shares this module and has no \p{…} (there: Latin and Cyrillic letters).
+const PLAIN_NAME = propRegex("^[\\p{L}_][\\p{L}\\p{N}_.]*$", "^[A-Za-z_À-ɏЀ-ӿ][A-Za-z0-9_.À-ɏЀ-ӿ]*$");
+
 export function quoteSheet(name: string): string {
-  return /^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) && !/^[A-Z]{1,3}\d+$/i.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
+  return PLAIN_NAME.test(name) && !/^[A-Z]{1,3}\d+$/i.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
 }
 
 /** A range as it is written in a formula placed on `onSheet`: without the sheet when it is the same one. */

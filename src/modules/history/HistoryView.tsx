@@ -12,6 +12,7 @@ import {
   chatSearchText, deleteActivity, deleteChats, groupByDay, listActivity, listChats, matchesQuery, setCurrentChat, updateChat,
   type ActivityKind, type ActivityRecord, type ChatRecord, type DayGroup,
 } from "../../services/history/store";
+import { plainSnippet } from "../../services/history/list";
 import { historyApp, useHistoryList, useHistoryOwner } from "../../services/history/useHistory";
 import { insertAfterSelection, insertBlocksAfterSelection } from "../../services/office/document";
 import { readSelection, writeFormula } from "../../services/office/excelCells";
@@ -26,17 +27,6 @@ type Tab = "chats" | "activity";
 const KIND_ICON: Record<ActivityKind, Icon> = {
   translate: Translate, writer: MagicWand, translit: TextAa, scan: Scan, compare: GitDiff, formula: FunctionIcon, cellsTranslate: Translate,
 };
-
-/** A message's text on one line, without Markdown marks, for a list preview. */
-export function plainSnippet(text: string, max = 110): string {
-  const flat = text
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/^\s*(#{1,6}|>>|\^\^|[-*+]|\d+[.)]|\|)\s*/gm, "")
-    .replace(/[*_`|]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
-}
 
 export function HistoryView({ inWord = false, inExcel = false, onOpenChat, onOpenAccount }: {
   inWord?: boolean; inExcel?: boolean; onOpenChat: () => void; onOpenAccount?: () => void;

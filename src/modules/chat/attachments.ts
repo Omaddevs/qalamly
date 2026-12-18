@@ -3,6 +3,10 @@
 // so only their words travel. Nothing is sent to be stored: files live in the conversation, which
 // is kept only on this device (services/history).
 
+import { officePartWanted, officeXmlToText } from "./officeText";
+
+export { wordXmlToText } from "./officeText";
+
 export type Attachment =
   | { kind: "image"; name: string; mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }
   | { kind: "pdf"; name: string; data: string }
@@ -78,74 +82,13 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// ── Office XML to text ───────────────────────────────────────────────────────
-const decodeXml = (s: string) => s
-  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
-  .replace(/&amp;/g, "&");
-
-/** Paragraph texts of WordprocessingML (document.xml, headers, footnotes). */
-export function wordXmlToText(xml: string): string {
-  const paras: string[] = [];
-  for (const p of xml.matchAll(/<w:p[\s>][\s\S]*?<\/w:p>/g)) {
-    let line = "";
-    for (const m of p[0].matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g)) {
-      if (m[1] !== undefined) line += decodeXml(m[1]);
-      else line += m[2] === "tab" ? "\t" : "\n";
-    }
-    paras.push(line);
-  }
-  return paras.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-
-function sheetToText(xml: string, shared: string[]): string {
-  const rows: string[] = [];
-  for (const row of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
-    const cells: string[] = [];
-    for (const c of (row[1] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const attrs = c[1] ?? "";
-      const body = c[2] ?? "";
-      const v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
-      const inline = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join("");
-      const type = /\bt="(\w+)"/.exec(attrs)?.[1];
-      const text = type === "s" && v !== undefined ? shared[Number(v)] ?? "" : type === "inlineStr" ? decodeXml(inline) : decodeXml(v ?? "");
-      cells.push(text);
-    }
-    if (cells.some((x) => x.trim())) rows.push(cells.join("\t"));
-  }
-  return rows.join("\n");
-}
-
-const byNumber = (a: string, b: string) => Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0);
-
-/** Text of a .docx, .xlsx or .pptx package. */
+/** Text of a .docx, .xlsx or .pptx package (the XML reading is shared with the Office 2016/2019 pane). */
 export async function officeToText(bytes: Uint8Array, ext: string): Promise<string> {
   const dec = new TextDecoder();
-  if (ext === "docx") {
-    const parts = await unzip(bytes, (n) => n === "word/document.xml" || /^word\/(footnotes|endnotes)\.xml$/.test(n));
-    return ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]
-      .map((n) => parts.get(n)).filter((b): b is Uint8Array => !!b)
-      .map((b) => wordXmlToText(dec.decode(b))).filter(Boolean).join("\n\n");
-  }
-  if (ext === "xlsx") {
-    const parts = await unzip(bytes, (n) => n === "xl/sharedStrings.xml" || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
-    const sharedXml = parts.get("xl/sharedStrings.xml");
-    const shared = sharedXml
-      ? [...dec.decode(sharedXml).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((si) =>
-        [...(si[1] ?? "").matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => decodeXml(m[1] ?? "")).join(""))
-      : [];
-    return [...parts.keys()].filter((n) => n.includes("worksheets/")).sort(byNumber)
-      .map((n, i) => `# Sheet ${i + 1}\n${sheetToText(dec.decode(parts.get(n) as Uint8Array), shared)}`).join("\n\n");
-  }
-  const parts = await unzip(bytes, (n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
-  return [...parts.keys()].sort(byNumber).map((n, i) => {
-    const xml = dec.decode(parts.get(n) as Uint8Array);
-    const paras = [...xml.matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)]
-      .map((p) => [...(p[1] ?? "").matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((m) => decodeXml(m[1] ?? "")).join(""))
-      .filter((s) => s.trim());
-    return `# Slide ${i + 1}\n${paras.join("\n")}`;
-  }).join("\n\n");
+  const raw = await unzip(bytes, (n) => officePartWanted(ext, n));
+  const parts: Record<string, string> = {};
+  for (const [name, data] of raw) parts[name] = dec.decode(data);
+  return officeXmlToText(parts, ext);
 }
 
 // ── Images ───────────────────────────────────────────────────────────────────

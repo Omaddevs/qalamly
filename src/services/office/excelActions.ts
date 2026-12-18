@@ -107,12 +107,13 @@ export const EXCEL_TOOL_NAMES: readonly ExcelTool[] = [
   "create_chart", "edit_chart", "create_pivot", "manage_sheet", "define_name", "add_comment", "set_hyperlink",
   "group_rows_columns", "protect_sheet", "page_layout", "sheet_view", "insert_image", "select_range",
 ];
-const TOOLS = new Set<string>(EXCEL_TOOL_NAMES);
+// Arrays, not Sets built from a list: Office 2016/2019 (IE11) shares this module, and its Set ignores the list.
+const TOOLS: readonly string[] = EXCEL_TOOL_NAMES;
 
 /** Keep only well-formed actions of known kinds (the server checks them fully). */
 export function readExcelActions(raw: unknown): ExcelAction[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((a): a is ExcelAction => !!a && typeof a === "object" && TOOLS.has(String((a as { tool?: unknown }).tool)));
+  return raw.filter((a): a is ExcelAction => !!a && typeof a === "object" && TOOLS.indexOf(String((a as { tool?: unknown }).tool)) >= 0);
 }
 
 export type ExcelActionError = "notFound" | "unsupported" | "failed";
@@ -658,7 +659,7 @@ const CHART_TYPE: Record<string, string> = {
   doughnut: "Doughnut", area: "Area", stacked_area: "AreaStacked", scatter: "XYScatter", scatter_lines: "XYScatterLines",
   radar: "Radar", bubble: "Bubble", waterfall: "Waterfall", histogram: "Histogram", funnel: "Funnel", treemap: "Treemap",
 };
-const NO_AXES = new Set(["pie", "doughnut", "treemap", "funnel"]);
+const NO_AXES = ["pie", "doughnut", "treemap", "funnel"];
 
 const ICONS: Record<string, string> = {
   three_arrows: "ThreeArrows", three_arrows_gray: "ThreeArrowsGray", three_flags: "ThreeFlags",
@@ -736,7 +737,7 @@ function cfPart(cf: Excel.ConditionalFormat, type: string) {
   }
 }
 
-const CF_TYPES = new Set(["CellValue", "ContainsText", "TopBottom", "PresetCriteria", "Custom", "ColorScale", "DataBar", "IconSet"]);
+const CF_TYPES: string[] = ["CellValue", "ContainsText", "TopBottom", "PresetCriteria", "Custom", "ColorScale", "DataBar", "IconSet"];
 
 function loadCfFormat(f: Excel.ConditionalRangeFormat) {
   f.load("numberFormat");
@@ -839,7 +840,7 @@ async function snapshotCf(context: Excel.RequestContext, undo: UndoLog, range: E
   await context.sync();
   // Overlapping areas can count a cell twice, so only a smaller count means the rule reaches outside.
   if (inside.some((i, k) => i.isNullObject || i.cellCount < (spans[k]?.cellCount ?? 0))) return giveUp();
-  if (cfs.items.some((cf) => !CF_TYPES.has(cf.type))) return giveUp();
+  if (cfs.items.some((cf) => CF_TYPES.indexOf(cf.type) < 0)) return giveUp();
   for (const cf of cfs.items) {
     const part = cfPart(cf, cf.type);
     if (part) {
@@ -1064,7 +1065,7 @@ const structured = (name: string) => name.replace(/([[\]#'])/g, "'$1");
 type Run = (context: Excel.RequestContext, undo: UndoLog, opts: ExcelApplyOptions) => Promise<number | void>;
 
 /** Actions that can be undone (they save their state into the log); the others break undo. */
-const UNDOABLE = new Set<ExcelTool>([
+const UNDOABLE: ExcelTool[] = [
   "write_cells", "fill_formula", "clear_range", "copy_range", "autofill", "sort_range", "remove_duplicates", "find_replace",
   "transliterate", "format_cells", "set_borders", "create_table", "create_chart", "create_pivot", "define_name",
   "add_comment", "insert_image", "select_range",
@@ -1072,8 +1073,8 @@ const UNDOABLE = new Set<ExcelTool>([
   "insert_cells", "move_range", "merge_cells", "rows_columns", "conditional_format", "data_validation", "freeze_panes",
   "set_hyperlink", "sheet_view", "edit_chart", "page_layout", "protect_sheet", "group_rows_columns",
   "delete_cells", "filter_range", "edit_table",
-]);
-const UNDOABLE_SHEET = new Set(["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"]);
+];
+const UNDOABLE_SHEET: string[] = ["add", "rename", "copy", "hide", "unhide", "activate", "tab_color", "move"];
 
 function run(a: ExcelAction): Run {
   switch (a.tool) {
@@ -1250,7 +1251,8 @@ function run(a: ExcelAction): Run {
         await context.sync();
         if (used.isNullObject) continue;
         await undo.saveCells(context, used);
-        const n = ws.replaceAll(a.find, a.replace, { completeMatch: !!a.whole_cell, matchCase: !!a.match_case });
+        // Excel's own method (ExcelApi 1.9), bracketed: the Office 2016/2019 build bans String#replaceAll by name.
+        const n = ws["replaceAll"](a.find, a.replace, { completeMatch: !!a.whole_cell, matchCase: !!a.match_case });
         await context.sync();
         total += n.value;
       }
@@ -1624,7 +1626,7 @@ function run(a: ExcelAction): Run {
       }
       if (a.legend) legendSettings(chart, a.legend);
       if (a.data_labels !== undefined) chart.dataLabels.showValue = a.data_labels;
-      if (!NO_AXES.has(a.type)) {
+      if (NO_AXES.indexOf(a.type) < 0) {
         if (a.x_title) {
           chart.axes.categoryAxis.title.text = a.x_title;
           chart.axes.categoryAxis.title.visible = true;
@@ -1959,7 +1961,7 @@ export async function applyExcelActions(actions: readonly ExcelAction[], opts: E
     try {
       const count = await Excel.run((context) => run(a)(context, undo, opts));
       results.push(typeof count === "number" ? { ok: true, count } : { ok: true });
-      const undoable = UNDOABLE.has(a.tool) || (a.tool === "manage_sheet" && UNDOABLE_SHEET.has(a.action));
+      const undoable = UNDOABLE.indexOf(a.tool) >= 0 || (a.tool === "manage_sheet" && UNDOABLE_SHEET.indexOf(a.action) >= 0);
       if (!undoable) undo.broken = true;
     } catch (err) {
       results.push(failureOf(err));

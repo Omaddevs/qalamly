@@ -6,7 +6,8 @@ import { AiProblem, useDescribeProblem, type Problem } from "../../components/Ai
 import { compareVersions } from "../../services/ai/compareApi";
 import { listSheets, markCells, readSheetGrid, selectCell } from "../../services/office/excelReview";
 import { MarkdownView } from "../chat/MarkdownView";
-import { delimitedRows, xlsxRows } from "../merge/table";
+import { delimitedRows } from "../merge/table";
+import { xlsxRows } from "../merge/xlsx";
 import { diffGrids, gridText, type CellDiff } from "./compareGrid";
 import { CELL } from "./ExcelSpellView";
 import { useXr } from "./texts";

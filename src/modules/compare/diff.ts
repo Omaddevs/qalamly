@@ -1,6 +1,8 @@
 // Exact differences between two texts, without AI: paragraphs first (Myers' diff), then words
 // inside each paragraph that was changed rather than added or removed.
 
+import { propRegex } from "../transliteration/alifbo";
+
 export type Op<T> = { type: "same" | "removed" | "added"; items: T[] };
 
 /** Myers' O((N+M)·D) diff. Past `maxD` edits it gives up and reports A removed, B added. */
@@ -71,7 +73,9 @@ export type Change =
   | { type: "changed"; a: string; b: string; aIndex: number; bIndex: number; pieces: Piece[] };
 
 /** Words and the spaces and punctuation between them. */
-const tokens = (s: string) => s.match(/[\p{L}\p{N}ʻʼ'’‘`-]+|\s+|[^\p{L}\p{N}\s]/gu) ?? [];
+// Built at run time: Office 2016/2019 (IE11) shares this module and has no \p{…} (there: Latin and Cyrillic ranges).
+const TOKEN = propRegex("[\\p{L}\\p{N}ʻʼ'’‘`-]+|\\s+|[^\\p{L}\\p{N}\\s]", "[A-Za-z0-9À-ɏЀ-ӿʻʼ'’‘`-]+|\\s+|[^A-Za-z0-9À-ɏЀ-ӿ\\s]", "g");
+const tokens = (s: string) => s.match(TOKEN) ?? [];
 
 /** A word-level view of how paragraph a became b. */
 export function wordDiff(a: string, b: string): Piece[] {
@@ -81,9 +85,11 @@ export function wordDiff(a: string, b: string): Piece[] {
 /** How alike two paragraphs are (0–1), by shared words. */
 function likeness(a: string, b: string): number {
   const wa = a.toLowerCase().split(/\s+/);
-  const wb = new Set(b.toLowerCase().split(/\s+/));
-  const shared = wa.filter((w) => wb.has(w)).length;
-  return (2 * shared) / Math.max(1, wa.length + wb.size);
+  const wb: Record<string, true> = Object.create(null) as Record<string, true>;
+  let size = 0;
+  for (const w of b.toLowerCase().split(/\s+/)) if (!wb[w]) { wb[w] = true; size++; }
+  const shared = wa.filter((w) => wb[w]).length;
+  return (2 * shared) / Math.max(1, wa.length + size);
 }
 
 /**

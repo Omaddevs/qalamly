@@ -2,8 +2,11 @@
  * Auto-convert while typing: which words, just finished by the user, should change script.
  * Pure logic (no Word): the engine reads the text before the cursor, asks this module what
  * to replace, and remembers the result as the next snapshot.
+ *
+ * Shared with the Office 2016/2019 pane (src/legacy/autoconvert.ts), which runs in Internet
+ * Explorer 11: no regex literals with \p{…}, matchAll, startsWith or iterating a Map here.
  */
-import { convert, detectScript, WORD, type Script } from "./alifbo";
+import { allMatches, convert, detectScript, LETTERS_FALLBACK, propRegex, WORD, type Script } from "./alifbo";
 import type { FromScript } from "./plan";
 
 const APOS = "ʻ‘'`’ʼ";
@@ -14,6 +17,11 @@ const PENDING_TAIL = /^[.@/\\_\-:]+$/;
 const GLUE = /[@/\\_\d]/;
 /** Longest word Word's search accepts comfortably; longer "words" are not typing anyway. */
 const MAX_WORD = 100;
+const L = LETTERS_FALLBACK;
+const LETTER = propRegex("\\p{L}", `[${L}]`);
+/** A lower-case letter followed by a capital: iPhone, camelCase. */
+const CAMEL = propRegex("\\p{Ll}\\p{Lu}", "[a-zß-öø-ÿа-яёўқғҳ][A-ZÀ-ÖØ-ÞА-ЯЁЎҚҒҲ]");
+const starts = (s: string, prefix: string) => s.slice(0, prefix.length) === prefix;
 
 export interface TypedWord {
   /** The word as it is in the document now. */
@@ -65,10 +73,9 @@ function commonPrefix(a: string, b: string): number {
 /** Start of the word that touches `index` (or `index` itself when it is not inside a word). */
 function wordStartAt(text: string, index: number): number {
   let start = index;
-  for (const m of text.matchAll(WORD)) {
-    const s = m.index ?? 0;
+  for (const [w, s] of allMatches(WORD, text)) {
     if (s > index) break;
-    if (s + m[0].length >= index) start = Math.min(start, s);
+    if (s + w.length >= index) start = Math.min(start, s);
   }
   return start;
 }
@@ -82,8 +89,8 @@ export function typedRegionStart(prev: string | null, before: string): number | 
   if (prev === null) return null;
   const p = norm(prev);
   const b = norm(before);
-  if (b.length <= p.length && p.startsWith(b)) return null; // deleting or unchanged
-  if (b.startsWith(p)) return wordStartAt(before, prev.length);
+  if (b.length <= p.length && starts(p, b)) return null; // deleting or unchanged
+  if (starts(b, p)) return wordStartAt(before, prev.length);
   // Small local rewrite near the cursor (AutoCorrect, undo of our own change): look from where it differs.
   const at = commonPrefix(p, b);
   if (b.length - at <= 6 && p.length - at <= 6) return wordStartAt(before, at);
@@ -111,7 +118,7 @@ export function convertWord(word: string, from: FromScript, to: Script, ignored:
   if (source !== "cyr") {
     // Uzbek Latin has no c (outside ch) and no w: such words are English, names or code.
     if (/w|c(?!h)/i.test(word)) return null;
-    if (/\p{Ll}\p{Lu}/u.test(word)) return null; // iPhone, camelCase
+    if (CAMEL.test(word)) return null; // iPhone, camelCase
   }
   const next = convert(word, source, to);
   return next === word ? null : next;
@@ -125,17 +132,16 @@ export function planTyping(prev: string | null, before: string, from: FromScript
   const region = typedRegionStart(prev, before);
   if (region === null) return [];
   const out: TypedWord[] = [];
-  for (const m of before.matchAll(WORD)) {
-    const start = m.index ?? 0;
+  for (const [found, start] of allMatches(WORD, before)) {
     if (start < region) continue;
-    const word = trimTrailingApostrophe(m[0]);
+    const word = trimTrailingApostrophe(found);
     const end = start + word.length;
     const after = before.slice(end);
     if (!after) continue; // still being typed
     if (PENDING_TAIL.test(after)) continue; // maybe qalam.uz — wait for the next key
     const prevChar = before[start - 1] ?? "";
-    if (GLUE.test(prevChar) || GLUE.test(after[0] ?? "") || (after[0] === "." && /\p{L}/u.test(after[1] ?? ""))) continue;
-    if (prevChar === "." && /\p{L}/u.test(before[start - 2] ?? "")) continue;
+    if (GLUE.test(prevChar) || GLUE.test(after[0] ?? "") || (after[0] === "." && LETTER.test(after[1] ?? ""))) continue;
+    if (prevChar === "." && LETTER.test(before[start - 2] ?? "")) continue;
 
     if (state.frozen === start) continue;
     // The user undid our last change here: remember the word and never convert it again.
@@ -166,14 +172,14 @@ function countBefore(text: string, word: string, start: number): number {
 /** The text before the cursor once `words` are replaced: the next snapshot. */
 export function applyTyping(before: string, words: readonly TypedWord[]): string {
   let text = before;
-  for (const w of [...words].sort((a, b) => b.start - a.start)) {
+  for (const w of words.slice().sort((a, b) => b.start - a.start)) {
     text = text.slice(0, w.start) + w.next + text.slice(w.start + w.word.length);
   }
   return text;
 }
 
 /** The word touching the cursor (starts with a letter; may hold apostrophes: oʻ, gʻ). */
-const TRAILING = new RegExp(`\\p{L}[\\p{L}${APOS}]*$`, "u");
+const TRAILING = propRegex(`\\p{L}[\\p{L}${APOS}]*$`, `[${L}][${L}${APOS}]*$`);
 
 /** The keys that would have produced `shown`: the word itself, or its source form if it is already converted. */
 function rawOf(shown: string, from: FromScript, to: Script): string {
@@ -207,12 +213,12 @@ export function planLive(prev: string | null, before: string, from: FromScript, 
     return null;
   }
 
-  const raw = live && shown.startsWith(live.shown) ? live.raw + shown.slice(live.shown.length) : rawOf(shown, from, to);
+  const raw = live && starts(shown, live.shown) ? live.raw + shown.slice(live.shown.length) : rawOf(shown, from, to);
   state.live = { start, shown, raw };
   if (state.frozen === start || typedRegionStart(prev, before) === null) return null; // not typing here
 
   const prevChar = before[start - 1] ?? "";
-  if (GLUE.test(prevChar) || (prevChar === "." && /\p{L}/u.test(before[start - 2] ?? ""))) return null;
+  if (GLUE.test(prevChar) || (prevChar === "." && LETTER.test(before[start - 2] ?? ""))) return null;
 
   const next = convertWord(raw, from, to, state.ignored) ?? raw;
   if (next === shown) return null;
@@ -239,23 +245,28 @@ export function mapToPieces(
   pieces: readonly string[], text: string, changes: readonly TypedWord[],
 ): { edits: PieceEdit[]; pieceOf: number[] } | null {
   if (pieces.join("") !== text) return null;
-  const starts: number[] = [];
+  const offsets: number[] = [];
   let at = 0;
   for (const p of pieces) {
-    starts.push(at);
+    offsets.push(at);
     at += p.length;
   }
-  const byPiece = new Map<number, TypedWord[]>();
+  const byPiece: Record<number, TypedWord[]> = {};
+  const order: number[] = [];
   const pieceOf: number[] = [];
   for (const c of changes) {
     const end = c.start + c.word.length;
-    let i = starts.length - 1;
-    while (i > 0 && (starts[i] as number) > c.start) i--;
-    const pStart = starts[i] as number;
+    let i = offsets.length - 1;
+    while (i > 0 && (offsets[i] as number) > c.start) i--;
+    const pStart = offsets[i] as number;
     if (end > pStart + (pieces[i] as string).length || text.slice(c.start, end) !== c.word) return null;
-    byPiece.set(i, [...(byPiece.get(i) ?? []), { ...c, start: c.start - pStart }]);
+    if (!byPiece[i]) {
+      byPiece[i] = [];
+      order.push(i);
+    }
+    (byPiece[i] as TypedWord[]).push({ ...c, start: c.start - pStart });
     pieceOf.push(i);
   }
-  const edits = [...byPiece].map(([index, words]) => ({ index, text: applyTyping(pieces[index] as string, words) }));
+  const edits = order.map((index) => ({ index, text: applyTyping(pieces[index] as string, byPiece[index] as TypedWord[]) }));
   return { edits, pieceOf };
 }

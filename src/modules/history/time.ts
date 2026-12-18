@@ -35,7 +35,7 @@ export function fullTime(at: number, locale: Locale): string {
   const clock = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   if (locale === "uz") return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${clock}`;
   try {
-    return new Intl.DateTimeFormat(TAG[locale], { dateStyle: "medium", timeStyle: "short" }).format(d);
+    return new Intl.DateTimeFormat(TAG[locale], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
   } catch {
     return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${clock}`;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expiryStage } from "./ExpiryNotice";
+import { expiryStage } from "../services/billing/expiry";
 
 const DAY = 24 * 3600_000;
 const at = (ms: number, now: number) => new Date(now + ms).toISOString();

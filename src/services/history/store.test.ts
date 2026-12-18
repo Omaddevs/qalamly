@@ -6,7 +6,7 @@ import {
 } from "./store";
 import type { ChatMessage } from "../../modules/chat/types";
 import { relativeTime } from "../../modules/history/time";
-import { plainSnippet } from "../../modules/history/HistoryView";
+import { plainSnippet } from "./list";
 
 const user = (text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({ id: `u${text}`, role: "user", text, ...extra });
 const bot = (text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({ id: `a${text}`, role: "assistant", text, ...extra });

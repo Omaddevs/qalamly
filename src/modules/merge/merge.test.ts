@@ -66,7 +66,7 @@ describe("tables", () => {
 describe("parseXlsx", () => {
   it("reads the first sheet: shared and inline strings, numbers, dates, gaps", async () => {
     const { zip } = await import("../templates/docx/zip");
-    const { parseXlsx } = await import("./table");
+    const { parseXlsx } = await import("./xlsx");
     const bytes = zip([
       { name: "xl/workbook.xml", data: '<workbook><sheets><sheet name="Ro\'yxat" sheetId="1" r:id="rId1"/></sheets></workbook>' },
       { name: "xl/_rels/workbook.xml.rels", data: '<Relationships><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/></Relationships>' },

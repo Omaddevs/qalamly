@@ -1,8 +1,7 @@
 // The device limit, as the person meets it. DeviceGate opens over the whole pane when the server
 // answers DEVICE_LIMIT: it lists the devices the account is open on, the person marks the one(s)
 // to remove with the bin, and the waiting sign-in (or refresh) finishes here. RemovedNotice tells a
-// device that was removed why it is signed out. DeviceRow and deviceName are shared with the
-// account page's device list.
+// device that was removed why it is signed out. DeviceRow is shared with the account page's device list.
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -12,8 +11,7 @@ import {
 import { useI18n } from "../../i18n";
 import { ApiError } from "../../services/api/client";
 import { authService, type AuthUser, type DeviceInfo, type DeviceLimit } from "../../services/auth/authService";
-
-type T = ReturnType<typeof useI18n>["t"];
+import { appName, deviceName } from "./deviceName";
 
 export function useTimeAgo() {
   const { t, locale } = useI18n();
@@ -25,27 +23,6 @@ export function useTimeAgo() {
     if (s < 30 * 86400) return t("dn.ago.d", { n: Math.round(s / 86400) });
     return new Date(iso).toLocaleDateString(locale);
   };
-}
-
-const appName = (app: string | null) => (app === "excel" ? "Excel" : "Word");
-
-/** "Word · Mac", "Word Online · Chrome, Windows". */
-export function deviceName(d: Pick<DeviceInfo, "app" | "platform" | "os" | "browser">, t: T): { title: string; sub: string | null } {
-  const app = appName(d.app);
-  switch (d.platform) {
-    case "OfficeOnline":
-      return { title: t("dv.online", { app }), sub: [d.browser, d.os].filter(Boolean).join(", ") || null };
-    case "Mac":
-      return { title: `${app} · Mac`, sub: null };
-    case "PC":
-      return { title: `${app} · Windows`, sub: null };
-    case "iOS":
-      return { title: `${app} · iPhone / iPad`, sub: null };
-    case "Android":
-      return { title: `${app} · Android`, sub: null };
-    default:
-      return { title: d.os ? `${app} · ${d.os}` : app, sub: d.browser };
-  }
 }
 
 export function DeviceIcon({ d, size = 20 }: { d: Pick<DeviceInfo, "platform" | "os">; size?: number }) {

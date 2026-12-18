@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diffGrids, gridText, sameCell } from "./compareGrid";
-import { delimitedRows, xlsxRows } from "../merge/table";
+import { delimitedRows } from "../merge/table";
+import { xlsxRows } from "../merge/xlsx";
 
 describe("diffGrids", () => {
   it("lists the cells that differ, by address", () => {

@@ -67,6 +67,7 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
 /** Base64 of bytes, in chunks so large documents don't overflow the call stack. */
 export function toBase64(bytes: Uint8Array): string {
   let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  // apply, not spread: the Office 2016/2019 pane (IE11) shares this module.
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000) as unknown as number[]);
   return btoa(bin);
 }

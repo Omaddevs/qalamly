@@ -28,6 +28,31 @@ export function wordRegex(unicode = true): RegExp {
 }
 
 export const WORD = wordRegex();
+
+/**
+ * A regex with Unicode property escapes (\p{L}) where the engine has them, else the same pattern
+ * written with plain ranges. Built at run time: a /\p{L}/u literal is a syntax error in IE11, which
+ * the Office 2016/2019 pane runs in (it shares this module and autoType.ts).
+ */
+export function propRegex(source: string, fallback: string, flags = ""): RegExp {
+  try {
+    return new RegExp(source, flags + "u");
+  } catch {
+    return new RegExp(fallback, flags);
+  }
+}
+
+/** Every match of a global regex, as [text, index] (String#matchAll without iterators). */
+export function allMatches(re: RegExp, text: string): Array<[string, number]> {
+  const g = new RegExp(re.source, "g" + ((re as { unicode?: boolean }).unicode ? "u" : ""));
+  const out: Array<[string, number]> = [];
+  let m: RegExpExecArray | null;
+  while ((m = g.exec(text))) {
+    out.push([m[0], m.index]);
+    if (!m[0]) g.lastIndex++;
+  }
+  return out;
+}
 const CYR_VOWELS = "аеёиоуўэюя";
 const LAT_VOWELS = "aeiouö";
 

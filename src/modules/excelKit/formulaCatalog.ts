@@ -2,6 +2,8 @@
 // from what the user typed into the argument fields. Texts are [uz, ru, en]; formulas always use the
 // English function names and commas, which is what Office.js expects in every Excel language.
 
+import { propRegex } from "../transliteration/alifbo";
+
 export type Lang = "uz" | "ru" | "en";
 type L3 = readonly [uz: string, ru: string, en: string];
 
@@ -395,7 +397,12 @@ export function syntax(f: FnDef, lang: string): string {
 
 // ── Building the formula ─────────────────────────────────────────────────
 
-const REF = /^(?:(?:'[^']+'|[\p{L}_][\p{L}\p{N}_.]*)!)?(?:\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}|\$?\d+:\$?\d+)$/u;
+// Built at run time: Office 2016/2019 (IE11) shares this module and has no \p{…} (there: Latin and Cyrillic letters).
+const CELLS = "(?:\\$?[A-Z]{1,3}\\$?\\d+(?::\\$?[A-Z]{1,3}\\$?\\d+)?|\\$?[A-Z]{1,3}:\\$?[A-Z]{1,3}|\\$?\\d+:\\$?\\d+)$";
+const REF = propRegex(
+  "^(?:(?:'[^']+'|[\\p{L}_][\\p{L}\\p{N}_.]*)!)?" + CELLS,
+  "^(?:(?:'[^']+'|[A-Za-z_À-ɏЀ-ӿ][A-Za-z0-9_.À-ɏЀ-ӿ]*)!)?" + CELLS,
+);
 const NUMBER = /^-?\d+(?:[.,]\d+)?%?$/;
 
 /** Is this a cell or range reference ("B2", "A:A", "'Savdo 2026'!B2:B9")? */
@@ -418,7 +425,8 @@ export function argText(raw: string, kind: ArgKind): string {
     return s;
   }
   if (kind !== "text" && kind !== "criteria") return s;
-  if (/^".*"$/s.test(s) || isReference(s) || /^[A-Z][A-Z0-9.]*\(.*\)$/s.test(s) || /^(TRUE|FALSE)$/i.test(s)) return s;
+  // [\s\S] rather than the s flag: Office 2016/2019 (IE11) shares this module.
+  if (/^"[\s\S]*"$/.test(s) || isReference(s) || /^[A-Z][A-Z0-9.]*\([\s\S]*\)$/.test(s) || /^(TRUE|FALSE)$/i.test(s)) return s;
   return `"${s.replace(/"/g, '""')}"`;
 }
 

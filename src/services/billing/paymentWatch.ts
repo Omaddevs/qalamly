@@ -6,7 +6,6 @@
 import type { Payment } from "./billingApi";
 
 const KEY = "qalamly.payments.seen";
-const EVENT = "qalam:payment-decided";
 const FRESH_MS = 48 * 3600_000;
 
 type Seen = Record<string, Payment["status"]>;
@@ -29,6 +28,8 @@ function save(seen: Seen): void {
 }
 
 let latest: Payment | null = null;
+// Plain callbacks, not a window event: Internet Explorer 11 (Office 2016/2019) has no Event constructor.
+let listeners: Array<() => void> = [];
 
 /** Compare the latest payments with what this device saw; announce the newly decided ones. */
 export function notePayments(payments: Payment[]): void {
@@ -48,7 +49,7 @@ export function notePayments(payments: Payment[]): void {
   const last = decided.sort((a, b) => Date.parse(b.reviewedAt ?? "") - Date.parse(a.reviewedAt ?? ""))[0];
   if (last) {
     latest = last;
-    window.dispatchEvent(new Event(EVENT));
+    listeners.slice().forEach((cb) => cb());
   }
 }
 
@@ -60,6 +61,8 @@ export function takeDecision(): Payment | null {
 }
 
 export function onPaymentDecided(cb: () => void): () => void {
-  window.addEventListener(EVENT, cb);
-  return () => window.removeEventListener(EVENT, cb);
+  listeners.push(cb);
+  return () => {
+    listeners = listeners.filter((x) => x !== cb);
+  };
 }
