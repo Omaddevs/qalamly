@@ -177,3 +177,70 @@ export function tplToHtml(src: string, shift: 0 | 1, look: TplLook, skipHeading?
   flushList();
   return html;
 }
+
+/**
+ * The chat's Markdown for Word (insert_content, replace_paragraphs): headings as Word's Heading
+ * 1–3, lists, bold and italic, "| a | b |" tables, "^^ " centred and ">> " right-aligned lines.
+ * No fonts are set: the text takes the document's own styles.
+ */
+export function mdToWordHtml(src: string): string {
+  const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+  let html = "";
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flushList = () => {
+    if (!list) return;
+    const tag = list.ordered ? "ol" : "ul";
+    html += "<" + tag + ">";
+    for (let i = 0; i < list.items.length; i++) html += "<li>" + list.items[i] + "</li>";
+    html += "</" + tag + ">";
+    list = null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    let m: RegExpExecArray | null;
+    if (!/\S/.test(line) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line) && !/^\s*_{2,}\s*$/.test(line)) {
+      flushList();
+      continue;
+    }
+    if ((m = /^\s*(\^\^|>>)\s?(.*)$/.exec(line)) && /\S/.test(m[2] as string)) {
+      flushList();
+      html += '<p style="text-align:' + (m[1] === "^^" ? "center" : "right") + '">' + inlineT(m[2] as string) + "</p>";
+      continue;
+    }
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] || "")) {
+      flushList();
+      const rows: string[][] = [cellsOf(line)];
+      i += 1;
+      while (i + 1 < lines.length && TABLE_ROW.test(lines[i + 1] as string)) rows.push(cellsOf(lines[++i] as string));
+      const width = (rows[0] as string[]).length;
+      html += '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse">';
+      for (let r = 0; r < rows.length; r++) {
+        html += "<tr>";
+        for (let c = 0; c < width; c++) {
+          const cell = inlineT((rows[r] as string[])[c] || "");
+          html += '<td style="border:1px solid #000">' + (r === 0 ? "<b>" + cell + "</b>" : cell) + "</td>";
+        }
+        html += "</tr>";
+      }
+      html += "</table>";
+      continue;
+    }
+    if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
+      flushList();
+      const level = Math.min(3, (m[1] as string).length);
+      html += "<h" + level + ">" + inlineT(m[2] as string) + "</h" + level + ">";
+      continue;
+    }
+    if ((m = /^\s*[-*\u2022\u2013]\s+(.*)$/.exec(line)) || (m = /^\s*\d{1,3}[.)]\s+(.*)$/.exec(line))) {
+      const ordered = /^\s*\d/.test(line);
+      if (list && (list as { ordered: boolean }).ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      (list as { items: string[] }).items.push(inlineT(m[1] as string));
+      continue;
+    }
+    flushList();
+    html += "<p>" + inlineT(line.replace(/^\s+|\s+$/g, "")) + "</p>";
+  }
+  flushList();
+  return html;
+}

@@ -26,11 +26,13 @@ import { bindInbox, inboxBadge, inboxView, pollInbox, resetInbox } from "./inbox
 import { bindSpell, resetSpell, spellView } from "./spell";
 import { bindTemplates, resetTemplates, templatesView } from "./templates";
 import { bindWriter, resetWriter, writerView } from "./writer";
+import { applyActions, cardHtml, CARD_CSS, readActions, readOutline, type Outline } from "./wordchat";
+import type { ActionResult, WordAction } from "../services/office/wordActions";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
 
-// ── polyfills alifbo.ts needs ─────────────────────────────────────────────
+// ── polyfills the shared modules need (IE11) ───────────────────────────────
 /* eslint-disable no-extend-native */
 // formatting/presets.ts
 const NUM = Number as unknown as { isFinite?: (v: unknown) => boolean };
@@ -42,6 +44,15 @@ if (!ARR.from) {
     const out: unknown[] = [];
     const list = src as unknown as Record<number, unknown>;
     for (let i = 0; i < src.length; i++) out.push(fn ? fn(list[i], i) : list[i]);
+    return out;
+  };
+}
+// Object.values, for the main app's template search (src/modules/templates/catalog.ts).
+const OBJ = Object as unknown as { values?: (o: Record<string, unknown>) => unknown[] };
+if (!OBJ.values) {
+  OBJ.values = (o: Record<string, unknown>) => {
+    const out: unknown[] = [];
+    for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) out.push(o[k]);
     return out;
   };
 }
@@ -67,7 +78,6 @@ const UZ: Dict = {
   idea1X: "Bu ustunlar nimani bildiradi?", idea2X: "Jamini qaysi formula bilan hisoblayman?", idea3X: "Bu ma'lumotdan xulosa yoz",
   ideas: "Masalan", answer: "Javob",
   lite: "Yengil",
-  liteNote: "Office 2016/2019 uçun versiya. Çatning agent amallari (hujjatni AI özi tahrirlaşi) hozirça Microsoft 365, Office 2021+ yoki brauzerdagi Word/Excel'da.",
   more: "Batafsil",
   tabChat: "AI chat", tabTr: "Tarjima", tabTl: "Kirill ↔ Lotin", tabFx: "Formula",
   login: "Kiriş", signup: "Röyxatdan ötiş", logout: "Çiqiş", account: "Hisob",
@@ -122,7 +132,6 @@ const RU: Dict = {
   idea1X: "Что означают эти столбцы?", idea2X: "Какой формулой посчитать итог?", idea3X: "Сделай вывод по этим данным",
   ideas: "Например", answer: "Ответ",
   lite: "Лайт",
-  liteNote: "Версия для Office 2016/2019. Действия агента в чате (AI сам правит документ) пока — в Microsoft 365, Office 2021+ или Word/Excel в браузере.",
   more: "Подробнее",
   tabChat: "AI-чат", tabTr: "Перевод", tabTl: "Кириллица ↔ латиница", tabFx: "Формула",
   login: "Вход", signup: "Регистрация", logout: "Выйти", account: "Аккаунт",
@@ -177,7 +186,6 @@ const EN: Dict = {
   idea1X: "What do these columns mean?", idea2X: "Which formula gives the total?", idea3X: "Sum up what this data shows",
   ideas: "For example", answer: "Answer",
   lite: "Lite",
-  liteNote: "The version for Office 2016/2019. The chat's agent actions (the AI editing the document itself) are for now in Microsoft 365, Office 2021+ or Word/Excel on the web.",
   more: "More",
   tabChat: "AI Chat", tabTr: "Translate", tabTl: "Cyrillic ↔ Latin", tabFx: "Formula",
   login: "Log in", signup: "Sign up", logout: "Log out", account: "Account",
@@ -303,7 +311,8 @@ let token: string | null = null;
 
 function send<T>(method: string, path: string, body: unknown, withCredentials: boolean, done: Done<T>) {
   const xhr = new XMLHttpRequest();
-  xhr.open(method, __API_BASE__ + "/" + path, true);
+  // Internet Explorer serves a GET it has seen from its cache: each one gets its own URL.
+  xhr.open(method, __API_BASE__ + "/" + path + (method === "GET" ? (path.indexOf("?") >= 0 ? "&" : "?") + "_=" + new Date().getTime() : ""), true);
   xhr.timeout = 120000;
   xhr.withCredentials = withCredentials;
   xhr.setRequestHeader("Accept", "application/json");
@@ -532,12 +541,21 @@ function openPlan() {
 /** The server's health, for the status pill (the main app's useBackend). */
 function ping() {
   const xhr = new XMLHttpRequest();
-  xhr.open("GET", __API_BASE__ + "/health", true);
+  xhr.open("GET", __API_BASE__ + "/health?_=" + new Date().getTime(), true);
   xhr.timeout = 15000;
   const done = (ok: boolean) => {
     const was = online;
     online = ok ? "ok" : "off";
-    if (was !== online) render();
+    if (was === online) return;
+    // Only the status pill changes: redraw it alone, so nothing the user is doing is touched.
+    const el = document.getElementById("ql-sync");
+    if (el && el.parentNode && page !== "settings") {
+      const box = document.createElement("span");
+      box.innerHTML = syncButton();
+      const fresh = box.firstChild as HTMLElement;
+      el.parentNode.replaceChild(fresh, el);
+      fresh.addEventListener("click", openSettingsFromSync);
+    } else renderKeep();
   };
   xhr.onreadystatechange = () => {
     if (xhr.readyState === 4) done(xhr.status >= 200 && xhr.status < 300);
@@ -648,7 +666,13 @@ let accountOpen = false;
 let inboxOpen = false;
 let authMode: "login" | "signup" = "login";
 let notice = "";
-interface Msg { role: "user" | "assistant"; text: string; files?: string[] }
+interface Msg {
+  role: "user" | "assistant"; text: string; files?: string[];
+  /** Document actions of an answer (chat in Word, wordchat.ts), and their results once run. */
+  actions?: WordAction[]; results?: ActionResult[]; applying?: boolean;
+  /** The outline the answer saw: paragraph numbers need the same document (wordActions.ts ApplyOptions). */
+  outlineParagraphs?: number; outlineTexts?: string[]; outlineTables?: number;
+}
 /** A page opened from the header instead of a section: settings or the donation page. */
 let page: "" | "settings" | "donate" = "";
 /** The server, as the header's status pill shows it. */
@@ -822,7 +846,7 @@ const CSS = [
   ".ql-field{display:flex;align-items:flex-start;padding:8px 4px 8px 6px}",
   ".ql-field-ic{flex-shrink:0;width:34px;height:34px;margin-right:10px;border-radius:12px;background:#f4fcdb;background-image:linear-gradient(160deg,#f4fcdb,#e9f9ad);color:#4f6b00;box-shadow:inset 0 0 0 1px rgba(198,244,50,.4);text-align:center}",
   ".ql-field-ic .ql-ic{margin-top:7px}",
-  ".ql-field textarea{flex:1 1 auto;width:100%;min-width:0;min-height:64px;max-height:200px;margin:0;padding:7px 0 0;border:0;border-radius:0;outline:0;resize:none;background:none;color:#0f1115;font-size:15px;line-height:1.45;letter-spacing:-.01em}",
+  ".ql-field textarea{flex:1 1 auto;width:100%;min-width:0;min-height:64px;max-height:200px;margin:0;padding:7px 0 0;border:0;border-radius:0;outline:0;resize:none;overflow:auto;background:none;color:#0f1115;font-size:15px;line-height:1.45;letter-spacing:-.01em}",
   ".ql-field textarea:focus{background:none}",
   ".ql-field textarea:-ms-input-placeholder{color:#9298a1}",
   ".ql-files{margin:2px 2px 6px;padding:0;list-style:none}",
@@ -883,7 +907,7 @@ const CSS = [
   ".ql-msg{margin:0 0 10px;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;line-height:1.5}",
   ".ql-msg.user{margin-left:15%;background:#f4fcdb}",
   ".ql-msg.assistant{margin-right:5%;border:1px solid #e6e8ec;background:#fff}",
-  ".ql-msg b{display:block;margin-bottom:3px;font-size:11px;font-weight:600;color:#8b919a}",
+  ".ql-msg>b{display:block;margin-bottom:3px;font-size:11px;font-weight:600;color:#8b919a}",
   ".ql-acts{white-space:normal}",
   // results and notices: the main app's .tr-pane.out and .tl-notice
   ".ql-out{margin-top:10px;padding:10px 12px;border:1px solid #dff58f;border-radius:16px;background:#f4fcdb;color:#0b0b0d;white-space:pre-wrap;word-wrap:break-word;max-height:300px;overflow:auto;line-height:1.55}",
@@ -1130,14 +1154,23 @@ function planButton(): string {
     '<span class="ql-pl-cta">' + icon("Crown", 14) + '<span class="ql-pl-t2">' + esc(t("pl.cta")) + "</span></span></button>";
 }
 
-function header(): string {
+/** The header's server status pill (the main app's useBackend). */
+function syncButton(): string {
   const st = online === "ok" ? ["", "CloudCheck", "header.status.connected"] : online === "off" ? [" off", "CloudSlash", "header.status.disconnected"] : [" busy", "CircleNotch", "header.status.checking"];
+  return '<button class="ql-sync' + st[0] + '" id="ql-sync" type="button" title="' + esc(t("header.status.details")) + '">' + icon(st[1] as string, 15, true) + "<span class=\"ql-sync-t\">" + esc(t(st[2] as string)) + "</span>" +
+    icon("CaretDown", 11).replace('class="ql-ic"', 'class="ql-ic ql-caret"') + "</button>";
+}
+
+function openSettingsFromSync() {
+  ping();
+  openPage("settings");
+}
+
+function header(): string {
   const badge = inboxBadge();
   return '<div class="ql-top"><button class="ql-brand" id="ql-home" type="button" title="' + esc(t("nav.chat")) + '"><span class="ql-wm" role="img" aria-label="qalamly">' + nib(24) +
     '<span class="q">qalam</span><span class="l">ly</span></span></button>' +
-    '<button class="ql-sync' + st[0] + '" id="ql-sync" type="button" title="' + esc(t("header.status.details")) + '">' + icon(st[1] as string, 15, true) + "<span class=\"ql-sync-t\">" + esc(t(st[2] as string)) + "</span>" +
-    icon("CaretDown", 11).replace('class="ql-ic"', 'class="ql-ic ql-caret"') + "</button>" +
-    '<span class="ql-sp"></span>' + planButton() +
+    syncButton() + '<span class="ql-sp"></span>' + planButton() +
     '<span class="ql-hact"><button class="ql-heart' + (page === "donate" ? " on" : "") + '" id="ql-heart" type="button" title="' + esc(t("nav.donate")) + '"><span><i>' + heart(15) + "</i></span></button>" +
     '<button class="ql-ibtn' + (inboxOpen ? " on" : "") + '" id="ql-bell" type="button" title="' + esc(t("ib.bell")) + '">' + icon("Bell", 20, inboxOpen) + (badge ? "<i>" + badge + "</i>" : "") + "</button>" +
     '<button class="ql-ibtn' + (page === "settings" ? " on" : "") + '" id="ql-gear" type="button" title="' + esc(t("nav.settings")) + '">' + icon("GearSix", 20, page === "settings") + "</button>" +
@@ -1277,7 +1310,8 @@ function viewChat(): string {
     const m = chat[i] as Msg;
     h += '<div class="ql-msg ' + m.role + '">' + (m.role === "assistant" ? '<div class="ql-md">' + mdToHtml(m.text) + "</div>" : esc(m.text));
     if (m.files && m.files.length) h += '<div class="ql-small">' + icon("Paperclip", 12) + " " + esc(m.files.join(", ")) + "</div>";
-    if (m.role === "assistant") {
+    if (m.actions && m.actions.length) h += cardHtml(t, esc, icon, m.actions, m.results, !!m.applying || busy, i);
+    if (m.role === "assistant" && !(m.actions && m.actions.length)) {
       h += '<div class="ql-acts"><button class="ql-btn sec" type="button" data-insert="' + i + '">' + icon("ArrowRight", 13) + esc(t(x ? "insertX" : "insert")) + "</button>" +
         '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + icon("Copy", 13) + esc(t("copy")) + "</button></div>";
     }
@@ -1506,6 +1540,7 @@ const ctx: Ctx = {
   },
   openChat: (id, createdAt, messages) => {
     chat = messages.slice();
+    chatImages = {};
     chatId = id;
     chatAt = createdAt;
     tab = "chat";
@@ -1533,6 +1568,7 @@ const ctx: Ctx = {
   },
   loadUnits,
   rerender: () => render(),
+  rerenderKeep: () => renderKeep(),
   openAccount: () => {
     accountOpen = true;
     render();
@@ -1562,11 +1598,90 @@ const ctx: Ctx = {
   hasExcelApi: () => app === "excel" && typeof Excel !== "undefined" && supports("ExcelApi"),
 };
 
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/** A text box the user can type in (not a file input, checkbox or button). */
+function isTextField(el: Element | null): el is Field {
+  if (!el || !el.id) return false;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA") return true;
+  if (tag !== "INPUT") return false;
+  const ty = ((el as HTMLInputElement).type || "text").toLowerCase();
+  return ty === "text" || ty === "password" || ty === "search" || ty === "email" || ty === "tel" || ty === "number";
+}
+
+/** The focused element; Internet Explorer can throw when asked. */
+function activeEl(): Element | null {
+  try {
+    return document.activeElement;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Redraw after something changed in the background (the server's status, the session, the inbox):
+ * whatever the user has typed in any box stays, as does the box they are typing in.
+ */
+function renderKeep() {
+  keepFields = true;
+  try {
+    render();
+  } finally {
+    keepFields = false;
+  }
+}
+let keepFields = false;
+
 function render() {
   const root = document.getElementById("root");
   if (!root) return;
-  const ta = document.getElementById("ql-q") as HTMLTextAreaElement | null;
-  if (ta) draft = ta.value;
+  // draft is kept up to date as the user types (bind()): it is not read back from the box here, so
+  // a render that empties it (after sending) or fills it (a suggestion) is not undone.
+  // The box being typed in gets its focus and caret back after the redraw: replaced without it, the
+  // pane would lose the keyboard (Internet Explorer 11 even keeps drawing a caret there). No blur()
+  // first: it fires "change", and a section's change handler would run in the middle of a render.
+  const act = activeEl();
+  let focus: { id: string; start: number; end: number; top: number } | null = null;
+  if (isTextField(act)) {
+    focus = { id: act.id, start: 0, end: 0, top: act.scrollTop };
+    try {
+      focus.start = act.selectionStart || 0;
+      focus.end = act.selectionEnd || 0;
+    } catch (e) {
+      // number inputs have no selection
+    }
+  }
+  const kept: Array<[string, string]> = [];
+  if (keepFields) {
+    const boxes = root.querySelectorAll("input,textarea");
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i] as Element;
+      if (isTextField(b)) kept.push([b.id, b.value]);
+    }
+  }
+  renderNow(root);
+  for (let i = 0; i < kept.length; i++) {
+    const k = kept[i] as [string, string];
+    const el = document.getElementById(k[0]);
+    if (isTextField(el) && el.value !== k[1]) el.value = k[1];
+  }
+  if (focus) {
+    const el = document.getElementById(focus.id);
+    if (isTextField(el) && !el.disabled) {
+      try {
+        el.focus();
+        const n = el.value.length;
+        if (typeof el.setSelectionRange === "function" && el.type !== "number") el.setSelectionRange(Math.min(focus.start, n), Math.min(focus.end, n));
+        el.scrollTop = focus.top;
+      } catch (e) {
+        // the box is hidden: nothing to restore
+      }
+    }
+  }
+}
+
+function renderNow(root: HTMLElement) {
   let body: string;
   if (deviceLimit) body = notes() + viewDevices();
   else if (accountOpen) body = notes() + viewAccount();
@@ -1601,6 +1716,20 @@ function setBusy(b: boolean) {
   for (let i = 0; i < btns.length; i++) (btns[i] as HTMLButtonElement).disabled = b;
 }
 
+/** Pictures attached in this conversation, by file name, for the insert_image action. */
+let chatImages: Record<string, string> = {};
+
+/** What an earlier answer did to the document, for the AI's memory of the conversation (ChatView.tsx actionsNote). */
+function actionsNote(m: Msg): string {
+  if (!m.actions || !m.actions.length) return "";
+  const tools: string[] = [];
+  for (let i = 0; i < m.actions.length; i++) tools.push((m.actions[i] as WordAction).tool);
+  let ok = 0;
+  if (m.results) for (let i = 0; i < m.results.length; i++) if ((m.results[i] as ActionResult).ok) ok++;
+  const done = m.results ? "applied (" + ok + " of " + m.results.length + " succeeded)" : "not applied";
+  return "\n\n(Proposed document actions: " + tools.join(", ") + "; " + done + ".)";
+}
+
 function sendChat() {
   if (busy) return;
   const ta = document.getElementById("ql-q") as HTMLTextAreaElement | null;
@@ -1613,7 +1742,17 @@ function sendChat() {
   }
   problem = "";
   const attached = files;
-  const go = (context: string) => {
+  // In Word the AI may change the document itself (wordchat.ts), as in the main app.
+  const word = app === "word" && typeof Word !== "undefined" && supports("WordApi");
+  let withImage = false;
+  for (let i = 0; i < attached.length; i++) {
+    const f = attached[i] as Att;
+    if (f.kind === "image") {
+      withImage = true;
+      chatImages[f.name] = f.data;
+    }
+  }
+  const go = (context: string, outline: Outline | null) => {
     chat.push({ role: "user", text: q, files: attached.length ? attached.map((f) => f.name) : undefined });
     draft = "";
     files = [];
@@ -1625,15 +1764,21 @@ function sendChat() {
     const recent = chat.slice(-20);
     for (let i = 0; i < recent.length; i++) {
       const m = recent[i] as Msg;
-      messages.push({ role: m.role, text: m.text || (m.files ? m.files.join(", ") : "") });
+      messages.push({ role: m.role, text: ((m.text || (m.files ? m.files.join(", ") : "")) + actionsNote(m)).slice(0, 8000) });
     }
     if (attached.length) (messages[messages.length - 1] as { attachments?: Att[] }).attachments = attached;
     // The server wants the conversation to start with a user message.
     while (messages.length && (messages[0] as { role: string }).role !== "user") messages.shift();
-    const body: { messages: typeof messages; selection?: string; document?: string } = { messages };
-    if (context && ctxMode === "selection") body.selection = context.slice(0, 20000);
-    if (context && ctxMode === "document") body.document = context.slice(0, 200000);
-    api<{ message?: { text?: string } }>("POST", "ai/chat", body, (err, res) => {
+    const body: { messages: typeof messages; selection?: string; document?: string; word?: boolean } = { messages };
+    if (word) {
+      body.word = true;
+      if (outline) body.document = outline.text;
+      if (context) body.selection = context.slice(0, 20000);
+    } else {
+      if (context && ctxMode === "selection") body.selection = context.slice(0, 20000);
+      if (context && ctxMode === "document") body.document = context.slice(0, 200000);
+    }
+    api<{ message?: { text?: string }; actions?: unknown }>("POST", "ai/chat", body, (err, res) => {
       busy = false;
       if (err || !res || !res.message) {
         chat.pop();
@@ -1642,15 +1787,55 @@ function sendChat() {
         problem = err ? errorText(err) : t("chat.err.generic");
         return render();
       }
-      chat.push({ role: "assistant", text: String(res.message.text || "") });
+      const answer: Msg = { role: "assistant", text: String(res.message.text || "") };
+      const acts = word ? readActions(res.actions) : [];
+      if (acts.length) {
+        answer.actions = acts;
+        if (outline) {
+          answer.outlineParagraphs = outline.paragraphs;
+          answer.outlineTexts = outline.texts;
+          answer.outlineTables = outline.tables;
+        }
+      }
+      chat.push(answer);
       saveChat(ctx, chatId, chatAt, chat);
-      render();
       loadUnits();
+      // The changes go straight into the document, as in the main app; Ctrl+Z undoes them.
+      if (acts.length) runActions(chat.length - 1);
+      else render();
     });
   };
-  if (ctxMode === "none") return go("");
-  if (ctxMode === "document") return readDocument((text) => go(text));
-  readText((err, text) => go(err ? "" : (text || "")));
+  if (ctxMode === "none") return go("", null);
+  if (word) {
+    // As the main app: the selection alone when it is the context, else the numbered outline
+    // (which the AI needs to name paragraphs); a picture always takes the outline.
+    readText((err, text) => {
+      const sel = !err && text && /\S/.test(text) ? text : "";
+      if (ctxMode === "selection" && sel && !withImage) return go(sel, null);
+      readOutline(1000000, (o) => go(sel, o && /\S/.test(o.text) ? o : null));
+    });
+    return;
+  }
+  if (ctxMode === "document") return readDocument((text) => go(text, null));
+  readText((err, text) => go(err ? "" : (text || ""), null));
+}
+
+/** Make an answer's document changes (wordchat.ts) and show each one's result on its card. */
+function runActions(i: number) {
+  const m = chat[i];
+  if (!m || !m.actions || !m.actions.length || m.applying) return;
+  m.applying = true;
+  render();
+  applyActions(m.actions, {
+    outlineParagraphs: m.outlineParagraphs, outlineTexts: m.outlineTexts, outlineTables: m.outlineTables,
+    images: chatImages, tocPlaceholder: t("chat.act.tocPlaceholder"),
+  }, (results) => {
+    m.applying = false;
+    if (results) m.results = results;
+    else problem = t("chat.act.err.failed");
+    saveChat(ctx, chatId, chatAt, chat);
+    render();
+  });
 }
 
 /** The whole document (Word) or the active sheet's used cells (Excel) as text, for "Whole document". */
@@ -1977,6 +2162,7 @@ function logout() {
   user = null;
   plan = null;
   chat = [];
+  chatImages = {};
   accountOpen = false;
   resetWriter();
   resetSpell();
@@ -2012,10 +2198,7 @@ function bind() {
     tab = "chat";
     render();
   });
-  on("ql-sync", "click", () => {
-    ping();
-    openPage("settings");
-  });
+  on("ql-sync", "click", openSettingsFromSync);
   on("ql-plan", "click", openPlan);
   on("ql-heart", "click", () => openPage("donate"));
   on("ql-gear", "click", () => openPage("settings"));
@@ -2066,6 +2249,11 @@ function bind() {
   };
   on("ql-q", "input", syncGo);
   on("ql-q", "keyup", syncGo);
+  // A paste, cut or drop with the mouse: Internet Explorer does not always send "input" for it.
+  const later = () => window.setTimeout(syncGo, 0);
+  on("ql-q", "paste", later);
+  on("ql-q", "cut", later);
+  on("ql-q", "drop", later);
   on("ql-ctx", "click", () => {
     ctxMenu = !ctxMenu;
     render();
@@ -2108,6 +2296,7 @@ function bind() {
   on("ql-new", "click", () => {
     problem = "";
     chat = [];
+    chatImages = {};
     chatId = newId();
     chatAt = Date.now();
     render();
@@ -2116,6 +2305,12 @@ function bind() {
   for (let i = 0; i < ins.length; i++) {
     (ins[i] as Element).addEventListener("click", function (this: HTMLElement) {
       insertAnswer(Number(this.getAttribute("data-insert")));
+    });
+  }
+  const aps = document.querySelectorAll("[data-apply]");
+  for (let i = 0; i < aps.length; i++) {
+    (aps[i] as Element).addEventListener("click", function (this: HTMLElement) {
+      runActions(Number(this.getAttribute("data-apply")));
     });
   }
   const cps = document.querySelectorAll("[data-copy]");
@@ -2274,7 +2469,7 @@ function start(host: string | null) {
   lang = pickLang(display);
   const style = document.createElement("style");
   style.type = "text/css";
-  style.appendChild(document.createTextNode(fontFaces() + CSS));
+  style.appendChild(document.createTextNode(fontFaces() + CSS + CARD_CSS));
   (document.getElementsByTagName("head")[0] || document.documentElement).appendChild(style);
   render();
   ping();
@@ -2284,7 +2479,7 @@ function start(host: string | null) {
       loadUnits();
       pollInbox(ctx);
     }
-    render();
+    renderKeep();
   });
   // The bell: a look at the inbox every five minutes.
   window.setInterval(() => pollInbox(ctx), 5 * 60 * 1000);

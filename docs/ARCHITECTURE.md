@@ -99,7 +99,15 @@ the backend replaceable and makes business logic unit-testable without Word.
    small ES5 executor runs), formatting (`legacy/format.ts`, Word presets;
    `legacy/xformat.ts`, Excel formats and cleaning with Undo), the history
    (`legacy/history.ts`, the server's `/me/history`) and the inbox with support
-   (`legacy/inbox.ts`). A tool that needs a newer API set than the user's Office
+   (`legacy/inbox.ts`). In Word the chat changes the document itself, as in the
+   main app (`legacy/wordchat.ts`): the same numbered outline goes as the
+   document (`word: true`), and the answer's actions run as soon as it ends,
+   each with its result on a card (no tracked changes there: Ctrl+Z undoes).
+   Actions needing WordApi 1.4+ (comments, footnotes, tracked changes, merged
+   cells) or WordApiDesktop (page setup, text columns) report "not in this
+   version of Word"; without WordApi 1.3 (Word 2016 MSI) so do tables and
+   lists. Its outline and paragraph mapping are tested against the main app's
+   (`legacy/wordchat.test.ts`). A tool that needs a newer API set than the user's Office
    is left out or skipped, never failing the section. The sections in their
    own files get what they need from `main.ts` as one object (`legacy/kit.ts`),
    so the build's require() has no cycles. Texts: the pane's own, else the main
