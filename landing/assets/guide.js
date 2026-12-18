@@ -282,7 +282,22 @@
     let si = 0, inT = 0, playing = false, started = false, ended = false, token = 0;
     let cx = 400, cy = 250, cur, keyBox;
 
-    const fit = () => { scale = frame.clientWidth / 800 || 1; screen.style.transform = `scale(${scale})`; };
+    // On a narrow frame the whole 800px screen is too small to read, so the "camera" zooms in
+    // and follows the cursor, as screencasts do; wide frames show the whole screen.
+    let base = 1, zoom = 1, camX = 400, camY = 250;
+    const fit = () => {
+      base = frame.clientWidth / 800 || 1;
+      zoom = frame.clientWidth < 620 ? Math.min(2, Math.max(1, 0.68 / base)) : 1;
+      scale = base * zoom;
+      camera(true);
+    };
+    function camera(snap) {
+      const hw = 400 / zoom, hh = 250 / zoom;
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const tx = clamp(cx + 20, hw, 800 - hw), ty = clamp(cy + 10, hh, 500 - hh);
+      if (snap) { camX = tx; camY = ty; } else { camX += (tx - camX) * 0.09; camY += (ty - camY) * 0.09; }
+      screen.style.transform = zoom === 1 ? `scale(${scale})` : `scale(${scale}) translate(${(hw - camX).toFixed(2)}px,${(hh - camY).toFixed(2)}px)`;
+    }
     new ResizeObserver(fit).observe(frame);
     fit();
 
@@ -309,6 +324,7 @@
     const place = () => { cur.style.transform = `translate(${cx - 2}px,${cy - 2}px)`; };
 
     function paint() {
+      if (zoom !== 1) camera(false);
       const segs = bar.children;
       for (let j = 0; j < segs.length; j++) segs[j].firstChild.style.width = (j < si ? 100 : j > si ? 0 : Math.min(100, inT / durs[j] * 100)) + "%";
       let before = 0; for (let j = 0; j < si; j++) before += durs[j];
@@ -330,7 +346,7 @@
         const tick = (now) => {
           if (my !== token) return rej(STOP);
           const dt = Math.min(now - last, 50); last = now;
-          if (playing && !root.offsetParent && !document.fullscreenElement) setPlaying(false); // its language tab was hidden
+          if (playing && !root.offsetParent && !document.fullscreenElement && !root.classList.contains("max")) setPlaying(false); // its language tab was hidden
           if (playing) { const d = Math.min(dt, ms - t); t += d; inT += d; }
           if (f) f(ms ? Math.min(1, t / ms) : 1);
           paint();
@@ -424,7 +440,7 @@
       if (!started || ended) runFrom(0);
       else setPlaying(!playing);
     }
-    function reset() { token++; started = false; ended = false; si = 0; inT = 0; cx = 400; cy = 250; setPlaying(false); build(); render(0); paint(); }
+    function reset() { token++; started = false; ended = false; si = 0; inT = 0; cx = 400; cy = 250; setPlaying(false); build(); render(0); camera(true); paint(); }
 
     big.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
     frame.addEventListener("click", toggle);
@@ -442,10 +458,18 @@
       const was = started; app = b.dataset.app; reset();
       if (was) runFrom(0);
     }));
+    // Full screen: the real API where it exists (not on iPhone), else a fixed overlay.
+    const setMax = (v) => { root.classList.toggle("max", v); document.documentElement.classList.toggle("wg-lock", v && !document.fullscreenElement); requestAnimationFrame(fit); };
     $(".wg-fs").addEventListener("click", () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+      if (document.fullscreenElement) return void document.exitFullscreen();
+      if (root.classList.contains("max")) return setMax(false);
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      const p = req ? req.call(root) : null;
+      if (p && p.then) p.then(() => setMax(true), () => setMax(true)); else setMax(true);
+      if (!started) runFrom(0);
     });
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && root.classList.contains("max")) setMax(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && root.classList.contains("max")) setMax(false); });
 
     reset();
   }

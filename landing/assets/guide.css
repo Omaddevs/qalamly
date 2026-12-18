@@ -46,9 +46,13 @@
 .wg-ch code, .wg-cap code { padding: 1px 5px; border-radius: 5px; background: #23272f; color: #fff; font-size: .9em; }
 .wg-note { margin: 0 !important; padding: 0 20px 16px; font-size: 13px !important; color: #8d929b !important; }
 
-.wg:fullscreen { display: flex; flex-direction: column; justify-content: center; border-radius: 0; }
-.wg:fullscreen .wg-frame { width: min(100vw, calc((100vh - 190px) * 1.6)); margin: 0 auto; }
-.wg:fullscreen .wg-ch, .wg:fullscreen .wg-note { display: none; }
+.wg.max { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; justify-content: center; margin: 0; border-radius: 0; overflow: auto; }
+.wg.max .wg-head { display: none; }
+.wg.max .wg-frame { flex: none; width: min(100vw, calc((100vh - 120px) * 1.6)); width: min(100vw, calc((100dvh - 120px) * 1.6)); margin: 0 auto; }
+.wg.max .wg-ctrl, .wg.max .wg-cap { width: min(100%, 900px); margin: 0 auto; }
+.wg.max .wg-cap { min-height: 0; padding-bottom: 10px; font-size: 14px; }
+.wg.max .wg-ch, .wg.max .wg-note { display: none; }
+html.wg-lock, html.wg-lock body { overflow: hidden; }
 
 /* ─── the simulated screen ─── */
 .wg-screen * { box-sizing: border-box; }
@@ -251,8 +255,14 @@
 .wg-key kbd.ok { background: #c6f432; color: #0b0b0d; }
 .wg-zoom { position: absolute; z-index: 98; pointer-events: none; border-radius: 6px; box-shadow: 0 0 0 3px #c6f432, 0 0 0 9999px rgba(0,0,0,.28); transition: all .3s ease; }
 
-@media (max-width: 640px) {
-  .wg { margin-left: -10px; margin-right: -10px; border-radius: 14px; }
+@media (max-width: 680px) {
+  .wg { margin-left: -22px; margin-right: -22px; border-radius: 0; }
+  .wg-head { padding: 10px 12px 10px 14px; }
+  .wg-title { font-size: 14px; }
   .wg-title span { display: none; }
+  .wg-seg button { padding: 6px 11px; }
+  .wg-ctrl { gap: 8px; padding: 8px 10px; }
+  .wg-cap { min-height: 96px; padding: 4px 14px 14px; }
+  .wg-ch button { font-size: 13.5px; }
   .wg-cap { font-size: 14px; }
 }
