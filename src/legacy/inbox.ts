@@ -38,7 +38,7 @@ export function pollInbox(c: Ctx) {
     unread = res.unread || 0;
     supportUnread = res.support ? res.support.unread || 0 : 0;
     thread = res.support || thread;
-    if (inboxBadge() !== before) c.rerender();
+    if (inboxBadge() !== before) c.rerenderKeep();
   });
 }
 

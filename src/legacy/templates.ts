@@ -298,13 +298,8 @@ export function bindTemplates(c: Ctx) {
     tq.addEventListener("keyup", () => {
       if (tq.value === query) return;
       query = tq.value;
+      // render() gives the box its focus and caret back.
       c.rerender();
-      const again = document.getElementById("ql-tq") as HTMLInputElement | null;
-      if (again) {
-        again.focus();
-        const n = again.value.length;
-        again.setSelectionRange(n, n);
-      }
     });
   }
   c.onEach("data-tcat", (v) => {

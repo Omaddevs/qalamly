@@ -111,6 +111,22 @@ for (const banned of ["Promise", "fetch(", "Object.assign", ".find(", "Symbol", 
   }
 }
 
+// Not in Internet Explorer 11 and not polyfilled by main.ts either: each would fail only there, at run time.
+const missing = [
+  [/\bObject\.(entries|fromEntries)\b/, "Object.entries"],
+  [/\.(padStart|padEnd|repeat|startsWith|endsWith|normalize|replaceAll|trimStart|trimEnd|flatMap|flat|closest|matches)\(/, "a String/Array/Element method"],
+  [/\bnew (Set|Map|WeakMap|WeakSet)\((?!\))/, "new Set/Map(list) (IE11 ignores the list)"],
+  [/\b(URLSearchParams|TextEncoder|TextDecoder|structuredClone|CustomEvent)\b|\bnew URL\(/, "a Web API"],
+];
+for (const [re, what] of missing) {
+  const m = re.exec(bundle);
+  if (m) {
+    const line = bundle.slice(bundle.lastIndexOf("\n", m.index) + 1, bundle.indexOf("\n", m.index)).trim();
+    console.error(`build-legacy: ${what} is not available in Internet Explorer 11 ("${m[0]}"):\n  ${line.slice(0, 200)}`);
+    process.exit(1);
+  }
+}
+
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, bundle);
 

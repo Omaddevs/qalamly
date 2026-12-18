@@ -122,7 +122,9 @@ export function searchTemplates(
 ): TemplateInfo[] {
   const raw = query.trim().toLocaleLowerCase();
   // Uzbek users type in current Latin (sh, oʻ), new Latin (ş, ö) or Cyrillic: compare in new Latin too.
-  const queries = raw ? [...new Set([raw, toNewLatin(raw)])] : [];
+  // No Set here: the Office 2016 pane (src/legacy, Internet Explorer 11) runs this too.
+  const newLatin = raw ? toNewLatin(raw) : "";
+  const queries = !raw ? [] : newLatin === raw ? [raw] : [raw, newLatin];
   return templates.filter((tpl) => {
     if (category !== "all" && tpl.category !== category) return false;
     if (!queries.length) return true;

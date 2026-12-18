@@ -362,11 +362,12 @@ export function templateActions(id: TemplateId, lang: string, sheet: string): Ex
 
 /** A sheet name that is not taken yet: "Budjet", then "Budjet (2)"… */
 export function freeSheetName(base: string, taken: readonly string[]): string {
-  const lower = new Set(taken.map((n) => n.toLowerCase()));
-  if (!lower.has(base.toLowerCase())) return base;
+  // An array, not a Set: Internet Explorer 11 (the Office 2016 pane, src/legacy) ignores new Set(list).
+  const lower = taken.map((n) => n.toLowerCase());
+  if (lower.indexOf(base.toLowerCase()) < 0) return base;
   for (let i = 2; ; i++) {
     const name = `${base} (${i})`;
-    if (!lower.has(name.toLowerCase())) return name;
+    if (lower.indexOf(name.toLowerCase()) < 0) return name;
   }
 }
 

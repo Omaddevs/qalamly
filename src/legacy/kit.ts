@@ -26,6 +26,8 @@ export interface Ctx {
   /** Read the AI units left again (after a call that spent some). */
   loadUnits(): void;
   rerender(): void;
+  /** Redraw after a background change: what the user typed, and the box they type in, stay. */
+  rerenderKeep(): void;
   openAccount(): void;
   isBusy(): boolean;
   setBusy(b: boolean): void;

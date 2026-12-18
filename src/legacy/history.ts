@@ -213,12 +213,8 @@ export function bindHistory(c: Ctx) {
     hq.addEventListener("keyup", () => {
       if (hq.value === query) return;
       query = hq.value;
+      // render() gives the box its focus and caret back.
       c.rerender();
-      const again = document.getElementById("ql-hq") as HTMLInputElement | null;
-      if (again) {
-        again.focus();
-        again.setSelectionRange(again.value.length, again.value.length);
-      }
     });
   }
   c.onEach("data-hopen", (id) => {
