@@ -27,6 +27,8 @@ import { bindSpell, resetSpell, spellView } from "./spell";
 import { bindTemplates, resetTemplates, templatesView } from "./templates";
 import { bindWriter, resetWriter, writerView } from "./writer";
 import { applyActions, cardHtml, CARD_CSS, readActions, readOutline, type Outline } from "./wordchat";
+import { applyXlActions, readWorkbook, readXlActions, sheetsDeleted, undoXlActions, XL_CARD_CSS, xlCardHtml, type UndoStep, type Workbook } from "./xlchat";
+import type { ExcelAction, ExcelActionResult } from "../services/office/excelActions";
 import type { ActionResult, WordAction } from "../services/office/wordActions";
 
 declare const __API_BASE__: string;
@@ -670,6 +672,8 @@ interface Msg {
   role: "user" | "assistant"; text: string; files?: string[];
   /** Document actions of an answer (chat in Word, wordchat.ts), and their results once run. */
   actions?: WordAction[]; results?: ActionResult[]; applying?: boolean;
+  /** Workbook actions of an answer (chat in Excel, xlchat.ts), their results, and how to undo them. */
+  xActions?: ExcelAction[]; xResults?: ExcelActionResult[]; undo?: UndoStep[] | null; undone?: boolean; activeSheet?: string;
   /** The outline the answer saw: paragraph numbers need the same document (wordActions.ts ApplyOptions). */
   outlineParagraphs?: number; outlineTexts?: string[]; outlineTables?: number;
 }
@@ -1311,7 +1315,8 @@ function viewChat(): string {
     h += '<div class="ql-msg ' + m.role + '">' + (m.role === "assistant" ? '<div class="ql-md">' + mdToHtml(m.text) + "</div>" : esc(m.text));
     if (m.files && m.files.length) h += '<div class="ql-small">' + icon("Paperclip", 12) + " " + esc(m.files.join(", ")) + "</div>";
     if (m.actions && m.actions.length) h += cardHtml(t, esc, icon, m.actions, m.results, !!m.applying || busy, i);
-    if (m.role === "assistant" && !(m.actions && m.actions.length)) {
+    if (m.xActions && m.xActions.length) h += xlCardHtml(t, esc, icon, { xActions: m.xActions, xResults: m.xResults, undo: m.undo, undone: m.undone, applying: !!m.applying || busy }, i);
+    if (m.role === "assistant" && !(m.actions && m.actions.length) && !(m.xActions && m.xActions.length)) {
       h += '<div class="ql-acts"><button class="ql-btn sec" type="button" data-insert="' + i + '">' + icon("ArrowRight", 13) + esc(t(x ? "insertX" : "insert")) + "</button>" +
         '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + icon("Copy", 13) + esc(t("copy")) + "</button></div>";
     }
@@ -1721,6 +1726,14 @@ let chatImages: Record<string, string> = {};
 
 /** What an earlier answer did to the document, for the AI's memory of the conversation (ChatView.tsx actionsNote). */
 function actionsNote(m: Msg): string {
+  if (m.xActions && m.xActions.length) {
+    const xt: string[] = [];
+    for (let i = 0; i < m.xActions.length; i++) xt.push((m.xActions[i] as ExcelAction).tool);
+    let xo = 0;
+    if (m.xResults) for (let i = 0; i < m.xResults.length; i++) if ((m.xResults[i] as ExcelActionResult).ok) xo++;
+    const xd = m.xResults ? "applied (" + xo + " of " + m.xResults.length + " succeeded)" : "not applied";
+    return "\n\n(Workbook actions: " + xt.join(", ") + "; " + xd + (m.undone ? ", then undone by the user (the workbook is back as it was)" : "") + ".)";
+  }
   if (!m.actions || !m.actions.length) return "";
   const tools: string[] = [];
   for (let i = 0; i < m.actions.length; i++) tools.push((m.actions[i] as WordAction).tool);
@@ -1744,6 +1757,8 @@ function sendChat() {
   const attached = files;
   // In Word the AI may change the document itself (wordchat.ts), as in the main app.
   const word = app === "word" && typeof Word !== "undefined" && supports("WordApi");
+  // In Excel the whole workbook goes, and the AI may change it (xlchat.ts), as in the main app.
+  const excel = app === "excel" && typeof Excel !== "undefined" && supports("ExcelApi");
   let withImage = false;
   for (let i = 0; i < attached.length; i++) {
     const f = attached[i] as Att;
@@ -1752,7 +1767,7 @@ function sendChat() {
       chatImages[f.name] = f.data;
     }
   }
-  const go = (context: string, outline: Outline | null) => {
+  const go = (context: string, outline: Outline | null, workbook?: Workbook | null) => {
     chat.push({ role: "user", text: q, files: attached.length ? attached.map((f) => f.name) : undefined });
     draft = "";
     files = [];
@@ -1769,8 +1784,9 @@ function sendChat() {
     if (attached.length) (messages[messages.length - 1] as { attachments?: Att[] }).attachments = attached;
     // The server wants the conversation to start with a user message.
     while (messages.length && (messages[0] as { role: string }).role !== "user") messages.shift();
-    const body: { messages: typeof messages; selection?: string; document?: string; word?: boolean } = { messages };
-    if (word) {
+    const body: { messages: typeof messages; selection?: string; document?: string; word?: boolean; workbook?: Workbook } = { messages };
+    if (workbook) body.workbook = workbook;
+    else if (word) {
       body.word = true;
       if (outline) body.document = outline.text;
       if (context) body.selection = context.slice(0, 20000);
@@ -1789,6 +1805,11 @@ function sendChat() {
       }
       const answer: Msg = { role: "assistant", text: String(res.message.text || "") };
       const acts = word ? readActions(res.actions) : [];
+      const xacts = workbook ? readXlActions(res.actions) : [];
+      if (xacts.length) {
+        answer.xActions = xacts;
+        answer.activeSheet = (workbook as Workbook).activeSheet;
+      }
       if (acts.length) {
         answer.actions = acts;
         if (outline) {
@@ -1802,10 +1823,20 @@ function sendChat() {
       loadUnits();
       // The changes go straight into the document, as in the main app; Ctrl+Z undoes them.
       if (acts.length) runActions(chat.length - 1);
+      // In Excel too; an answer that deletes a sheet, which can't be undone, waits for the user on its card.
+      else if (xacts.length && !sheetsDeleted(xacts).length) runXl(chat.length - 1);
       else render();
     });
   };
   if (ctxMode === "none") return go("", null);
+  if (excel) {
+    readWorkbook((w) => {
+      if (w && w.sheets.length) return go("", null, w);
+      // The workbook couldn't be read: the selected cells as text, as before.
+      readText((err, text) => go(err ? "" : (text || ""), null));
+    });
+    return;
+  }
   if (word) {
     // As the main app: the selection alone when it is the context, else the numbered outline
     // (which the AI needs to name paragraphs); a picture always takes the outline.
@@ -1833,6 +1864,35 @@ function runActions(i: number) {
     m.applying = false;
     if (results) m.results = results;
     else problem = t("chat.act.err.failed");
+    saveChat(ctx, chatId, chatAt, chat);
+    render();
+  });
+}
+
+/** Make an answer's workbook changes (xlchat.ts); the card shows the results and can undo them. */
+function runXl(i: number) {
+  const m = chat[i];
+  if (!m || !m.xActions || !m.xActions.length || m.applying || m.xResults) return;
+  m.applying = true;
+  render();
+  applyXlActions(m.xActions, { activeSheet: m.activeSheet, images: chatImages }, (results, undo) => {
+    m.applying = false;
+    m.xResults = results;
+    m.undo = undo;
+    saveChat(ctx, chatId, chatAt, chat);
+    render();
+  });
+}
+
+function undoXl(i: number) {
+  const m = chat[i];
+  if (!m || !m.undo || m.undone || m.applying) return;
+  m.applying = true;
+  render();
+  undoXlActions(m.undo, (ok) => {
+    m.applying = false;
+    if (ok) m.undone = true;
+    else problem = t("chat.xa.err.undo");
     saveChat(ctx, chatId, chatAt, chat);
     render();
   });
@@ -2307,6 +2367,18 @@ function bind() {
       insertAnswer(Number(this.getAttribute("data-insert")));
     });
   }
+  const xaps = document.querySelectorAll("[data-xapply]");
+  for (let i = 0; i < xaps.length; i++) {
+    (xaps[i] as Element).addEventListener("click", function (this: HTMLElement) {
+      runXl(Number(this.getAttribute("data-xapply")));
+    });
+  }
+  const xuns = document.querySelectorAll("[data-xundo]");
+  for (let i = 0; i < xuns.length; i++) {
+    (xuns[i] as Element).addEventListener("click", function (this: HTMLElement) {
+      undoXl(Number(this.getAttribute("data-xundo")));
+    });
+  }
   const aps = document.querySelectorAll("[data-apply]");
   for (let i = 0; i < aps.length; i++) {
     (aps[i] as Element).addEventListener("click", function (this: HTMLElement) {
@@ -2469,7 +2541,7 @@ function start(host: string | null) {
   lang = pickLang(display);
   const style = document.createElement("style");
   style.type = "text/css";
-  style.appendChild(document.createTextNode(fontFaces() + CSS + CARD_CSS));
+  style.appendChild(document.createTextNode(fontFaces() + CSS + CARD_CSS + XL_CARD_CSS));
   (document.getElementsByTagName("head")[0] || document.documentElement).appendChild(style);
   render();
   ping();

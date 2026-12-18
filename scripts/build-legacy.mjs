@@ -105,7 +105,10 @@ try {
 for (const banned of ["Promise", "fetch(", "Object.assign", ".find(", "Symbol", "async ", "await "]) {
   // alifbo's polyfilled String#includes is fine; these are not polyfilled.
   // TypeScript's __assign helper (object spread) falls back to its own loop when Object.assign is missing.
-  if (bundle.replace(/Object\.assign \|\| function/g, "").includes(banned)) {
+  // Whole names only: "ThreeSymbols" (an Excel icon set's name) is not Symbol.
+  const word = /^\w/.test(banned) ? new RegExp("\\b" + banned.replace(/[.(]/g, "\\$&")) : null;
+  const text = bundle.replace(/Object\.assign \|\| function/g, "");
+  if (word ? word.test(text) : text.includes(banned)) {
     console.error(`build-legacy: "${banned}" is not available in Internet Explorer 11.`);
     process.exit(1);
   }

@@ -107,7 +107,15 @@ the backend replaceable and makes business logic unit-testable without Word.
    cells) or WordApiDesktop (page setup, text columns) report "not in this
    version of Word"; without WordApi 1.3 (Word 2016 MSI) so do tables and
    lists. Its outline and paragraph mapping are tested against the main app's
-   (`legacy/wordchat.test.ts`). A tool that needs a newer API set than the user's Office
+   (`legacy/wordchat.test.ts`). In Excel likewise (`legacy/xlchat.ts`): the
+   workbook snapshot goes as `workbook`, each action runs in its own
+   Excel.run, and the card offers Undo when every change can be undone.
+   Copy, autofill, remove duplicates and find/replace are made from cell
+   values where ExcelApi 1.9 is missing; comments, pictures, grouping and
+   page setup report unsupported. Cell formatting can only be saved with
+   1.9, so before it a formatting change turns Undo off.
+   (`legacy/xlchat.test.ts` checks the snapshot against the main app's.)
+   A tool that needs a newer API set than the user's Office
    is left out or skipped, never failing the section. The sections in their
    own files get what they need from `main.ts` as one object (`legacy/kit.ts`),
    so the build's require() has no cycles. Texts: the pane's own, else the main
