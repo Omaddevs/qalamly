@@ -59,7 +59,7 @@ Pricing: installing qalamly is free, and every account gets a free daily number 
 
 Privacy: cell contents leave your workbook only when you run an AI action, and only the range you chose. They are used to answer your request; the workbook itself is not stored. Your chat history is kept in your account so it shows on all your devices; you can delete it or turn sync off in History. Details: https://qalamly.uz/privacy.html
 
-Requirements: Microsoft 365 or Excel 2021 and later on Windows and Mac, or Excel on the web.
+Requirements: Microsoft 365 or Excel 2021 and later on Windows and Mac, or Excel on the web. Excel 2016 and 2019 get a lite version (AI chat, translation, Cyrillic ↔ Latin, formulas).
 
 **Search keywords** (3): Formulas · Uzbek · Spreadsheet assistant
 
@@ -89,6 +89,6 @@ qalamly — AI-помощник, который работает прямо в E
 
 Конфиденциальность: содержимое ячеек покидает книгу только когда вы запускаете действие AI, и только выбранный вами диапазон. Оно используется для ответа; сама книга не сохраняется. Подробнее: https://qalamly.uz/privacy.html
 
-Требования: Microsoft 365 или Excel 2021 и новее для Windows и Mac, либо Excel в браузере.
+Требования: Microsoft 365 или Excel 2021 и новее для Windows и Mac, либо Excel в браузере. В Excel 2016 и 2019 — облегчённая версия (AI-чат, перевод, кириллица ↔ латиница, формулы).
 
 **Ключевые слова** (3): Формулы · Uzbek · Помощник Excel

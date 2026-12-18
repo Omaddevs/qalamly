@@ -76,10 +76,20 @@ the backend replaceable and makes business logic unit-testable without Word.
 
 1. **Capability detection, not platform detection.** Before using an API, check
    `Office.context.requirements.isSetSupported("WordApi", "x.y")` (see
-   `services/office/officeHost.ts`). The manifest requires **WordApi 1.3** as the
-   baseline (Word 2016+, Mac, web). Higher features (e.g. tables 1.3+, fonts,
-   page margins via `WordApiDesktop`) are enabled per feature and hidden or
-   disabled with an explanation when unsupported.
+   `services/office/officeHost.ts`). The manifests ask only for **WordApi 1.1 /
+   ExcelApi 1.1**, so Office 2016 and 2019 load the add-in too. Higher features
+   (e.g. tables 1.3+, fonts, page margins via `WordApiDesktop`) are enabled per
+   feature and hidden or disabled with an explanation when unsupported.
+   **Lite pane.** Office 2016/2019 open the pane in Internet Explorer 11, where
+   the React app cannot run. `taskpane.html`'s inline ES5 check then loads
+   `legacy/qalamly-legacy.js` instead: `src/legacy/main.ts` compiled to ES5 by
+   `scripts/build-legacy.mjs` (TypeScript 5.9 as `typescript-es5`, since
+   TypeScript 7 no longer emits ES5; the output is parsed as ES5 by acorn, so
+   a modern construct fails the build). It uses only Office's Common API
+   (`get/setSelectedDataAsync`) and XMLHttpRequest, and offers sign-in
+   (password, Telegram, device limit), AI chat on the selection, translation,
+   Cyrillic ↔ Latin (shared `alifbo.ts`, whose word regex falls back from
+   `\p{L}`) and, in Excel, formulas.
 2. **Batching.** Queue operations inside one `Word.run`, `load()` only the
    properties needed, minimise `context.sync()` round trips (each is
    cross-process on desktop and a network call on the web).

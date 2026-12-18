@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convert, detectScript } from "./alifbo";
+import { convert, detectScript, wordRegex } from "./alifbo";
 
 describe("alifbo: joriy lotin → yangi lotin", () => {
   it("maps oʻ gʻ sh ch to ö ğ ş ç", () => {
@@ -80,5 +80,19 @@ describe("alifbo: general", () => {
     expect(detectScript("Özbekiston")).toBe("new");
     expect(detectScript("Oʻzbekiston")).toBe("old");
     expect(detectScript("")).toBe("old");
+  });
+});
+
+describe("wordRegex fallback (Internet Explorer 11, no \\p{L})", () => {
+  it("finds the same words as the Unicode version in Uzbek, Russian and mixed text", () => {
+    const samples = [
+      "Oʻzbekiston Respublikasi, gʻalaba va maʼno — 2026-yil!",
+      "Ўзбекистон Республикаси Вазирлар Маҳкамаси қарори № 15",
+      "Öğrençi, şahar va çiroq. O'qituvçi `g'oya` va Ёқубов, Élan, Straße.",
+      "ҚЎҒҲ қўғҳ ЁЮЯ ёюя ЪЬ 'quote' ‘single’ ʻokina",
+    ];
+    for (const s of samples) {
+      expect(s.match(wordRegex(false))).toEqual(s.match(wordRegex(true)));
+    }
   });
 });

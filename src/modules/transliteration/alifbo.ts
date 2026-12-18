@@ -8,8 +8,26 @@ export const SCRIPTS = ["old", "new", "cyr"] as const;
 export type Script = (typeof SCRIPTS)[number];
 
 const APOS = "ʻ‘'`’ʼ";
+/**
+ * Letters for engines without Unicode property escapes (Internet Explorer 11 in Office 2016/2019,
+ * where the lite pane runs): Latin with its accented forms, modifier letters (ʻ ʼ), Greek, Cyrillic.
+ */
+export const LETTERS_FALLBACK = "A-Za-zªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤͰ-ͽΆ-ϿЀ-ԯ";
+
 /** One word: letters, optionally joined by an apostrophe (oʻ, gʻ, maʼno). */
-export const WORD = new RegExp(`[\\p{L}]+(?:[${APOS}][\\p{L}]*)*`, "gu");
+export function wordRegex(unicode = true): RegExp {
+  if (unicode) {
+    try {
+      return new RegExp(`[\\p{L}]+(?:[${APOS}][\\p{L}]*)*`, "gu");
+    } catch {
+      // no \p{L} here: the fallback below
+    }
+  }
+  const L = LETTERS_FALLBACK;
+  return new RegExp(`[${L}]+(?:[${APOS}][${L}]*)*`, "g");
+}
+
+export const WORD = wordRegex();
 const CYR_VOWELS = "аеёиоуўэюя";
 const LAT_VOWELS = "aeiouö";
 
