@@ -4,7 +4,7 @@ import type { Ai, AiText, ChatInput, CompareInput, FormulaInput, ScanInput, Temp
 import { keepIssues } from "../src/ai/spellcheck.js";
 import type { TemplatePlan } from "../src/ai/templates.js";
 import type { WordAction } from "../src/ai/wordTools.js";
-import type { TelegramApi, TelegramUpdate } from "../src/auth/telegram.js";
+import { TelegramError, type TelegramApi, type TelegramUpdate } from "../src/auth/telegram.js";
 import { loadConfig } from "../src/config.js";
 import { openDb } from "../src/db.js";
 import { makeServices, type Services } from "../src/services.js";
@@ -77,9 +77,23 @@ export class FakeAi implements Ai {
 
 export class FakeTelegram implements TelegramApi {
   username = "qalam_test_bot";
-  sent: { chatId: string; text: string }[] = [];
-  async sendMessage(chatId: string, text: string) {
-    this.sent.push({ chatId, text });
+  sent: { chatId: string; text: string; markup?: unknown }[] = [];
+  calls: { method: string; params: Record<string, unknown> }[] = [];
+  /** What a file sent to the bot contains. */
+  file: Buffer | null = null;
+  /** Chats that blocked the bot. */
+  gone = new Set<string>();
+  async sendMessage(chatId: string, text: string, markup?: unknown) {
+    return this.sent.push({ chatId, text, markup });
+  }
+  async call<T>(method: string, params: object): Promise<T> {
+    const p = params as Record<string, unknown>;
+    if (/^(copy|forward)Message$/.test(method) && this.gone.has(String(p.chat_id))) throw new TelegramError("Forbidden: bot was blocked by the user", 403);
+    this.calls.push({ method, params: p });
+    return undefined as T;
+  }
+  async download() {
+    return this.file;
   }
   async getUpdates(): Promise<TelegramUpdate[]> {
     return [];

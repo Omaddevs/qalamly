@@ -178,6 +178,22 @@ lock sign-in. Changes must come from an allowed origin, and each one is written 
 
 A blocked account gets `403 ACCOUNT_BLOCKED` on sign-in, refresh and every request.
 
+### Telegram bot (`src/bot`)
+
+Besides sign-in (`src/auth/telegram.ts`) the bot does part of what the QalamAI bot does, in Uzbek,
+Russian and English: how to install, **Obunam** (each app's subscription and units; the account is
+linked by sharing the phone number once), Kirill ↔ Lotin (offline), prices, and **Yordam**: text and
+pictures join the add-in's support conversation, and the team's answers come back to the bot.
+
+`/admin` in a private chat asks for the panel's password, then: statistics, waiting payments, a
+message to everyone (copied or forwarded, confirmed first, can be stopped) and the list of bot
+admins. Changing the panel password ends bot admins too. New payments go to the payments chat and to
+every bot admin with **Tasdiqlash / Rad etish** buttons (**Bekor qilish** on one the AI check
+approved); only bot admins may press them, and every copy shows the decision wherever it was made.
+The receipt picture is never sent to Telegram, as the privacy policy says: a button opens the panel.
+
+`src/bot/alifbo.ts` is a copy of the add-in's converter; a test fails when the two differ.
+
 ## Security
 
 - **Passwords:** scrypt (N=2¹⁵, r=8, p=1, 16-byte salt), parameters stored with each hash.

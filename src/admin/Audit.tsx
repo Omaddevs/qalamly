@@ -14,6 +14,7 @@ const KINDS = [
   { value: "user.", label: "Hisoblar" },
   { value: "settings.", label: "Sozlamalar" },
   { value: "admin.", label: "Kirishlar" },
+  { value: "bot.", label: "Bot" },
 ];
 
 export function Audit() {

@@ -20,8 +20,9 @@ import { randomId } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
 import { PAY_METHODS } from "../settings.js";
-import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL, productOf, type Product, type Tier } from "./products.js";
+import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, productOf, type Product, type Tier } from "./products.js";
 import type { Subscriptions } from "./subscriptions.js";
+import type { PaymentAlerts } from "../bot/payments.js";
 import type { CheckResult } from "./check.js";
 
 export const RECEIPT_MAX_MB = 5;
@@ -111,6 +112,9 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&a
 export const fmtSom = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 export class Payments {
+  /** Set by makeServices when the Telegram bot is configured. */
+  alerts: PaymentAlerts | null = null;
+
   constructor(
     private readonly s: Pick<Services, "db" | "config" | "telegram" | "settings">,
     private readonly subs: Subscriptions,
@@ -168,30 +172,9 @@ export class Payments {
     return this.byId(id) as PaymentRow;
   }
 
-  /**
-   * Tell the team in Telegram (the payments chat: admin panel, else PAYMENTS_CHAT_ID), with what
-   * the AI check found: approved by itself, or what the admin should look at.
-   */
-  announce(p: PaymentRow, u: UserRow, check: CheckResult | null): void {
-    const chat = this.s.settings.paymentsChat()?.id;
-    if (!this.s.telegram || !chat) return;
-    const icon = { ok: "🟢", warn: "🟡", bad: "🔴" } as const;
-    const auto = p.status === "approved" && p.decided_by === "auto";
-    const checkLines = !check ? [] : check.state === "error" ? ["", `🤖 ${esc(check.error)} — qoʻlda tekshiring.`]
-      : check.state === "done" ? ["", "🤖 <b>AI tekshiruvi</b>", ...check.flags.map((f) => `${icon[f.level]} ${esc(f.text)}`),
-        ...(!auto && check.auto && !check.auto.ok ? ["", `Avto-tasdiq yoʻq: ${esc(check.auto.why.slice(0, 3).join("; "))}`] : [])]
-      : [];
-    const text = [
-      auto ? `✅ <b>Avtomatik tasdiqlandi</b> · ${esc(p.method.toUpperCase())}` : `💳 <b>Yangi toʻlov</b> · ${esc(p.method.toUpperCase())}`,
-      "",
-      `📦 <b>${PRODUCT_LABEL[p.product]} · ${TIER_LABEL[p.tier] ?? p.tier}</b> — ${fmtSom(p.pay_amount)} soʻm (${p.units} birlik, ${p.days} kun)`,
-      `👤 ${esc(u.name || u.email || u.phone || u.id)}`,
-      p.note && `📝 ${esc(p.note)}`,
-      ...checkLines,
-      "",
-      auto ? "Xato boʻlsa, admin panelda bekor qiling: Toʻlovlar → Tasdiqlangan." : "Chekni admin panelda tekshiring: Toʻlovlar.",
-    ].filter((x) => x !== null).join("\n");
-    this.s.telegram.sendMessage(chat, text).catch((err: unknown) => this.log?.warn({ err }, "payments: telegram notify failed"));
+  /** Tell the team in Telegram, with what the AI check found and buttons to decide (bot/payments.ts). */
+  announce(id: string): void {
+    void this.alerts?.announce(id);
   }
 
   /** Tell the buyer, when their account is linked to Telegram (a private chat's id is the user's id). */
@@ -204,9 +187,9 @@ export class Payments {
   /**
    * Approve once: the month and its units are added to the app's subscription. A receipt whose
    * transaction number (read by the AI check) already paid for another approved payment is refused,
-   * unless the admin insists (`force`: the AI misread the number).
+   * unless the admin insists (`force`: the AI misread the number). `who` is the bot admin's name.
    */
-  approve(id: string, by: "admin" | "auto" = "admin", force = false): PaymentRow {
+  approve(id: string, by: "admin" | "auto" = "admin", force = false, who = "web panel"): PaymentRow {
     const row = tx(this.db, () => {
       const cur = this.byId(id);
       if (cur?.receipt_tx && !force) {
@@ -227,6 +210,7 @@ export class Payments {
       `✅ <b>${PRODUCT_LABEL[row.product]}</b> obunangiz faollashtirildi.`,
       sub ? `${sub.expires_at.slice(0, 10)} gacha · ${sub.units_left} AI birlik.` : "",
     ].join("\n"));
+    void this.alerts?.refresh(this.byId(id) as PaymentRow, who);
     return row;
   }
 
@@ -234,7 +218,7 @@ export class Payments {
    * Take back an approved payment (an auto-approval the admin disagrees with): it becomes rejected
    * and its month and units come off the app's subscription (the units already used stay used).
    */
-  revoke(id: string, reason: string): PaymentRow {
+  revoke(id: string, reason: string, who = "web panel"): PaymentRow {
     const p = tx(this.db, () => {
       const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ?, decided_by = 'admin' WHERE id = ? AND status = 'approved'")
         .run(reason, nowIso(), id);
@@ -245,16 +229,18 @@ export class Payments {
       return p;
     });
     this.tellBuyer(p, `❌ <b>${PRODUCT_LABEL[p.product]}</b> uchun toʻlov bekor qilindi.\nSabab: ${esc(reason)}`);
+    void this.alerts?.refresh(p, who);
     return p;
   }
 
-  reject(id: string, reason: string): PaymentRow {
+  reject(id: string, reason: string, who = "web panel"): PaymentRow {
     const res = this.db.prepare("UPDATE payments SET status = 'rejected', reason = ?, reviewed_at = ?, decided_by = 'admin' WHERE id = ? AND status = 'pending'")
       .run(reason, nowIso(), id);
     const p = this.byId(id);
     if (!p) throw new AppError("NOT_FOUND", 404);
     if (Number(res.changes) === 0) throw new AppError("NOT_PENDING", 409);
     this.tellBuyer(p, `❌ <b>${PRODUCT_LABEL[p.product]}</b> uchun toʻlov qabul qilinmadi.\nSabab: ${esc(reason)}`);
+    void this.alerts?.refresh(p, who);
     return p;
   }
 }
@@ -316,7 +302,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
       price: plan.price, units: plan.monthlyUnits, bytes, mime: type.mime, note: body.note || null,
     });
     // The AI reads the receipt in the background; the add-in asks /billing again to see the result.
-    void s.paymentCheck.process(payment, user);
+    void s.paymentCheck.process(payment);
     reply.code(201);
     return { payment: paymentOut(payment), checking: s.paymentCheck.enabled };
   });

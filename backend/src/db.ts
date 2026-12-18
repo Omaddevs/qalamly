@@ -384,6 +384,23 @@ const MIGRATIONS: string[] = [
      WHERE key = 'plans' AND json_extract(value, '$.word.tiers.basic.price') = 49000 AND json_extract(value, '$.word.tiers.basic.monthlyUnits') = 80 AND json_extract(value, '$.word.tiers.standard.price') = 99000 AND json_extract(value, '$.word.tiers.standard.monthlyUnits') = 170 AND json_extract(value, '$.word.tiers.pro.price') = 199000 AND json_extract(value, '$.word.tiers.pro.monthlyUnits') = 360;
    UPDATE app_settings SET value = json_set(value, '$.excel.tiers.basic.monthlyUnits', 90, '$.excel.tiers.standard.monthlyUnits', 185, '$.excel.tiers.pro.monthlyUnits', 380)
      WHERE key = 'plans' AND json_extract(value, '$.excel.tiers.basic.price') = 49000 AND json_extract(value, '$.excel.tiers.basic.monthlyUnits') = 80 AND json_extract(value, '$.excel.tiers.standard.price') = 99000 AND json_extract(value, '$.excel.tiers.standard.monthlyUnits') = 170 AND json_extract(value, '$.excel.tiers.pro.price') = 199000 AND json_extract(value, '$.excel.tiers.pro.monthlyUnits') = 360;`,
+  // The Telegram bot (bot/): who has used it, in which language, whether they blocked it, and bot
+  // admins (admin_version: the panel password's version they signed in with). Accounts already
+  // linked to Telegram have started the bot. And the messages that told the team about a payment,
+  // updated when it is decided.
+  `CREATE TABLE bot_users (
+     telegram_id   TEXT PRIMARY KEY,
+     name          TEXT,
+     username      TEXT,
+     lang          TEXT,
+     admin_version INTEGER,
+     blocked_at    TEXT,
+     created_at    TEXT NOT NULL,
+     last_seen_at  TEXT
+   );
+   INSERT INTO bot_users (telegram_id, name, created_at, last_seen_at)
+     SELECT telegram_id, name, created_at, created_at FROM users WHERE telegram_id IS NOT NULL;
+   ALTER TABLE payments ADD COLUMN bot_messages TEXT;`,
 ];
 
 export function migrate(db: Db): void {

@@ -55,7 +55,8 @@ export class AdminGate {
     return Math.max(1, Math.ceil(((this.failures[0] ?? now) + LOCK_WINDOW_MS - now) / 60_000));
   }
 
-  async login(password: string, reply: FastifyReply): Promise<void> {
+  /** The stored credentials when the password is right; throws (and counts the failure) when not. */
+  async verify(password: string): Promise<AdminAuth> {
     const wait = this.locked();
     if (wait) throw new AppError("ADMIN_LOCKED", 429, { minutes: wait });
     const auth = await this.credentials();
@@ -65,6 +66,11 @@ export class AdminGate {
       throw new AppError("ADMIN_BAD_PASSWORD", 401);
     }
     this.failures = [];
+    return auth;
+  }
+
+  async login(password: string, reply: FastifyReply): Promise<void> {
+    const auth = await this.verify(password);
     this.setCookie(reply, await this.sign(auth.version));
   }
 

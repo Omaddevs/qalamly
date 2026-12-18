@@ -433,6 +433,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         const { confirm } = parseBody(z.object({ confirm: z.string() }), req.body);
         if (confirm !== u.id) throw new AppError("VALIDATION", 400, { details: "confirm" });
         s.db.prepare("DELETE FROM users WHERE id = ?").run(u.id);
+        if (u.telegram_id) s.db.prepare("DELETE FROM bot_users WHERE telegram_id = ?").run(u.telegram_id);
         audit(req, "user.delete", u.id, { name: u.name, email: u.email, phone: u.phone, plan: planOf(s.subs.all(u.id)).plan });
         return { ok: true };
       });

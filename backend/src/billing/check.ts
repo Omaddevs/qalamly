@@ -14,7 +14,6 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { FastifyBaseLogger } from "fastify";
-import type { UserRow } from "../auth/users.js";
 import type { AppSettings } from "../settings.js";
 import type { Payments, PaymentRow } from "./payments.js";
 
@@ -443,18 +442,18 @@ export class PaymentCheck {
    * A new payment: check it, then tell the admins (with the result, or the auto-approval). With
    * the check off the admins are told at once.
    */
-  process(p: PaymentRow, user: UserRow): Promise<void> {
+  process(p: PaymentRow): Promise<void> {
     if (!this.enabled) {
-      this.payments.announce(p, user, null);
+      this.payments.announce(p.id);
       return Promise.resolve();
     }
     const known = this.running.get(p.id);
     if (known) return known;
     const job = this.check(p.id, true)
-      .then((res) => this.payments.announce(res?.p ?? p, user, res?.result ?? null))
+      .then(() => this.payments.announce(p.id))
       .catch((err: unknown) => {
         this.log?.warn({ err, id: p.id }, "payments: check crashed");
-        this.payments.announce(p, user, null);
+        this.payments.announce(p.id);
       })
       .finally(() => this.running.delete(p.id));
     this.running.set(p.id, job);

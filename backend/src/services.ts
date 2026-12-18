@@ -11,6 +11,8 @@ import { Donations } from "./billing/donations.js";
 import { Payments } from "./billing/payments.js";
 import { PaymentCheck, type ReceiptReader } from "./billing/check.js";
 import { Subscriptions } from "./billing/subscriptions.js";
+import { PaymentAlerts } from "./bot/payments.js";
+import { BotUsers } from "./bot/users.js";
 import { Inbox } from "./inbox/inbox.js";
 import { Quota } from "./me/quota.js";
 import { AppSettings } from "./settings.js";
@@ -28,6 +30,9 @@ export interface Services {
   payments: Payments;
   /** The AI receipt check: reads each new receipt and approves the clean ones (billing/check.ts). */
   paymentCheck: PaymentCheck;
+  /** Payments told to the team in Telegram, with buttons (bot/payments.ts); null without the bot. */
+  paymentAlerts: PaymentAlerts | null;
+  botUsers: BotUsers;
   donations: Donations;
   /** Notifications to users and support conversations (inbox/). */
   inbox: Inbox;
@@ -47,6 +52,9 @@ export function makeServices(
   const settings = new AppSettings(db, config);
   const subs = new Subscriptions(db);
   const payments = new Payments({ db, config, telegram: deps.telegram, settings }, subs);
+  const botUsers = new BotUsers(db, settings);
+  const paymentAlerts = deps.telegram ? new PaymentAlerts({ db, telegram: deps.telegram, settings, payments, botUsers }) : null;
+  payments.alerts = paymentAlerts;
   const sessions = new Sessions(db, config);
   return {
     config,
@@ -57,6 +65,8 @@ export function makeServices(
     quota: new Quota(db, settings, subs, config.ANTHROPIC_MODEL),
     subs,
     payments,
+    paymentAlerts,
+    botUsers,
     paymentCheck: new PaymentCheck(payments, settings, deps.receipts ?? null),
     donations: new Donations({ db, config, telegram: deps.telegram, settings }),
     inbox: new Inbox({ db, telegram: deps.telegram, settings }),

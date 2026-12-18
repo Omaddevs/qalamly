@@ -362,6 +362,9 @@ export class Inbox {
   async adminSend(user: UserRow, text: string, telegram: boolean, image: Picture | null = null): Promise<{ message: MessageRow; thread: ThreadRow; telegram: boolean }> {
     const body = cleanText(text);
     if (!body && !image) throw new AppError("VALIDATION", 400, { details: "text" });
+    // Someone who last wrote from the bot waits for the answer there.
+    const last = this.db.prepare("SELECT platform FROM support_messages WHERE user_id = ? AND author = 'user' ORDER BY id DESC LIMIT 1").get(user.id) as { platform: string | null } | undefined;
+    const toTelegram = telegram || last?.platform === "Telegram";
     const now = nowIso();
     const id = tx(this.db, () => {
       const id = this.insert(user.id, "admin", body, now, image);
@@ -375,11 +378,11 @@ export class Inbox {
     });
     const message = this.message(id) as MessageRow;
     let sent = false;
-    if (telegram && this.s.telegram && user.telegram_id) {
+    if (toTelegram && this.s.telegram && user.telegram_id) {
       try {
         await this.s.telegram.sendMessage(user.telegram_id, [
           "💬 <b>Qalamly jamoasidan javob</b>", "", body ? esc(body) : null, image ? "📷 Rasm yuborildi — add-in'da koʻring." : null,
-          "", "<i>Javob yozish: add-in → 🔔 → Yordam.</i>",
+          "", "<i>Javob yozish: shu yerda «🆘 Yordam» yoki add-in → 🔔 → Yordam.</i>",
         ].filter((x) => x !== null).join("\n"));
         sent = true;
       } catch (err) {

@@ -281,7 +281,7 @@ function Conversation({ userId, onChange }: { userId: string; onChange: () => vo
                   {m.image && <MsgPic id={m.id} w={m.image.w} h={m.image.h} onView={setViewer} />}
                   {m.body && <span>{m.body}</span>}
                   <span className="ad-msg-meta" title={dateTime(m.createdAt)}>
-                    {m.author === "user" && m.app ? `${APP_LABEL[m.app] ?? m.app}${m.platform ? ` · ${PLATFORM_LABEL[m.platform] ?? m.platform}` : ""} · ` : ""}
+                    {m.author === "user" && (m.app || m.platform) ? `${[m.app && (APP_LABEL[m.app] ?? m.app), m.platform && (PLATFORM_LABEL[m.platform] ?? m.platform)].filter(Boolean).join(" · ")} · ` : ""}
                     {new Date(m.createdAt).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
                     {m.author === "admin" && m.id === lastMine && (readAt >= Date.parse(m.createdAt) ? <Checks size={13} className="seen" /> : <Check size={12} />)}
                   </span>

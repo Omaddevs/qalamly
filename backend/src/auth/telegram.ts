@@ -5,6 +5,7 @@
 //  3. GET /auth/telegram/:id → { status: pending | opened | verified | expired, code? }
 //     (the code is returned once verified, so the add-in can fill it in automatically).
 //  4. POST /auth/telegram/:id/verify { code, mode, name? } → { accessToken, user }
+// Every other message to the bot goes to bot/bot.ts.
 
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { isoIn, nowIso, tx, type Db } from "../db.js";
 import { AppError } from "../errors.js";
 import { randomId, safeEqual, sixDigits } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
+import type { QalamlyBot } from "../bot/bot.js";
 import type { Services } from "../services.js";
 import { AUTH_RATE_LIMIT, clientOf, signIn } from "./routes.js";
 import { normalizePhone } from "./users.js";
@@ -38,39 +40,90 @@ interface RequestRow {
 /** The few Bot API calls used here (replaceable in tests). */
 export interface TelegramApi {
   username: string;
-  sendMessage(chatId: string, text: string, replyMarkup?: unknown): Promise<void>;
+  /** Returns the new message's id. */
+  sendMessage(chatId: string, text: string, replyMarkup?: unknown): Promise<number>;
+  /** Any other method; throws TelegramError. */
+  call<T = unknown>(method: string, params: object): Promise<T>;
+  /** A file sent to the bot, or null when it is over `maxBytes`. */
+  download(fileId: string, maxBytes: number): Promise<Buffer | null>;
   getUpdates(offset: number, timeoutSec: number, signal: AbortSignal): Promise<TelegramUpdate[]>;
+}
+
+/** A refusal from the Bot API. */
+export class TelegramError extends Error {
+  constructor(message: string, public readonly status: number, /** Seconds to wait, on a 429. */ public readonly retryAfter?: number) {
+    super(message);
+    this.name = "TelegramError";
+  }
+}
+
+export interface TelegramUser {
+  id: number;
+  is_bot?: boolean;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  language_code?: string;
+}
+
+interface TelegramChat { id: number; type?: string; title?: string }
+
+export interface TelegramMessage {
+  message_id?: number;
+  chat: TelegramChat;
+  from?: TelegramUser;
+  text?: string;
+  caption?: string;
+  contact?: { phone_number: string; user_id?: number };
+  photo?: { file_id: string; width: number; height: number; file_size?: number }[];
+  document?: { file_id: string; mime_type?: string; file_size?: number };
+  forward_origin?: { sender_user?: TelegramUser };
+}
+
+export interface TelegramCallback {
+  id: string;
+  from: TelegramUser;
+  data?: string;
+  message?: { message_id: number; chat: TelegramChat };
 }
 
 export interface TelegramUpdate {
   update_id: number;
-  message?: {
-    chat: { id: number; type?: string; title?: string };
-    from?: { id: number; first_name?: string };
-    text?: string;
-    contact?: { phone_number: string; user_id?: number };
-  };
+  message?: TelegramMessage;
+  callback_query?: TelegramCallback;
+  my_chat_member?: { chat: TelegramChat; from: TelegramUser; new_chat_member: { status: string } };
 }
 
 export function telegramApi(token: string, username: string, fetchImpl: typeof fetch = fetch): TelegramApi {
-  const call = async <T>(method: string, body: unknown, signal?: AbortSignal): Promise<T> => {
+  const call = async <T>(method: string, body: unknown, signal: AbortSignal = AbortSignal.timeout(20_000)): Promise<T> => {
     const res = await fetchImpl(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       signal,
     });
-    const data = (await res.json()) as { ok: boolean; result: T; description?: string };
-    if (!data.ok) throw new Error(`Telegram ${method}: ${data.description ?? res.status}`);
+    const data = (await res.json()) as { ok: boolean; result: T; description?: string; error_code?: number; parameters?: { retry_after?: number } };
+    if (!data.ok) throw new TelegramError(`Telegram ${method}: ${data.description ?? res.status}`, data.error_code ?? res.status, data.parameters?.retry_after);
     return data.result;
   };
   return {
     username: username.replace(/^@/, ""),
     sendMessage: async (chat_id, text, reply_markup) => {
-      await call("sendMessage", { chat_id, text, reply_markup, parse_mode: "HTML" });
+      const sent = await call<{ message_id: number }>("sendMessage", { chat_id, text, reply_markup, parse_mode: "HTML" });
+      return sent.message_id;
+    },
+    call: (method, params) => call(method, params),
+    download: async (file_id, maxBytes) => {
+      const file = await call<{ file_path?: string; file_size?: number }>("getFile", { file_id });
+      if (!file.file_path || (file.file_size ?? 0) > maxBytes) return null;
+      const res = await fetchImpl(`https://api.telegram.org/file/bot${token}/${file.file_path}`, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new TelegramError(`Telegram file: ${res.status}`, res.status);
+      const bytes = Buffer.from(await res.arrayBuffer());
+      return bytes.length > maxBytes ? null : bytes;
     },
     getUpdates: (offset, timeout, signal) =>
-      call<TelegramUpdate[]>("getUpdates", { offset, timeout, allowed_updates: ["message"] }, signal),
+      call<TelegramUpdate[]>("getUpdates", { offset, timeout, allowed_updates: ["message", "callback_query", "my_chat_member"] },
+        AbortSignal.any([signal, AbortSignal.timeout((timeout + 15) * 1000)])),
   };
 }
 
@@ -87,7 +140,7 @@ const BOT_TEXT = {
 };
 
 export class TelegramFlow {
-  constructor(private readonly db: Db, private readonly api: TelegramApi, private readonly log: FastifyBaseLogger) {}
+  constructor(private readonly db: Db, private readonly api: TelegramApi, private readonly log: FastifyBaseLogger, private readonly bot: QalamlyBot) {}
 
   private get(id: string): RequestRow | undefined {
     const row = this.db.prepare("SELECT * FROM telegram_requests WHERE id = ?").get(id) as RequestRow | undefined;
@@ -98,46 +151,53 @@ export class TelegramFlow {
     return row;
   }
 
-  /** Handle one bot update: /start <id>, then the shared contact. */
+  /** Handle one bot update: here /chatid, /start <id> and the contact shared for it; the rest is the bot's. */
   async handleUpdate(u: TelegramUpdate): Promise<void> {
     const msg = u.message;
-    if (!msg) return;
+    if (!msg) return this.bot.handle(u);
     const chatId = String(msg.chat.id);
     // /chatid (also /chatid@bot in a group): the chat learns its own id, for the admin panel.
     if (/^\/chatid(?:@\w+)?(?:\s|$)/i.test(msg.text ?? "")) {
-      return this.api.sendMessage(chatId, BOT_TEXT.chatId(chatId, msg.chat.type === "group" || msg.chat.type === "supergroup"));
+      await this.api.sendMessage(chatId, BOT_TEXT.chatId(chatId, msg.chat.type === "group" || msg.chat.type === "supergroup"));
+      return;
     }
-    const start = /^\/start(?:\s+(\S+))?/.exec(msg.text ?? "");
+    // A request's id is 24 characters; a shorter word after /start is a link's label.
+    const start = /^\/start\s+([\w-]{20,})\s*$/.exec(msg.text ?? "");
     if (start) {
-      const req = start[1] ? this.get(start[1]) : undefined;
-      if (!req) return this.api.sendMessage(chatId, BOT_TEXT.noRequest);
-      if (req.status === "expired" || req.status === "used") return this.api.sendMessage(chatId, BOT_TEXT.expired);
+      const req = this.get(start[1] as string);
+      if (!req) return void await this.api.sendMessage(chatId, BOT_TEXT.noRequest);
+      if (req.status === "expired" || req.status === "used") return void await this.api.sendMessage(chatId, BOT_TEXT.expired);
       this.db.prepare("UPDATE telegram_requests SET status = 'opened', chat_id = ? WHERE id = ? AND status IN ('pending','opened')")
         .run(chatId, req.id);
-      return this.api.sendMessage(chatId, BOT_TEXT.askContact, {
+      await this.api.sendMessage(chatId, BOT_TEXT.askContact, {
         keyboard: [[{ text: BOT_TEXT.button, request_contact: true }]],
         resize_keyboard: true,
         one_time_keyboard: true,
       });
+      return;
     }
     if (msg.contact) {
       // Only the sender's own contact proves the number is theirs.
-      if (!msg.from || msg.contact.user_id !== msg.from.id) return this.api.sendMessage(chatId, BOT_TEXT.notOwn);
+      if (!msg.from || msg.contact.user_id !== msg.from.id) return void await this.api.sendMessage(chatId, BOT_TEXT.notOwn);
       const req = this.db.prepare(
         "SELECT * FROM telegram_requests WHERE chat_id = ? AND status = 'opened' AND expires_at > ? ORDER BY created_at DESC LIMIT 1",
       ).get(chatId, nowIso()) as RequestRow | undefined;
-      if (!req) return this.api.sendMessage(chatId, BOT_TEXT.noRequest);
-      if (normalizePhone(msg.contact.phone_number) !== req.phone) return this.api.sendMessage(chatId, BOT_TEXT.mismatch);
+      if (!req) return this.bot.handle(u);
+      if (normalizePhone(msg.contact.phone_number) !== req.phone) return void await this.api.sendMessage(chatId, BOT_TEXT.mismatch);
       const code = sixDigits();
       this.db.prepare("UPDATE telegram_requests SET status = 'verified', code = ?, telegram_user_id = ? WHERE id = ?")
         .run(code, String(msg.from.id), req.id);
-      return this.api.sendMessage(chatId, BOT_TEXT.code(code), { remove_keyboard: true });
+      await this.api.sendMessage(chatId, BOT_TEXT.code(code), this.bot.menuFor(msg.from));
+      return;
     }
+    return this.bot.handle(u);
   }
 
   /** Long-poll the Bot API until `signal` aborts. */
   async run(signal: AbortSignal): Promise<void> {
     let offset = 0;
+    signal.addEventListener("abort", () => this.bot.stop(), { once: true });
+    void this.bot.setup();
     while (!signal.aborted) {
       try {
         const updates = await this.api.getUpdates(offset, 25, signal);

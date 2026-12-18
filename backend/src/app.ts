@@ -15,6 +15,7 @@ import { donationRoutes } from "./billing/donations.js";
 import { googleRoutes } from "./auth/google.js";
 import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
+import { QalamlyBot } from "./bot/bot.js";
 import { AppError, errorMessage, langOf } from "./errors.js";
 import { historyRoutes } from "./me/history.js";
 import { inboxRoutes } from "./inbox/routes.js";
@@ -41,6 +42,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   }) as unknown as FastifyInstance;
   s.paymentCheck.log = app.log;
   s.inbox.log = app.log;
+  if (s.paymentAlerts) s.paymentAlerts.log = app.log;
 
   await app.register(helmet, {
     // A JSON API: nothing may embed it. The Google dialog page sets its own policy.
@@ -94,7 +96,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   await googleRoutes(app, s);
   let telegram: TelegramFlow | null = null;
   if (s.telegram) {
-    telegram = new TelegramFlow(s.db, s.telegram, app.log);
+    telegram = new TelegramFlow(s.db, s.telegram, app.log, new QalamlyBot(s, s.telegram, app.log));
     telegram.routes(app, s);
   } else {
     telegramDisabledRoutes(app);
