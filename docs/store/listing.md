@@ -56,7 +56,7 @@ Pricing: installing qalamly is free. Cyrillic ↔ Latin and formatting need no a
 
 Privacy: text leaves your document only when you run an AI action, and only the part you chose. It is used to answer your request; the document itself is not stored. Your chat history is kept in your account so it shows on all your devices, and you can delete it or turn sync off in History. Details: https://qalamly.uz/privacy.html
 
-Requirements: Microsoft 365 or Word 2021 and later on Windows and Mac, or Word on the web. Word 2016 and 2019 are not supported.
+Requirements: Word 2016 or later on Windows and Mac (2016, 2019, 2021, 2024, Microsoft 365), or Word on the web.
 
 **Search keywords** (3): Uzbek · Transliteration · Translation
 
@@ -88,6 +88,6 @@ qalamly — AI-помощник, который работает прямо в W
 
 Конфиденциальность: текст покидает документ только когда вы запускаете действие AI, и только выбранная вами часть. Он используется для ответа и не сохраняется. Подробнее: https://qalamly.uz/privacy.html
 
-Требования: Microsoft 365 или Word 2021 и новее для Windows и Mac, либо Word в браузере. Word 2016 и 2019 не поддерживаются.
+Требования: Word 2016 и новее для Windows и Mac (2016, 2019, 2021, 2024, Microsoft 365), либо Word в браузере.
 
 **Ключевые слова** (3): Uzbek · Транслитерация · Перевод

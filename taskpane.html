@@ -12,9 +12,12 @@
   <body>
     <div id="root"></div>
     <!--
-      Old Word (2016, 2019) opens the pane in Internet Explorer 11 or the old Edge, which cannot run
-      the app: IE11 skips the module script and the old Edge fails on its syntax, so the pane stays
-      blank. This plain ES5 check says why instead. Keep it ES5: it must parse in IE11.
+      Old Word and Excel (2016, 2019) open the pane in Internet Explorer 11 or the old Edge, which
+      cannot run the app: IE11 skips the module script and the old Edge fails on its syntax. This
+      plain ES5 check loads the IE11 pane there instead (src/legacy, built by
+      scripts/build-legacy.mjs into legacy/qalamly-legacy.js), retrying on network errors. Every
+      version must get a working pane: never tell the user their Office is too old.
+      Keep it ES5: it must parse in IE11.
     -->
     <script>
       (function () {
@@ -26,20 +29,37 @@
           modern = false;
         }
         if (modern) return;
+        window.__qalamLite = true;
+        // Load the pane for this engine; if the network drops it, try again (fresh URL) before saying anything.
+        var tries = 0;
+        function load() {
+          tries++;
+          var lite = document.createElement("script");
+          lite.src = "legacy/qalamly-legacy.js" + (tries > 1 ? "?r=" + new Date().getTime() : "");
+          lite.onerror = function () {
+            if (lite.parentNode) lite.parentNode.removeChild(lite);
+            if (tries < 3) setTimeout(load, 1500 * tries);
+            else failed();
+          };
+          document.getElementsByTagName("head")[0].appendChild(lite);
+        }
+        load();
+        function failed() {
         var lang = String(navigator.language || navigator.userLanguage || "uz").slice(0, 2).toLowerCase();
         var t = {
-          uz: ["Word versiyangiz eski", "qalamly Microsoft 365, Word 2021 yoki undan yangi versiyada işlaydi. Word 2016 va 2019 plagin panelini eski Internet Explorer dvigatelida oçadi — qalamly unda işlay olmaydi.", "Hoziroq bepul sinab köriş: brauzerda office.com saytiga kiring, Word'ni oching va qalamly'ni u yerga qöşing.", "Batafsil: qalamly.uz/support.html"],
-          ru: ["Версия Word устарела", "qalamly работает в Microsoft 365, Word 2021 и новее. Word 2016 и 2019 открывают панель надстройки на старом движке Internet Explorer — qalamly в нём работать не может.", "Попробовать бесплатно прямо сейчас: откройте office.com в браузере, запустите Word и добавьте qalamly там.", "Подробнее: qalamly.uz/support.html"],
-          en: ["Your Word is too old", "qalamly runs in Microsoft 365 and Word 2021 or later. Word 2016 and 2019 open the add-in pane in the old Internet Explorer engine, which qalamly can't run in.", "Try it free right now: open office.com in your browser, start Word and add qalamly there.", "More: qalamly.uz/support.html"]
+          uz: ["qalamly yuklanmadi", "Internet aloqasini tekshiring va qayta urinib köring.", "Qayta urinish"],
+          ru: ["qalamly не загрузился", "Проверьте подключение к интернету и попробуйте ещё раз.", "Повторить"],
+          en: ["qalamly didn't load", "Check your internet connection and try again.", "Try again"]
         }[lang === "ru" || lang === "en" ? lang : "uz"];
         var root = document.getElementById("root");
         root.innerHTML =
           '<div style="font-family:Segoe UI,Arial,sans-serif;padding:24px 20px;color:#1f2328;line-height:1.5">' +
-          '<div style="width:40px;height:40px;border-radius:12px;background:#0b0b0d;color:#c6f432;font:bold 22px/40px Arial,sans-serif;text-align:center">!</div>' +
+          '<div style="width:40px;height:40px;border-radius:12px;background:#0b0b0d;color:#c6f432;font:bold 22px/40px Arial,sans-serif;text-align:center">q</div>' +
           '<h1 style="margin:16px 0 8px;font-size:19px;color:#0b0b0d">' + t[0] + "</h1>" +
-          '<p style="margin:0 0 12px;font-size:14px">' + t[1] + "</p>" +
-          '<p style="margin:0 0 12px;padding:12px;border-radius:10px;background:#f4fcdb;font-size:14px">' + t[2] + "</p>" +
-          '<p style="margin:0;font-size:13px;color:#4a505a">' + t[3] + "</p></div>";
+          '<p style="margin:0 0 16px;font-size:14px">' + t[1] + "</p>" +
+          '<button id="ql-retry" style="font:600 14px Segoe UI,Arial,sans-serif;padding:9px 18px;border:0;border-radius:10px;background:#0b0b0d;color:#fff;cursor:pointer">' + t[2] + "</button></div>";
+        document.getElementById("ql-retry").onclick = function () { location.reload(); };
+        }
       })();
     </script>
     <script type="module" src="/src/taskpane/main.tsx"></script>

@@ -33,6 +33,6 @@ Region | Q1 | Q2 / Tashkent | 120 | 140 / Samarkand | 90 | 95 / Bukhara | 70 | 8
 NOTES
 - Signing in is needed only for the AI features (steps 3, 4 "with AI", 7 and the spelling check). Templates, Format, the function library and Cyrillic ↔ Latin work without an account.
 - Sign-up is free on the same screen ("Create account"); every account gets a free daily number of AI requests. More requests are available through a monthly subscription, bought in the add-in ("Upgrade" button at the top of the pane). The test account already has one, so you do not need to buy anything.
-- Supported: Microsoft 365 and Excel 2021 or later on Windows and Mac, and Excel on the web (ExcelApi 1.7 or later).
+- Supported: Excel 2016 or later on Windows and Mac (2016, 2019, 2021, 2024, Microsoft 365), and Excel on the web. Excel 2016 and 2019 open add-ins in Internet Explorer 11, where the main app cannot run; there the pane loads a build of the same app made for that engine (ES5, Office's Common API), with the same look.
 - The add-in sends cell contents to our server only when the user runs an AI action, and only the range they chose. Privacy policy: https://qalamly.uz/privacy.html
 - Support: https://qalamly.uz/support.html · Contact: https://t.me/omadbek_egamberdiyev
