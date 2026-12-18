@@ -6,7 +6,7 @@
 //   node scripts/build-legacy.mjs [--out dist/legacy/qalamly-legacy.js] [--api https://api.qalamly.uz]
 // The API base defaults to VITE_API_BASE_URL, like the main app's build.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { parse } from "acorn";
 // TypeScript 7 (the project's compiler) no longer emits ES5: TypeScript 5.9 is kept as "typescript-es5" for this.
@@ -99,4 +99,16 @@ for (const banned of ["Promise", "fetch(", "Object.assign", ".find(", "Symbol", 
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, bundle);
+
+// The main app's fonts as woff, which IE11 reads (it can't read woff2). main.ts's fontFaces() names them.
+const fonts = [];
+for (const w of [400, 600, 800]) for (const s of ["latin", "latin-ext", "cyrillic"]) fonts.push(["inter", `inter-${s}-${w}-normal`]);
+for (const s of ["latin", "latin-ext"]) {
+  fonts.push(["space-grotesk", `space-grotesk-${s}-600-normal`]);
+  fonts.push(["instrument-serif", `instrument-serif-${s}-400-italic`]);
+}
+mkdirSync(resolve(dirname(out), "fonts"), { recursive: true });
+for (const [family, name] of fonts) {
+  copyFileSync(resolve(root, `node_modules/@fontsource/${family}/files/${name}.woff`), resolve(dirname(out), "fonts", `${name}.woff`));
+}
 console.log(`build-legacy: ${relative(root, out)} (${(bundle.length / 1024).toFixed(1)} KB, API ${api})`);

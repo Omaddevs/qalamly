@@ -90,6 +90,9 @@ the backend replaceable and makes business logic unit-testable without Word.
    (password, Telegram, device limit), AI chat on the selection, translation,
    Cyrillic ↔ Latin (shared `alifbo.ts`, whose word regex falls back from
    `\p{L}`) and, in Excel, formulas.
+   It looks like the main app (same palette, wordmark, Phosphor icons in
+   `src/legacy/icons.ts`, hero cards) in IE11-safe CSS; the build copies the
+   fonts as woff to `legacy/fonts/`, since IE11 cannot read woff2.
 2. **Batching.** Queue operations inside one `Word.run`, `load()` only the
    properties needed, minimise `context.sync()` round trips (each is
    cross-process on desktop and a network call on the web).

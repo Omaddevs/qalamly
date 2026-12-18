@@ -11,6 +11,7 @@
 // The server is the same as the main app's: same accounts, units, device limit and error codes.
 
 import { convert, detectScript, type Script } from "../modules/transliteration/alifbo";
+import { ICONS } from "./icons";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
@@ -29,7 +30,16 @@ type Lang = "uz" | "ru" | "en";
 type Dict = Record<string, string>;
 
 const UZ: Dict = {
-  lite: "Yengil versiya",
+  heroChat1: "Hujjatingiz uçun", heroChat2: "AI yordamçi", heroChat1X: "Jadvallaringiz uçun", heroChat2X: "AI yordamçi",
+  heroChatSub: "Savol bering, matn yozdiring yoki tahrirlang — javobni bir bosişda hujjatga qöyasiz.",
+  heroChatSubX: "Savol bering yoki ma'lumotni tahlil qildiring — javobni bir bosişda katakka yozasiz.",
+  trEyebrow: "Tarjima · 7 til", trTitle: "Matnni", trTitleEm: "tarjima qiling", trSub: "Natijani avval köring — hujjat faqat «Almaştiriş»ni bosganingizda özgaradi.",
+  tlEyebrow: "Alifbo · internetsiz", tlTitle: "Yozuvni", tlTitleEm: "bir zumda öğiring", tlSub: "Joriy lotin, yangi lotin va kirill orasida — qat'iy qoidalar asosida, AI'siz.",
+  fxEyebrow: "Excel · formula", fxTitle: "Söz bilan", fxTitleEm: "formula", fxSub: "Nimani hisoblaş kerakligini yozing — formulani tayyorlab, katakka yozib beraman.",
+  idea1: "Rasmiy uslubda qayta yoz", idea2: "Imlo xatolarini tuzat", idea3: "Qisqaça mazmunini yoz",
+  idea1X: "Bu ustunlar nimani bildiradi?", idea2X: "Jamini qaysi formula bilan hisoblayman?", idea3X: "Bu ma'lumotdan xulosa yoz",
+  ideas: "Masalan", answer: "Javob",
+  lite: "Yengil",
   liteNote: "Office 2016/2019 uçun sodda versiya. Barça imkoniyatlar (jadval, diagramma, agent amallari) — Microsoft 365, Office 2021+ yoki brauzerdagi Word/Excel'da.",
   more: "Batafsil",
   tabChat: "AI chat", tabTr: "Tarjima", tabTl: "Kirill ↔ Lotin", tabFx: "Formula",
@@ -68,7 +78,16 @@ const UZ: Dict = {
 };
 
 const RU: Dict = {
-  lite: "Облегчённая версия",
+  heroChat1: "AI-помощник", heroChat2: "для документов", heroChat1X: "AI-помощник", heroChat2X: "для таблиц",
+  heroChatSub: "Задайте вопрос, попросите написать или отредактировать текст — ответ вставляется в документ одним нажатием.",
+  heroChatSubX: "Задайте вопрос или попросите разобрать данные — ответ записывается в ячейку одним нажатием.",
+  trEyebrow: "Перевод · 7 языков", trTitle: "Переведите", trTitleEm: "ваш текст", trSub: "Сначала посмотрите результат — документ изменится только по кнопке «Заменить».",
+  tlEyebrow: "Алфавит · без интернета", tlTitle: "Меняйте алфавит", tlTitleEm: "мгновенно", tlSub: "Между текущей латиницей, новой латиницей и кириллицей — по строгим правилам, без ИИ.",
+  fxEyebrow: "Excel · формула", fxTitle: "Формула", fxTitleEm: "словами", fxSub: "Опишите, что нужно посчитать, — я составлю формулу и запишу её в ячейку.",
+  idea1: "Перепиши в официальном стиле", idea2: "Исправь орфографию", idea3: "Напиши краткое содержание",
+  idea1X: "Что означают эти столбцы?", idea2X: "Какой формулой посчитать итог?", idea3X: "Сделай вывод по этим данным",
+  ideas: "Например", answer: "Ответ",
+  lite: "Лайт",
   liteNote: "Простая версия для Office 2016/2019. Все возможности (таблицы, диаграммы, действия агента) — в Microsoft 365, Office 2021+ или Word/Excel в браузере.",
   more: "Подробнее",
   tabChat: "AI-чат", tabTr: "Перевод", tabTl: "Кириллица ↔ латиница", tabFx: "Формула",
@@ -107,7 +126,16 @@ const RU: Dict = {
 };
 
 const EN: Dict = {
-  lite: "Lite version",
+  heroChat1: "Your document's", heroChat2: "AI assistant", heroChat1X: "Your spreadsheet's", heroChat2X: "AI assistant",
+  heroChatSub: "Ask a question, have text written or edited — put the answer into the document in one click.",
+  heroChatSubX: "Ask a question or have your data explained — write the answer into a cell in one click.",
+  trEyebrow: "Translate · 7 languages", trTitle: "Translate", trTitleEm: "your text", trSub: "See the result first — the document changes only when you press Replace.",
+  tlEyebrow: "Alphabet · offline", tlTitle: "Switch scripts", tlTitleEm: "in an instant", tlSub: "Between current Latin, new Latin and Cyrillic — by strict rules, without AI.",
+  fxEyebrow: "Excel · formula", fxTitle: "Formulas", fxTitleEm: "in words", fxSub: "Describe what to calculate — I'll build the formula and write it into the cell.",
+  idea1: "Rewrite in a formal style", idea2: "Fix the spelling", idea3: "Write a short summary",
+  idea1X: "What do these columns mean?", idea2X: "Which formula gives the total?", idea3X: "Sum up what this data shows",
+  ideas: "For example", answer: "Answer",
+  lite: "Lite",
   liteNote: "A simple version for Office 2016/2019. Everything else (tables, charts, agent actions) is in Microsoft 365, Office 2021+ or Word/Excel on the web.",
   more: "More",
   tabChat: "AI Chat", tabTr: "Translate", tabTl: "Cyrillic ↔ Latin", tabFx: "Formula",
@@ -337,7 +365,7 @@ function loadUnits() {
     const p = !err && res && res.usage && res.usage.products ? res.usage.products[app] : null;
     units = p && typeof p.available === "number" ? p.available : null;
     const el = document.getElementById("ql-units");
-    if (el) el.innerHTML = units === null ? "" : esc(t("units", { n: units }));
+    if (el) el.innerHTML = units === null ? "" : icon("Sparkle", 13) + esc(t("units", { n: units }));
   });
 }
 
@@ -430,93 +458,260 @@ let busy = false;
 let lastResult = ""; // translate / translit output in Word
 let fxResult: { formula: string; explanation: string } | null = null;
 
+// ── look: the main app's design (src/styles/qalam.css), in CSS Internet Explorer 11 reads ──
+// Same palette, fonts, wordmark, icon rail, hero cards and buttons. Left out: CSS variables, grid,
+// `gap`, masks, conic gradients and animations, which IE11 lacks.
+// Fonts: the main app's woff2 files are unreadable to IE11, so the build copies the woff versions
+// next to this script (scripts/build-legacy.mjs, dist/legacy/fonts).
+const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
+const LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF";
+const CYRILLIC = "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116";
+
+function fontBase(): string {
+  const scripts = document.getElementsByTagName("script");
+  for (let i = 0; i < scripts.length; i++) {
+    const src = (scripts[i] as HTMLScriptElement).src || "";
+    const at = src.indexOf("qalamly-legacy.js");
+    if (at > 0) return src.slice(0, at) + "fonts/";
+  }
+  return "legacy/fonts/";
+}
+
+function fontFaces(): string {
+  const base = fontBase();
+  let css = "";
+  const face = (family: string, file: string, weight: number, italic: boolean, range: string) => {
+    css += "@font-face{font-family:'" + family + "';font-style:" + (italic ? "italic" : "normal") + ";font-weight:" + weight +
+      ";src:url(" + base + file + ".woff) format('woff');unicode-range:" + range + "}\n";
+  };
+  const weights = [400, 600, 800];
+  for (let i = 0; i < weights.length; i++) {
+    const w = weights[i] as number;
+    face("Inter", "inter-latin-" + w + "-normal", w, false, LATIN);
+    face("Inter", "inter-latin-ext-" + w + "-normal", w, false, LATIN_EXT);
+    face("Inter", "inter-cyrillic-" + w + "-normal", w, false, CYRILLIC);
+  }
+  face("Space Grotesk", "space-grotesk-latin-600-normal", 600, false, LATIN);
+  face("Space Grotesk", "space-grotesk-latin-ext-600-normal", 600, false, LATIN_EXT);
+  face("Instrument Serif", "instrument-serif-latin-400-italic", 400, true, LATIN);
+  face("Instrument Serif", "instrument-serif-latin-ext-400-italic", 400, true, LATIN_EXT);
+  return css;
+}
+
+const SANS = "Inter,'Segoe UI',Tahoma,Arial,sans-serif";
+const DISPLAY = "'Space Grotesk',Inter,'Segoe UI',sans-serif";
+const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
+const SHADOW = "0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06)";
+
 const CSS = [
-  "body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:13px;color:#1f2328;background:#fbfbf7}",
-  ".ql{padding:12px 12px 24px}",
-  ".ql-top{overflow:hidden;margin-bottom:8px;padding-right:22px}",
-  ".ql-logo{float:left;font-size:20px;font-weight:700;color:#0b0b0d}",
-  ".ql-logo i{font-family:Georgia,serif;font-weight:400}",
-  ".ql-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:#0b0b0d;color:#c6f432;font-size:11px;font-weight:600;vertical-align:middle}",
-  ".ql-acc{float:right;margin-top:3px;color:#0b0b0d;text-decoration:underline;cursor:pointer;background:none;border:0;font:inherit;padding:0}",
-  ".ql-note{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#f4fcdb;font-size:12px;line-height:1.45}",
-  ".ql-note a{color:#0b0b0d}",
-  ".ql-units{font-size:12px;color:#4a505a;margin:-4px 0 8px}",
-  ".ql-tabs{overflow:hidden;border-bottom:1px solid #e3e3dc;margin-bottom:12px}",
-  ".ql-tabs button{float:left;background:none;border:0;border-bottom:3px solid transparent;padding:7px 9px;font:inherit;font-weight:600;color:#4a505a;cursor:pointer}",
-  ".ql-tabs button.on{color:#0b0b0d;border-bottom-color:#c6f432}",
-  "label{display:block;margin:10px 0 4px;font-weight:600;font-size:12px}",
-  "input[type=text],input[type=password],textarea,select{box-sizing:border-box;width:100%;padding:7px 9px;border:1px solid #cfd2cc;border-radius:6px;font:inherit;background:#fff}",
-  "textarea{min-height:70px;resize:vertical}",
-  ".ql-btn{display:inline-block;margin:10px 6px 0 0;padding:8px 14px;border:0;border-radius:8px;background:#0b0b0d;color:#fff;font:inherit;font-weight:600;cursor:pointer}",
-  ".ql-btn.sec{background:#fff;color:#0b0b0d;border:1px solid #cfd2cc}",
-  ".ql-btn.wide{display:block;width:100%;margin-right:0}",
-  ".ql-btn[disabled]{opacity:.5;cursor:default}",
-  ".ql-check{margin:8px 0 0;font-weight:400}",
-  ".ql-check input{vertical-align:middle;margin-right:6px}",
-  ".ql-status{margin-top:10px;font-size:12px;line-height:1.45;color:#4a505a}",
-  ".ql-status.err{color:#b42318}",
-  ".ql-status.ok{color:#1d6b42}",
-  ".ql-msg{margin:0 0 10px;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word;line-height:1.45}",
-  ".ql-msg.user{background:#eef0ea}",
-  ".ql-msg.assistant{background:#fff;border:1px solid #e3e3dc}",
-  ".ql-msg b{display:block;font-size:11px;color:#4a505a;margin-bottom:3px}",
-  ".ql-msg .ql-btn{margin-top:8px;padding:5px 10px;font-size:12px}",
-  ".ql-out{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #e3e3dc;white-space:pre-wrap;word-wrap:break-word;max-height:260px;overflow:auto}",
-  ".ql-code{font-family:Consolas,monospace;font-size:13px}",
-  ".ql-switch{margin-top:12px;font-size:12px}",
-  ".ql-switch a{color:#0b0b0d;cursor:pointer;text-decoration:underline}",
-  ".ql-sep{margin:14px 0 4px;text-align:center;color:#888;font-size:12px}",
-  ".ql-dev{margin:8px 0;padding:8px 10px;border:1px solid #e3e3dc;border-radius:8px;background:#fff}",
+  "html,body{height:100%}",
+  "body{margin:0;font-family:" + SANS + ";font-size:13.5px;line-height:1.45;color:#1f2328;background:#f7f8fa;-webkit-font-smoothing:antialiased}",
+  "button,input,select,textarea{font-family:" + SANS + "}",
+  ".ql-ic{display:inline-block;vertical-align:middle;flex-shrink:0}",
+  // header: wordmark, lite pill, account pill. The right padding leaves Office's corner button room.
+  ".ql-top{display:flex;align-items:center;padding:12px 40px 8px 14px}",
+  ".ql-wm{display:flex;align-items:center;font-size:19px;line-height:1;color:#0b0b0d;white-space:nowrap}",
+  ".ql-wm svg{display:block;margin-right:5px;overflow:visible}",
+  ".ql-wm .q{font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.32em;letter-spacing:-.01em}",
+  ".ql-wm .l{font-weight:800;font-size:1.05em;letter-spacing:-.045em;margin-left:.12em}",
+  ".ql-badge{overflow:hidden;min-width:0;text-overflow:ellipsis;margin-left:8px;padding:3px 8px;border-radius:999px;background:#0b0b0d;color:#c6f432;font-size:10.5px;font-weight:600;line-height:1.2;white-space:nowrap}",
+  ".ql-sp{flex-grow:1;min-width:4px}",
+  ".ql-acc{display:flex;flex-shrink:0;align-items:center;max-width:42%;height:30px;padding:0 10px 0 8px;border:1px solid #e6e8ec;border-radius:999px;background:#fff;color:#3a3f47;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04)}",
+  ".ql-acc:hover{background:#eef0f3}",
+  ".ql-acc .ql-ic{margin-right:6px;color:#4f6b00}",
+  ".ql-acc span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}",
+  ".ql-acc.in{border-color:#0b0b0d;background:#0b0b0d;color:#fff}",
+  ".ql-acc.in .ql-ic{color:#c6f432}",
+  // navigation: the main app's icon rail
+  ".ql-nav{display:flex;padding:2px 6px 8px;border-bottom:1px solid #e6e8ec}",
+  ".ql-rail{flex:1 1 0px;display:flex;flex-direction:column;align-items:center;padding:2px;border:0;background:none;color:#3a3f47;cursor:pointer}",
+  ".ql-rail i{display:block;width:40px;height:34px;border-radius:11px;text-align:center;font-style:normal}",
+  ".ql-rail i svg{margin-top:6px}",
+  ".ql-rail:hover i{background:#eef0f3}",
+  ".ql-rail b{margin-top:3px;font-size:11px;font-weight:400;line-height:1.2;text-align:center;color:#3a3f47}",
+  ".ql-rail.on i{background:#fff;color:#4f6b00;box-shadow:0 0 0 1px rgba(16,24,40,.08),0 3px 8px rgba(16,24,40,.1)}",
+  ".ql-rail.on b{color:#1f2328;font-weight:600}",
+  ".ql-body{padding:14px 14px 22px}",
+  // hero: the soft lime / lilac / peach wash of .tr-head and .hx
+  ".ql-hero{position:relative;overflow:hidden;margin-bottom:12px;padding:18px 18px 16px;border:1px solid #ebe8e1;border-radius:22px;" +
+    "background-color:#fcfbf8;background-image:radial-gradient(60% 80% at 100% 0%,#eefbc4 0%,rgba(238,251,196,0) 70%),radial-gradient(50% 70% at 0% 100%,#ece7fb 0%,rgba(236,231,251,0) 70%),radial-gradient(40% 60% at 80% 100%,#fbeedd 0%,rgba(251,238,221,0) 70%)}",
+  ".ql-hero.c{padding:24px 16px 20px;text-align:center}",
+  ".ql-greet{display:inline-block;height:26px;padding:0 11px 0 9px;border:1px solid #e6e3dc;border-radius:999px;background:#fff;background:rgba(255,255,255,.75);color:#4b5160;font-size:12px;font-weight:600;line-height:26px;white-space:nowrap}",
+  ".ql-greet .ql-ic{margin:-2px 5px 0 0;color:#4f6b00}",
+  ".ql-title{margin:12px 0 6px;font-family:" + DISPLAY + ";font-size:28px;font-weight:600;line-height:1.08;letter-spacing:-.04em;color:#16181d}",
+  ".ql-hero.c .ql-title{margin-top:0;font-size:28px}",
+  ".ql-title em{padding:0 2px;font-family:" + SERIF + ";font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;color:#4f6b00;" +
+    "background-image:linear-gradient(#c6f432,#c6f432);background-repeat:no-repeat;background-position:0 88%;background-size:100% 28%}",
+  ".ql-hero.c .ql-title em{color:#0b0b0d;background-size:100% 40%}",
+  ".ql-word{white-space:nowrap}",
+  ".ql-nib{display:inline-block;margin-left:4px;vertical-align:-2px}",
+  ".ql-sub{margin:0;font-size:13px;line-height:1.5;color:#6b7280}",
+  ".ql-hero.c .ql-sub{margin:12px auto 0;max-width:300px;color:#3a3f47;font-size:13.5px}",
+  // cards and fields
+  ".ql-card{margin-bottom:12px;padding:10px;border:1px solid #e6e8ec;border-radius:20px;background:#fff;box-shadow:" + SHADOW + "}",
+  ".ql-cap{display:block;margin:2px 2px 6px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8b919a}",
+  "label{display:block;margin:10px 2px 5px;font-size:12px;font-weight:600;color:#3a3f47}",
+  "input[type=text],input[type=password],select{box-sizing:border-box;width:100%;height:40px;padding:0 11px;border:1px solid #e6e8ec;border-radius:12px;background:#fafbfc;color:#1f2328;font-size:14px}",
+  "select{padding:0 6px}",
+  "input[type=text]:focus,input[type=password]:focus,select:focus,textarea:focus{outline:0;border-color:#8db310;background:#fff}",
+  "textarea{box-sizing:border-box;display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff;color:#1f2328;font-size:14px;line-height:1.5;resize:vertical}",
+  ".ql-composer{padding:2px;border-radius:22px;background:#e2ded5;background-image:linear-gradient(135deg,#e2ded5 0%,#e2ded5 45%,#c6f432 75%,#e2f98f 100%);box-shadow:0 1px 2px rgba(15,17,21,.05),0 24px 48px -30px rgba(15,17,21,.42)}",
+  ".ql-composer-in{padding:6px 8px 8px;border-radius:20px;background:#fff}",
+  ".ql-composer textarea{border:0;border-radius:12px;padding:8px 6px;min-height:70px;font-size:14.5px}",
+  ".ql-tools{display:flex;align-items:center;margin:0 2px;padding-top:8px;border-top:1px solid #f1efea}",
+  ".ql-check{flex-grow:1;margin:0;font-size:12px;font-weight:500;color:#3a3f47;cursor:pointer}",
+  ".ql-check input{margin:0 6px 0 0;vertical-align:-2px}",
+  // buttons: .ql-btn is the main app's dark .tr-go, .sec its outlined .tr-chip
+  ".ql-btn{display:inline-block;height:40px;margin:10px 6px 0 0;padding:0 16px;border:0;border-radius:13px;background:#0b0b0d;color:#fff;font-size:13.5px;font-weight:600;line-height:40px;text-decoration:none;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:0 6px 16px rgba(11,11,13,.18)}",
+  ".ql-btn .ql-ic{margin:-2px 7px 0 0;color:#c6f432}",
+  ".ql-btn:hover{background:#c6f432;color:#0b0b0d}",
+  ".ql-btn:hover .ql-ic{color:#0b0b0d}",
+  ".ql-btn.wide{display:block;width:100%;height:auto;min-height:46px;margin-right:0;padding:12px 14px;border-radius:14px;font-size:14.5px;line-height:1.4;white-space:normal}",
+  ".ql-btn.send{margin:0;height:36px;padding:0 12px 0 14px;line-height:36px}",
+  ".ql-btn.sec{height:30px;margin:8px 6px 0 0;padding:0 10px;border:1px solid #e6e8ec;border-radius:9px;background:#fff;color:#0b0b0d;font-size:12px;line-height:28px;box-shadow:none}",
+  ".ql-btn.sec .ql-ic{margin-right:5px;color:#4f6b00}",
+  ".ql-btn.sec:hover{border-color:#8db310;background:#f4fcdb}",
+  ".ql-btn[disabled],.ql-btn[disabled]:hover{background:#eceef1;color:#a5abb3;box-shadow:none;cursor:default}",
+  ".ql-btn[disabled] .ql-ic{color:#b9bec5}",
+  // ideas under the composer: the main app's .hx-chip
+  ".ql-ideas{margin:12px 0 4px;text-align:center}",
+  ".ql-chip{display:inline-block;margin:0 3px 7px;padding:6px 13px 6px 11px;border:1px solid #e6e3dc;border-radius:999px;background:#fff;color:#2b2f36;font-size:12.5px;font-weight:500;line-height:1.3;cursor:pointer;box-shadow:0 1px 2px rgba(15,17,21,.04)}",
+  ".ql-chip:hover{border-color:#8db310;background:#f4fcdb}",
+  ".ql-dot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;vertical-align:0}",
+  // chat
+  ".ql-msgs{margin-bottom:12px}",
+  ".ql-msg{margin:0 0 10px;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;line-height:1.5}",
+  ".ql-msg.user{margin-left:15%;background:#f4fcdb}",
+  ".ql-msg.assistant{margin-right:5%;border:1px solid #e6e8ec;background:#fff}",
+  ".ql-msg b{display:block;margin-bottom:3px;font-size:11px;font-weight:600;color:#8b919a}",
+  ".ql-acts{white-space:normal}",
+  // results and notices: the main app's .tr-pane.out and .tl-notice
+  ".ql-out{margin-top:10px;padding:10px 12px;border:1px solid #dff58f;border-radius:16px;background:#f4fcdb;color:#0b0b0d;white-space:pre-wrap;word-wrap:break-word;max-height:300px;overflow:auto;line-height:1.55}",
+  ".ql-code{font-family:Consolas,'Courier New',monospace;font-size:13.5px}",
+  ".ql-status{margin-top:10px;font-size:12.5px;line-height:1.45;color:#6b7280}",
+  ".ql-status:empty{display:none}",
+  ".ql-status.err{padding:9px 11px;border-radius:12px;background:#fef2f2;color:#b91c1c}",
+  ".ql-status.ok{padding:9px 11px;border-radius:12px;background:#f4fcdb;color:#4f6b00}",
+  ".ql-info{margin:14px 0 12px;padding:10px 12px;border:1px solid #dff58f;border-radius:12px;background:#f4fcdb;color:#4f6b00;font-size:12.5px;line-height:1.45}",
+  ".ql-info a{color:#0b0b0d;font-weight:600}",
+  ".ql-units{display:inline-block;margin:0 0 12px;padding:3px 10px;border:1px solid #e6e8ec;border-radius:999px;background:#fff;color:#3a3f47;font-size:12px;font-weight:600}",
+  ".ql-units:empty{display:none}",
+  ".ql-units .ql-ic{margin:-2px 5px 0 0;color:#4f6b00}",
+  // account
+  ".ql-h{margin:2px 2px 4px;font-family:" + DISPLAY + ";font-size:22px;font-weight:600;letter-spacing:-.035em;color:#0b0b0d}",
+  ".ql-switch{margin:12px 0 0;text-align:center;font-size:12.5px}",
+  ".ql-switch a{color:#4f6b00;font-weight:600;cursor:pointer;text-decoration:underline}",
+  ".ql-sep{margin:16px 0 4px;text-align:center;color:#8b919a;font-size:12px}",
+  ".ql-dev{margin:8px 0;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;font-weight:500}",
   ".ql-dev input{margin-right:6px;vertical-align:middle}",
-  ".ql-small{font-size:11px;color:#4a505a}",
-  ".ql-langs{margin-top:22px;padding-top:10px;border-top:1px solid #e3e3dc;font-size:12px;color:#4a505a}",
-  ".ql-langs a{margin-right:10px;color:#4a505a;cursor:pointer;text-decoration:underline}",
-  ".ql-langs a.on{color:#0b0b0d;font-weight:700;text-decoration:none}",
+  ".ql-small{font-size:11.5px;color:#6b7280}",
+  // language switch: the main app's segmented control
+  ".ql-langs{margin-top:20px;text-align:center}",
+  ".ql-seg{display:inline-block;padding:3px;border-radius:10px;background:#eef0f3}",
+  ".ql-seg a{display:inline-block;padding:4px 12px;border-radius:7px;color:#8b919a;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}",
+  ".ql-seg a:hover{color:#0b0b0d}",
+  ".ql-seg a.on{background:#fff;color:#0b0b0d;box-shadow:0 1px 2px rgba(16,24,40,.08),0 1px 1px rgba(16,24,40,.04)}",
 ].join("\n");
 
+/** A Phosphor icon as inline SVG; `duo` draws the duotone version when there is one. */
+function icon(name: string, size: number, duo?: boolean): string {
+  const paths = (duo && ICONS[name + "Duo"]) || ICONS[name] || [];
+  let h = '<svg class="ql-ic" width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">';
+  for (let i = 0; i < paths.length; i++) {
+    const d = paths[i] as string;
+    h += d.charAt(0) === "~" ? '<path d="' + d.slice(1) + '" opacity="0.2"/>' : '<path d="' + d + '"/>';
+  }
+  return h + "</svg>";
+}
+
+/** The mascot nib, the same drawing as src/components/Logo.tsx. */
+function nib(height: number): string {
+  return '<svg height="' + height + '" width="' + Math.round(height * 216 / 366) + '" viewBox="-8 -8 216 366" aria-hidden="true" focusable="false">' +
+    '<defs><linearGradient id="ql-nib-' + height + '" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>' +
+    '<path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#ql-nib-' + height + ')" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>' +
+    '<path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>' +
+    '<path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>' +
+    '<circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+
 function header(): string {
-  const acc = user
-    ? esc(user.name || user.email || user.phone || t("account"))
-    : esc(t("login"));
-  return '<div class="ql-top"><span class="ql-logo"><i>qalam</i>ly<span class="ql-badge">' + esc(t("lite")) + "</span></span>" +
-    '<button class="ql-acc" id="ql-acc" type="button">' + acc + "</button></div>" +
-    '<p class="ql-note">' + esc(t("liteNote")) + ' <a href="https://qalamly.uz/support.html" target="_blank">' + esc(t("more")) + "</a></p>" +
-    (notice ? '<p class="ql-status err">' + esc(notice) + "</p>" : "") +
-    (user ? '<div class="ql-units" id="ql-units">' + (units === null ? "" : esc(t("units", { n: units }))) + "</div>" : "");
+  const who = user ? (user.name || user.email || user.phone || t("account")) : t("login");
+  return '<div class="ql-top"><span class="ql-wm" role="img" aria-label="qalamly">' + nib(24) + '<span class="q">qalam</span><span class="l">ly</span></span>' +
+    '<span class="ql-badge">' + esc(t("lite")) + '</span><span class="ql-sp"></span>' +
+    '<button class="ql-acc' + (user ? "" : " in") + '" id="ql-acc" type="button">' + icon(user ? "User" : "SignIn", 15) + "<span>" + esc(who) + "</span></button></div>";
+}
+
+/** The lite note, a notice and the units left: above every view. */
+function notes(): string {
+  return (notice ? '<p class="ql-status err">' + esc(notice) + "</p>" : "") +
+    (user ? '<div class="ql-units" id="ql-units">' + (units === null ? "" : icon("Sparkle", 13) + esc(t("units", { n: units }))) + "</div>" : "");
+}
+
+function liteNote(): string {
+  return '<p class="ql-info">' + esc(t("liteNote")) + ' <a href="https://qalamly.uz/support.html" target="_blank">' + esc(t("more")) + "</a></p>";
 }
 
 function tabs(): string {
-  const list: Array<[Tab, string]> = [["chat", "tabChat"], ["tr", "tabTr"], ["tl", "tabTl"]];
-  if (app === "excel") list.push(["fx", "tabFx"]);
-  let h = '<div class="ql-tabs">';
+  const list: Array<[Tab, string, string]> = [["chat", "tabChat", "ChatCircleDots"], ["tr", "tabTr", "Translate"], ["tl", "tabTl", "TextAa"]];
+  if (app === "excel") list.push(["fx", "tabFx", "Function"]);
+  let h = '<div class="ql-nav">';
   for (let i = 0; i < list.length; i++) {
-    const item = list[i] as [Tab, string];
-    h += '<button type="button" data-tab="' + item[0] + '"' + (tab === item[0] ? ' class="on"' : "") + ">" + esc(t(item[1])) + "</button>";
+    const item = list[i] as [Tab, string, string];
+    const isOn = tab === item[0];
+    h += '<button type="button" class="ql-rail' + (isOn ? " on" : "") + '" data-tab="' + item[0] + '"><i>' + icon(item[2], 22, isOn) + "</i><b>" + esc(t(item[1])) + "</b></button>";
   }
   return h + "</div>";
 }
 
-function needLogin(): string {
-  return '<p class="ql-note">' + esc(t("needLogin")) + '</p><button class="ql-btn" id="ql-go-login" type="button">' + esc(t("login")) + "</button>";
+function hero(ic: string, eyebrow: string, title: string, em: string, sub: string): string {
+  return '<div class="ql-hero"><span class="ql-greet">' + icon(ic, 14, true) + esc(t(eyebrow)) + "</span>" +
+    '<h2 class="ql-title">' + esc(t(title)) + " <em>" + esc(t(em)) + "</em></h2>" +
+    '<p class="ql-sub">' + esc(t(sub)) + "</p></div>";
 }
 
+function needLogin(): string {
+  return '<div class="ql-card"><p class="ql-sub" style="margin:4px 4px 0">' + esc(t("needLogin")) + "</p>" +
+    '<button class="ql-btn wide" id="ql-go-login" type="button">' + icon("SignIn", 18) + esc(t("login")) + "</button></div>";
+}
+
+const IDEA_DOTS = ["#c6f432", "#a78bfa", "#fdba74"];
+
 function viewChat(): string {
-  if (!user) return needLogin();
+  const x = app === "excel";
   let h = "";
-  for (let i = 0; i < chat.length; i++) {
-    const m = chat[i] as Msg;
-    h += '<div class="ql-msg ' + m.role + '"><b>' + esc(m.role === "user" ? t("you") : t("ai")) + "</b>" + esc(m.text);
-    if (m.role === "assistant") {
-      h += '<br><button class="ql-btn sec" type="button" data-insert="' + i + '">' + esc(t(app === "excel" ? "insertX" : "insert")) + "</button>" +
-        '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + esc(t("copy")) + "</button>";
+  if (!chat.length) {
+    h += '<div class="ql-hero c"><h2 class="ql-title">' + esc(t(x ? "heroChat1X" : "heroChat1")) + '<br><span class="ql-word"><em>' + esc(t(x ? "heroChat2X" : "heroChat2")) + "</em>" +
+      '<span class="ql-nib">' + nib(26) + "</span></span></h2>" +
+      '<p class="ql-sub">' + esc(t(x ? "heroChatSubX" : "heroChatSub")) + "</p></div>";
+  }
+  if (!user) return h + needLogin();
+  if (chat.length) {
+    h += '<div class="ql-msgs">';
+    for (let i = 0; i < chat.length; i++) {
+      const m = chat[i] as Msg;
+      h += '<div class="ql-msg ' + m.role + '"><b>' + esc(m.role === "user" ? t("you") : t("ai")) + "</b>" + esc(m.text);
+      if (m.role === "assistant") {
+        h += '<div class="ql-acts"><button class="ql-btn sec" type="button" data-insert="' + i + '">' + icon("ArrowRight", 13) + esc(t(x ? "insertX" : "insert")) + "</button>" +
+          '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + icon("Copy", 13) + esc(t("copy")) + "</button></div>";
+      }
+      h += "</div>";
     }
     h += "</div>";
   }
-  h += '<textarea id="ql-q" placeholder="' + esc(t("chatHint")) + '"></textarea>' +
-    '<label class="ql-check"><input type="checkbox" id="ql-sel" checked>' + esc(t(app === "excel" ? "withSelX" : "withSel")) + "</label>" +
-    '<button class="ql-btn" id="ql-send" type="button">' + esc(t("send")) + "</button>" +
-    (chat.length ? '<button class="ql-btn sec" id="ql-new" type="button">' + esc(t("newChat")) + "</button>" : "") +
+  h += '<div class="ql-composer"><div class="ql-composer-in"><textarea id="ql-q" placeholder="' + esc(t("chatHint")) + '"></textarea>' +
+    '<div class="ql-tools"><label class="ql-check"><input type="checkbox" id="ql-sel" checked>' + esc(t(x ? "withSelX" : "withSel")) + "</label>" +
+    '<button class="ql-btn send" id="ql-send" type="button">' + icon("PaperPlaneRight", 16) + esc(t("send")) + "</button></div></div></div>" +
     '<div class="ql-status" id="ql-st"></div>';
+  if (chat.length) {
+    h += '<button class="ql-btn sec" id="ql-new" type="button">' + icon("ChatCircleDots", 13) + esc(t("newChat")) + "</button>";
+  } else {
+    h += '<div class="ql-ideas">';
+    for (let i = 1; i <= 3; i++) {
+      const k = "idea" + i + (x ? "X" : "");
+      h += '<button class="ql-chip" type="button" data-idea="' + k + '"><span class="ql-dot" style="background:' + IDEA_DOTS[i - 1] + '"></span>' + esc(t(k)) + "</button>";
+    }
+    h += "</div>";
+  }
   return h;
 }
 
@@ -531,61 +726,65 @@ function langOptions(selected: string): string {
 
 let trTarget = "ru";
 function viewTr(): string {
-  if (!user) return needLogin();
-  return "<label>" + esc(t("trTo")) + '</label><select id="ql-trto">' + langOptions(trTarget) + "</select>" +
-    '<button class="ql-btn wide" id="ql-tr" type="button">' + esc(t(app === "excel" ? "trRunX" : "trRun")) + "</button>" +
-    '<div class="ql-status" id="ql-st"></div><div id="ql-res"></div>';
+  const h = hero("Translate", "trEyebrow", "trTitle", "trTitleEm", "trSub");
+  if (!user) return h + needLogin();
+  return h + '<div class="ql-card"><span class="ql-cap">' + esc(t("trTo")) + '</span><select id="ql-trto">' + langOptions(trTarget) + "</select>" +
+    '<button class="ql-btn wide" id="ql-tr" type="button">' + icon("Translate", 18) + esc(t(app === "excel" ? "trRunX" : "trRun")) + "</button>" +
+    '<div class="ql-status" id="ql-st"></div><div id="ql-res"></div></div>';
 }
 
 let tlTarget: Script = "new";
 function viewTl(): string {
   const opt = (v: Script, k: string) => '<option value="' + v + '"' + (tlTarget === v ? " selected" : "") + ">" + esc(t(k)) + "</option>";
-  return "<label>" + esc(t("tlTo")) + '</label><select id="ql-tlto">' + opt("old", "tlOld") + opt("new", "tlNew") + opt("cyr", "tlCyr") + "</select>" +
-    '<button class="ql-btn wide" id="ql-tl" type="button">' + esc(t(app === "excel" ? "tlRunX" : "tlRun")) + "</button>" +
-    '<p class="ql-status">' + esc(t("tlNote")) + '</p><div class="ql-status" id="ql-st"></div><div id="ql-res"></div>';
+  return hero("TextAa", "tlEyebrow", "tlTitle", "tlTitleEm", "tlSub") +
+    '<div class="ql-card"><span class="ql-cap">' + esc(t("tlTo")) + '</span><select id="ql-tlto">' + opt("old", "tlOld") + opt("new", "tlNew") + opt("cyr", "tlCyr") + "</select>" +
+    '<button class="ql-btn wide" id="ql-tl" type="button">' + icon("TextAa", 18) + esc(t(app === "excel" ? "tlRunX" : "tlRun")) + "</button>" +
+    '<div class="ql-status" id="ql-st"></div><div id="ql-res"></div></div>' +
+    '<p class="ql-sub" style="padding:0 4px">' + esc(t("tlNote")) + "</p>";
 }
 
 function viewFx(): string {
-  if (!user) return needLogin();
-  let h = '<textarea id="ql-fxq" placeholder="' + esc(t("fxHint")) + '"></textarea>' +
-    '<button class="ql-btn" id="ql-fx" type="button">' + esc(t("fxRun")) + "</button>" +
+  const h = hero("Function", "fxEyebrow", "fxTitle", "fxTitleEm", "fxSub");
+  if (!user) return h + needLogin();
+  let c = '<div class="ql-card"><textarea id="ql-fxq" placeholder="' + esc(t("fxHint")) + '"></textarea>' +
+    '<button class="ql-btn wide" id="ql-fx" type="button">' + icon("Function", 18) + esc(t("fxRun")) + "</button>" +
     '<div class="ql-status" id="ql-st"></div>';
   if (fxResult) {
-    h += '<div class="ql-out ql-code">' + esc(fxResult.formula) + "</div>" +
+    c += '<div class="ql-out ql-code">' + esc(fxResult.formula) + "</div>" +
       (fxResult.explanation ? '<p class="ql-status">' + esc(fxResult.explanation) + "</p>" : "") +
-      '<button class="ql-btn" id="ql-fxw" type="button">' + esc(t("fxWrite")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-fxc" type="button">' + esc(t("copy")) + "</button>";
+      '<button class="ql-btn sec" id="ql-fxw" type="button">' + icon("ArrowRight", 13) + esc(t("fxWrite")) + "</button>" +
+      '<button class="ql-btn sec" id="ql-fxc" type="button">' + icon("Copy", 13) + esc(t("copy")) + "</button>";
   }
-  return h;
+  return h + c + "</div>";
 }
 
 let tg: { id: string; botUrl: string; phone: string; timer: number | null; expired: boolean; verified: boolean } | null = null;
 
 function viewAccount(): string {
   if (user) {
-    return "<p><b>" + esc(user.name || "") + "</b><br>" + esc(user.email || user.phone || "") + "</p>" +
+    return '<div class="ql-card"><h2 class="ql-h">' + esc(user.name || t("account")) + '</h2><p class="ql-sub" style="margin:0 2px">' + esc(user.email || user.phone || "") + "</p>" +
       '<button class="ql-btn sec" id="ql-logout" type="button">' + esc(t("logout")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-back" type="button">←</button>';
+      '<button class="ql-btn sec" id="ql-back" type="button">←</button></div>';
   }
   if (tg) {
-    let h = "<p>" + esc(t("tgWait")) + "</p>" +
-      '<a class="ql-btn" href="' + esc(tg.botUrl) + '" target="_blank">' + esc(t("tgOpen")) + "</a>" +
+    let h = '<div class="ql-card"><p class="ql-sub" style="margin:2px">' + esc(t("tgWait")) + "</p>" +
+      '<a class="ql-btn wide" href="' + esc(tg.botUrl) + '" target="_blank">' + icon("PaperPlaneRight", 18) + esc(t("tgOpen")) + "</a>" +
       "<label>" + esc(t("tgCode")) + '</label><input type="text" id="ql-tgcode" maxlength="6">' +
       '<button class="ql-btn wide" id="ql-tgv" type="button">' + esc(t("tgVerify")) + "</button>";
     if (tg.expired) h += '<p class="ql-status err">' + esc(t("tgExpired")) + "</p>";
-    return h + '<div class="ql-status" id="ql-st"></div><p class="ql-switch"><a id="ql-tgback">←</a></p>';
+    return h + '<div class="ql-status" id="ql-st"></div><p class="ql-switch"><a id="ql-tgback">←</a></p></div>';
   }
   const signup = authMode === "signup";
-  return "<h3>" + esc(t(signup ? "signup" : "login")) + "</h3>" +
+  return '<div class="ql-card"><h2 class="ql-h">' + esc(t(signup ? "signup" : "login")) + "</h2>" +
     "<label>" + esc(t("loginField")) + '</label><input type="text" id="ql-login" autocomplete="username">' +
     "<label>" + esc(t("password")) + '</label><input type="password" id="ql-pass" autocomplete="' + (signup ? "new-password" : "current-password") + '">' +
     (signup ? "<label>" + esc(t("name")) + '</label><input type="text" id="ql-name">' : "") +
-    '<button class="ql-btn wide" id="ql-auth" type="button">' + esc(t(signup ? "submitSignup" : "submitLogin")) + "</button>" +
+    '<button class="ql-btn wide" id="ql-auth" type="button">' + icon("SignIn", 18) + esc(t(signup ? "submitSignup" : "submitLogin")) + "</button>" +
     '<div class="ql-status" id="ql-st"></div>' +
     '<div class="ql-sep">' + esc(t("orTelegram")) + "</div>" +
     "<label>" + esc(t("phone")) + '</label><input type="text" id="ql-phone" placeholder="+998 90 123 45 67">' +
-    '<button class="ql-btn sec wide" id="ql-tg" type="button">' + esc(t("viaTelegram")) + "</button>" +
-    '<p class="ql-switch"><a id="ql-mode">' + esc(t(signup ? "login" : "signup")) + "</a></p>";
+    '<button class="ql-btn sec wide" id="ql-tg" type="button">' + icon("PaperPlaneRight", 14) + esc(t("viaTelegram")) + "</button>" +
+    '<p class="ql-switch"><a id="ql-mode">' + esc(t(signup ? "login" : "signup")) + "</a></p></div>";
 }
 
 let deviceLimit: { ticket: string; devices: Array<{ id: string; app: string | null; platform: string | null; os: string | null; browser: string | null; lastUsedAt: string }>; remove: number; swaps?: { used: number; max: number }; message?: string } | null = null;
@@ -600,7 +799,7 @@ function showDeviceLimit(err: ApiErr, _kind: "signin" | "refresh") {
 
 function viewDevices(): string {
   if (!deviceLimit) return "";
-  let h = "<h3>" + esc(t("devTitle")) + "</h3><p>" + esc(deviceLimit.message || t("devText")) + "</p>";
+  let h = '<div class="ql-card"><h2 class="ql-h">' + esc(t("devTitle")) + '</h2><p class="ql-sub" style="margin:0 2px">' + esc(deviceLimit.message || t("devText")) + "</p>";
   for (let i = 0; i < deviceLimit.devices.length; i++) {
     const d = deviceLimit.devices[i] as (typeof deviceLimit.devices)[number];
     const what = [d.app === "excel" ? "Excel" : d.app === "word" ? "Word" : "", d.platform || "", d.os || "", d.browser || ""].join(" ").replace(/\s+/g, " ");
@@ -608,27 +807,29 @@ function viewDevices(): string {
       '<br><span class="ql-small">' + esc(t("devLast", { d: (d.lastUsedAt || "").slice(0, 10) })) + "</span></label>";
   }
   if (deviceLimit.swaps && deviceLimit.swaps.max) h += '<p class="ql-small">' + esc(t("devSwaps", { u: deviceLimit.swaps.used, m: deviceLimit.swaps.max })) + "</p>";
-  return h + '<button class="ql-btn wide" id="ql-claim" type="button">' + esc(t("devRemove")) + '</button><div class="ql-status" id="ql-st"></div>';
+  return h + '<button class="ql-btn wide" id="ql-claim" type="button">' + esc(t("devRemove")) + '</button><div class="ql-status" id="ql-st"></div></div>';
 }
 
 function langs(): string {
   const list: Lang[] = ["uz", "ru", "en"];
-  let h = '<div class="ql-langs">';
+  let h = '<div class="ql-langs"><span class="ql-seg">';
   for (let i = 0; i < list.length; i++) {
     const l = list[i] as Lang;
     h += '<a data-lang="' + l + '"' + (l === lang ? ' class="on"' : "") + ">" + l.toUpperCase() + "</a>";
   }
-  return h + "</div>";
+  return h + "</span></div>";
 }
 
 function render() {
   const root = document.getElementById("root");
   if (!root) return;
   let body: string;
-  if (deviceLimit) body = viewDevices();
-  else if (accountOpen) body = viewAccount();
-  else body = tabs() + (tab === "chat" ? viewChat() : tab === "tr" ? viewTr() : tab === "tl" ? viewTl() : viewFx());
-  root.innerHTML = '<div class="ql">' + header() + body + langs() + "</div>";
+  if (deviceLimit) body = notes() + viewDevices();
+  else if (accountOpen) body = notes() + viewAccount() + liteNote();
+  else {
+    body = notes() + (tab === "chat" ? viewChat() : tab === "tr" ? viewTr() : tab === "tl" ? viewTl() : viewFx()) + liteNote();
+  }
+  root.innerHTML = '<div class="ql">' + header() + (deviceLimit || accountOpen ? "" : tabs()) + '<div class="ql-body">' + body + langs() + "</div></div>";
   bind();
 }
 
@@ -681,8 +882,8 @@ function showResult(text: string, kind: "tr" | "tl") {
   lastResult = text;
   const res = $("ql-res");
   res.innerHTML = '<div class="ql-out">' + esc(text) + "</div>" +
-    '<button class="ql-btn" id="ql-rep" type="button">' + esc(t("replace")) + "</button>" +
-    '<button class="ql-btn sec" id="ql-cp" type="button">' + esc(t("copy")) + "</button>";
+    '<button class="ql-btn sec" id="ql-rep" type="button">' + icon("ArrowRight", 13) + esc(t("replace")) + "</button>" +
+    '<button class="ql-btn sec" id="ql-cp" type="button">' + icon("Copy", 13) + esc(t("copy")) + "</button>";
   on("ql-rep", "click", () => writeText(lastResult, (err) => status("ql-st", err ? t("errOffice", { m: err }) : t("inserted"), err ? "err" : "ok")));
   on("ql-cp", "click", () => status("ql-st", copyText(lastResult) ? t("copied") : t("errGeneric"), "ok"));
   void kind;
@@ -934,6 +1135,14 @@ function bind() {
     render();
   });
   on("ql-send", "click", sendChat);
+  const ideas = document.querySelectorAll("[data-idea]");
+  for (let i = 0; i < ideas.length; i++) {
+    (ideas[i] as Element).addEventListener("click", function (this: HTMLElement) {
+      const q = $("ql-q") as HTMLTextAreaElement;
+      q.value = t(this.getAttribute("data-idea") || "");
+      q.focus();
+    });
+  }
   on("ql-new", "click", () => {
     chat = [];
     render();
@@ -1015,7 +1224,7 @@ function start(host: string | null) {
   lang = pickLang(display);
   const style = document.createElement("style");
   style.type = "text/css";
-  style.appendChild(document.createTextNode(CSS));
+  style.appendChild(document.createTextNode(fontFaces() + CSS));
   (document.getElementsByTagName("head")[0] || document.documentElement).appendChild(style);
   render();
   refresh((ok) => {
