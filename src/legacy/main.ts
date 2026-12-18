@@ -172,8 +172,9 @@ function pickLang(office?: string): Lang {
     const base = (tags[i] || "").toLowerCase().split(/[-_]/)[0];
     if (base === "uz" || base === "ru") return base;
   }
-  // Many in Uzbekistan run Office in English; with no other hint, Uzbek is the likelier reader.
-  return office && office.toLowerCase().indexOf("en") === 0 ? "en" : "uz";
+  // Many in Uzbekistan run Office in English. IE11 has no time zone name, but Uzbekistan is UTC+5
+  // all year (no summer time), which is what the main app goes by too (Asia/Tashkent → Uzbek).
+  return new Date().getTimezoneOffset() === -300 ? "uz" : "en";
 }
 
 // ── environment ───────────────────────────────────────────────────────────
@@ -432,7 +433,7 @@ let fxResult: { formula: string; explanation: string } | null = null;
 const CSS = [
   "body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:13px;color:#1f2328;background:#fbfbf7}",
   ".ql{padding:12px 12px 24px}",
-  ".ql-top{overflow:hidden;margin-bottom:8px}",
+  ".ql-top{overflow:hidden;margin-bottom:8px;padding-right:22px}",
   ".ql-logo{float:left;font-size:20px;font-weight:700;color:#0b0b0d}",
   ".ql-logo i{font-family:Georgia,serif;font-weight:400}",
   ".ql-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:#0b0b0d;color:#c6f432;font-size:11px;font-weight:600;vertical-align:middle}",
@@ -468,6 +469,9 @@ const CSS = [
   ".ql-dev{margin:8px 0;padding:8px 10px;border:1px solid #e3e3dc;border-radius:8px;background:#fff}",
   ".ql-dev input{margin-right:6px;vertical-align:middle}",
   ".ql-small{font-size:11px;color:#4a505a}",
+  ".ql-langs{margin-top:22px;padding-top:10px;border-top:1px solid #e3e3dc;font-size:12px;color:#4a505a}",
+  ".ql-langs a{margin-right:10px;color:#4a505a;cursor:pointer;text-decoration:underline}",
+  ".ql-langs a.on{color:#0b0b0d;font-weight:700;text-decoration:none}",
 ].join("\n");
 
 function header(): string {
@@ -607,6 +611,16 @@ function viewDevices(): string {
   return h + '<button class="ql-btn wide" id="ql-claim" type="button">' + esc(t("devRemove")) + '</button><div class="ql-status" id="ql-st"></div>';
 }
 
+function langs(): string {
+  const list: Lang[] = ["uz", "ru", "en"];
+  let h = '<div class="ql-langs">';
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i] as Lang;
+    h += '<a data-lang="' + l + '"' + (l === lang ? ' class="on"' : "") + ">" + l.toUpperCase() + "</a>";
+  }
+  return h + "</div>";
+}
+
 function render() {
   const root = document.getElementById("root");
   if (!root) return;
@@ -614,7 +628,7 @@ function render() {
   if (deviceLimit) body = viewDevices();
   else if (accountOpen) body = viewAccount();
   else body = tabs() + (tab === "chat" ? viewChat() : tab === "tr" ? viewTr() : tab === "tl" ? viewTl() : viewFx());
-  root.innerHTML = '<div class="ql">' + header() + body + "</div>";
+  root.innerHTML = '<div class="ql">' + header() + body + langs() + "</div>";
   bind();
 }
 
@@ -966,6 +980,18 @@ function bind() {
     render();
   });
   on("ql-claim", "click", claimDevices);
+  const ls = document.querySelectorAll("[data-lang]");
+  for (let i = 0; i < ls.length; i++) {
+    (ls[i] as Element).addEventListener("click", function (this: HTMLElement) {
+      lang = this.getAttribute("data-lang") as Lang;
+      try {
+        localStorage.setItem("officeai.locale", lang); // the same choice the main app keeps
+      } catch (e) {
+        // storage blocked: this session only
+      }
+      render();
+    });
+  }
 }
 
 // ── start ─────────────────────────────────────────────────────────────────
