@@ -1,0 +1,455 @@
+/* Video guide on the support page: an animated walkthrough of adding qalamly to desktop Word or
+   Excel on Windows through a shared folder (download → C:\qalam → share → Trusted Add-in Catalogs
+   → Shared Folder → Add). Every scene is plain HTML on an 800×500 "screen" plus a list of steps
+   the cursor plays; the timeline runs on requestAnimationFrame, so pause and seeking are exact.
+   Mounts on each [data-wg] and takes its language from the nearest [lang]. */
+(() => {
+  "use strict";
+  const NET = "\\\\DESKTOP-PC\\qalam";
+  const STOP = Symbol("stop");
+
+  const TX = {
+    uz: {
+      title: "Video qöllanma", sub: "Windows · umumiy papka orqali",
+      play: "Boşlaş", pause: "Pauza", fs: "Töliq ekran",
+      ready: "✓ Tayyor!", copied: "✓ Nusxalandi",
+      hello: "Salom! Men qalamly. Matn yoziş, tarjima va tekşirişda yordam beraman.",
+      chips: ["Xat yoziş", "Lotinga öğiriş", "Imloni tekşiriş"], ask: "Savol yozing…",
+      gh: ["Mahsulot", "Soni", "Narxi", "Jami"], goods: ["Daftar", "Ruçka", "Qalam", "Papka", "Kitob"],
+      ptitle: "Yordam markazi — qalamly", betaH: "Beta: manifest faylini qölda qöşiş",
+      betaP: "Word va Excel uçun fayllar alohida — keraklisini yuklab oling:",
+      btn: { word: "Word uçun manifest", excel: "Excel uçun manifest" },
+      note: "Kompyuteringiz nomi boşqaça böladi — <b>Share</b> oynasida körsatilgan manzilni işlating. Word va Excel ikkalasi uçun bitta papka yetadi: ikkala manifestni ham unga qöying va katalogni har bir ilovada bir marta qöşing.",
+      steps: [
+        ["Manifestni yuklab oliş", "Saytdagi <b>{btn}</b> tugmasini bosing — <code>{file}</code> fayli <b>Yuklanmalar</b> (Downloads) papkasiga tuşadi."],
+        ["C diskda papka oçiş", "Fayl boşqaruvçisini oching (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Böş joyda öng tugma → <b>New</b> → <b>Folder</b>, nomiga <code>qalam</code> deb yozing."],
+        ["Manifestni papkaga köçiriş", "<b>Downloads</b> dagi <code>{file}</code> faylida öng tugma → <b>Copy</b>. Keyin <code>C:\\qalam</code> papkasini oçib, öng tugma → <b>Paste</b>."],
+        ["Papkani tarmoqda ulaşiş", "<code>qalam</code> papkasida öng tugma → <b>Properties</b> → <b>Sharing</b> → <b>Share…</b> → <b>Share</b>. Çiqqan manzilni (<code>" + NET + "</code>) <b>copy</b> bilan nusxalang → <b>Done</b>."],
+        ["{app} parametrlari", "{app}'ni oching: <b>File</b> (Fayl) → pastdagi <b>Options</b> (Parametrlar)."],
+        ["Işonç markazi", "Çapdagi röyxatdan <b>Trust Center</b> (Işonç markazi) → <b>Trust Center Settings…</b> tugmasi."],
+        ["Katalogni qöşiş", "<b>Trusted Add-in Catalogs</b> → <b>Catalog Url</b> maydoniga manzilni qöying (<b>Ctrl + V</b>) → <b>Add catalog</b> → <b>Show in Menu</b> belgisini qöying → <b>OK</b>."],
+        ["qalamly'ni qöşiş", "{app}'ni töliq yopib, qayta oching: <b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>SHARED FOLDER</b> → <b>qalamly</b> → <b>Add</b>."],
+        ["Tayyor!", "Lentada <b>qalamly</b> tugmasi paydo böldi — uni bosing, panel oçiladi. Endi qalamly'dan foydalanişingiz mumkin."],
+      ],
+    },
+    ru: {
+      title: "Видеоинструкция", sub: "Windows · через общую папку",
+      play: "Смотреть", pause: "Пауза", fs: "Во весь экран",
+      ready: "✓ Готово!", copied: "✓ Скопировано",
+      hello: "Привет! Я qalamly. Помогу написать, перевести и проверить текст.",
+      chips: ["Написать письмо", "В латиницу", "Проверить орфографию"], ask: "Задайте вопрос…",
+      gh: ["Товар", "Кол-во", "Цена", "Сумма"], goods: ["Тетрадь", "Ручка", "Карандаш", "Папка", "Книга"],
+      ptitle: "Центр помощи — qalamly", betaH: "Бета: добавление файла манифеста вручную",
+      betaP: "Для Word и Excel файлы разные — скачайте нужный:",
+      btn: { word: "Манифест для Word", excel: "Манифест для Excel" },
+      note: "Имя вашего компьютера будет другим — используйте путь из окна <b>Share</b>. Для Word и Excel хватит одной папки: положите в неё оба манифеста и добавьте каталог в каждом приложении один раз.",
+      steps: [
+        ["Скачиваем манифест", "Нажмите на сайте <b>{btn}</b> — файл <code>{file}</code> попадёт в папку <b>Загрузки</b> (Downloads)."],
+        ["Папка на диске C", "Откройте Проводник (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Правый клик по пустому месту → <b>New</b> → <b>Folder</b>, назовите её <code>qalam</code>."],
+        ["Копируем манифест в папку", "В <b>Downloads</b> правый клик по <code>{file}</code> → <b>Copy</b>. Откройте <code>C:\\qalam</code>, правый клик → <b>Paste</b>."],
+        ["Открываем общий доступ", "Правый клик по папке <code>qalam</code> → <b>Properties</b> → <b>Sharing</b> → <b>Share…</b> → <b>Share</b>. Скопируйте путь (<code>" + NET + "</code>) ссылкой <b>copy</b> → <b>Done</b>."],
+        ["Параметры {app}", "Откройте {app}: <b>File</b> (Файл) → внизу <b>Options</b> (Параметры)."],
+        ["Центр управления безопасностью", "Слева <b>Trust Center</b> → кнопка <b>Trust Center Settings…</b>"],
+        ["Добавляем каталог", "<b>Trusted Add-in Catalogs</b> → вставьте путь в поле <b>Catalog Url</b> (<b>Ctrl + V</b>) → <b>Add catalog</b> → отметьте <b>Show in Menu</b> → <b>OK</b>."],
+        ["Добавляем qalamly", "Полностью закройте и снова откройте {app}: <b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>SHARED FOLDER</b> → <b>qalamly</b> → <b>Add</b>."],
+        ["Готово!", "На ленте появилась кнопка <b>qalamly</b> — нажмите её, и откроется панель. Можно работать."],
+      ],
+    },
+    en: {
+      title: "Video guide", sub: "Windows · through a shared folder",
+      play: "Play", pause: "Pause", fs: "Full screen",
+      ready: "✓ Done!", copied: "✓ Copied",
+      hello: "Hi! I'm qalamly. I help you write, translate and check your text.",
+      chips: ["Write a letter", "To Latin", "Check spelling"], ask: "Ask anything…",
+      gh: ["Item", "Qty", "Price", "Total"], goods: ["Notebook", "Pen", "Pencil", "Folder", "Book"],
+      ptitle: "Help center — qalamly", betaH: "Beta: adding the manifest file by hand",
+      betaP: "Word and Excel have separate files — download the one you need:",
+      btn: { word: "Manifest for Word", excel: "Manifest for Excel" },
+      note: "Your computer's name will differ — use the path the <b>Share</b> window shows. One folder is enough for Word and Excel: put both manifests in it and add the catalog once in each app.",
+      steps: [
+        ["Download the manifest", "Click <b>{btn}</b> on the site — <code>{file}</code> lands in your <b>Downloads</b> folder."],
+        ["A folder on drive C", "Open File Explorer (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Right-click an empty spot → <b>New</b> → <b>Folder</b> and name it <code>qalam</code>."],
+        ["Copy the manifest in", "In <b>Downloads</b>, right-click <code>{file}</code> → <b>Copy</b>. Open <code>C:\\qalam</code>, right-click → <b>Paste</b>."],
+        ["Share the folder", "Right-click the <code>qalam</code> folder → <b>Properties</b> → <b>Sharing</b> → <b>Share…</b> → <b>Share</b>. Copy the path (<code>" + NET + "</code>) with <b>copy</b> → <b>Done</b>."],
+        ["{app} options", "Open {app}: <b>File</b> → <b>Options</b> at the bottom."],
+        ["Trust Center", "On the left choose <b>Trust Center</b> → <b>Trust Center Settings…</b>"],
+        ["Add the catalog", "<b>Trusted Add-in Catalogs</b> → paste the path into <b>Catalog Url</b> (<b>Ctrl + V</b>) → <b>Add catalog</b> → tick <b>Show in Menu</b> → <b>OK</b>."],
+        ["Add qalamly", "Close {app} completely and open it again: <b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>SHARED FOLDER</b> → <b>qalamly</b> → <b>Add</b>."],
+        ["Done!", "The <b>qalamly</b> button is on the ribbon — click it and the pane opens. You're all set."],
+      ],
+    },
+  };
+
+  /* ─── screen pieces ─── */
+  const ICON_DOWN = '<svg viewBox="0 0 24 24" width="15" height="15"><use href="#i-down"/></svg>';
+  const NIB = '<svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>';
+
+  const desk = (c, inner, run = []) => `<div class="s-desk"></div>${inner}
+    <div class="s-task"><span><i class="ic win"></i></span><span><i class="ic srch"></i></span>
+      <span data-k="tb-exp" class="${run.includes("exp") ? "run" : ""}"><i class="ic fo"></i></span>
+      <span data-k="tb-edge" class="${run.includes("edge") ? "run act" : ""}"><i class="ic edge"></i></span>
+      <span data-k="tb-app" class="${run.includes("app") ? "run" : ""}"><i class="ic iapp ${c.app === "word" ? "iw" : "ix"}">${c.app === "word" ? "W" : "X"}</i></span>
+      <div class="s-clock">14:32<br>18.12.2026</div></div>`;
+
+  const menu = (k, items) => `<div class="cm pop" data-k="${k}">${items.map((it) => it === "-" ? "<hr>"
+    : `<div class="mi"${it[1] ? ` data-k="${it[1]}"` : ""}>${it[0]}${it[2] ? "<b>›</b>" : ""}</div>`).join("")}</div>`;
+  const BG_MENU = menu("cm-bg", [["View", 0, 1], ["Sort by", 0, 1], ["Group by", 0, 1], "-", ["Refresh"], ["Paste", "cm-paste"], ["Undo Rename"], "-", ["New", "cm-new", 1], "-", ["Properties"]]);
+  const NEW_MENU = menu("cm-sub", [["Folder", "cm-folder"], ["Shortcut"], "-", ["Text Document"], ["Compressed (zipped) Folder"]]);
+  const FILE_MENU = menu("cm-file", [["Open"], ["Open with", 0, 1], "-", ["Cut"], ["Copy", "cm-copy"], ["Rename"], ["Delete"], "-", ["Properties"]]);
+  const FOLD_MENU = menu("cm-fold", [["Open"], ["Open in new window"], ["Pin to Quick access"], "-", ["Cut"], ["Copy"], ["Rename"], ["Delete"], "-", ["Properties", "cm-prop"]]);
+
+  const item = (k, icon, name, cls = "") => `<div class="it ${cls}"${k ? ` data-k="${k}"` : ""}><i class="fi ${icon}"></i><span>${name}</span></div>`;
+  const view = (k, on, inner) => `<div class="vw pop${on ? " on" : ""}" data-k="${k}">${inner}</div>`;
+  const C_FOLDERS = ["PerfLogs", "Program Files", "Program Files (x86)", "Users", "Windows"].map((n) => item("", "fo", n)).join("");
+  const crumb = (...p) => p.map((x) => `<span>›</span><span>${x}</span>`).join("");
+
+  function explorer({ on = true, title, addr, side, views }) {
+    const s = (k, label, icon, cls = "") => `<div data-k="${k}" class="${cls}${side === k ? " act" : ""}"><i class="ic ${icon}"></i>${label}</div>`;
+    return `<div class="w-win pop${on ? " on" : ""}" data-k="ex" style="left:70px;top:22px;width:660px;height:412px">
+      <div class="w-bar"><i class="ic fo" style="transform:scale(.75)"></i><span data-k="ttl">${title}</span><span class="ctl"><i>—</i><i>▢</i><i>✕</i></span></div>
+      <div class="ex-cmd"><b>+ New ▾</b><i></i><span>Cut</span><span>Copy</span><span>Paste</span><span>Rename</span><span>Share</span><i></i><span>Sort ▾</span><span>View ▾</span></div>
+      <div class="ex-addr"><span>←  →  ↑</span><div class="addr" data-k="addr">${addr}</div><div class="srch">Search</div></div>
+      <div class="ex-main"><div class="ex-side">${s("sd-home", "Home", "fo")}${s("sd-dl", "Downloads", "fo")}${s("sd-doc", "Documents", "fo")}${s("sd-pic", "Pictures", "fo")}
+        <div style="height:8px"></div>${s("sd-pc", "This PC", "dr", "")}${s("sd-c", "Local Disk (C:)", "dr", "sub")}${s("sd-net", "Network", "edge")}</div>
+        <div class="ex-view">${views}</div></div>
+      <div class="ex-status" data-k="status">&nbsp;</div></div>`;
+  }
+
+  function office(c, { on = true, q = false, bs = false } = {}) {
+    const word = c.app === "word";
+    const grid = () => {
+      let h = '<span class="hd"></span>' + "ABCDEFGH".split("").map((l) => `<span class="hd">${l}</span>`).join("");
+      for (let r = 1; r <= 18; r++) {
+        h += `<span class="hd">${r}</span>`;
+        for (let col = 0; col < 8; col++) {
+          let v = "";
+          if (r === 1 && col < 4) v = `<b>${c.L.gh[col]}</b>`;
+          else if (r > 1 && r < 7 && col < 4) {
+            const qn = [120, 80, 150, 40, 25][r - 2], pr = [4500, 3000, 2000, 7000, 35000][r - 2];
+            v = [c.L.goods[r - 2], qn, pr.toLocaleString("ru-RU"), (qn * pr).toLocaleString("ru-RU")][col];
+          }
+          h += `<span>${v}</span>`;
+        }
+      }
+      return `<div class="ap-grid">${h}</div>`;
+    };
+    const doc = `<div class="ap-doc"><div class="ap-page"><i class="h"></i>${'<i></i>'.repeat(4)}<i style="width:70%"></i><br>${'<i></i>'.repeat(5)}<i style="width:40%"></i></div></div>`;
+    return `<div class="w-win ap ${c.app} pop${on ? " on" : ""}" data-k="app" style="left:14px;top:10px;width:772px;height:446px">
+      <div class="ap-title"><span>AutoSave ○ Off</span><span style="margin-left:auto">${word ? "Document1" : "Book1"} — ${c.A}</span><span class="ctl"><i>—</i><i>▢</i><i data-k="xclose">✕</i></span></div>
+      <div class="ap-tabs"><span class="file" data-k="file">File</span><span class="on">Home</span><span>Insert</span>${word ? "<span>Design</span><span>Layout</span><span>References</span>" : "<span>Page Layout</span><span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span><span>Help</span></div>
+      <div class="ap-rib">
+        <div class="rgp"><div class="rr"><span class="rbig"><i class="sq paste"></i>Paste</span></div><span>Clipboard</span></div>
+        <div class="rgp"><div class="rr" style="flex-direction:column;align-items:flex-start;gap:5px"><span><span class="inp" style="width:84px;height:20px">Aptos</span> <span class="inp" style="width:30px;height:20px">11</span></span><span><b>B</b>  <i>I</i>  <u>U</u>   A</span></div><span>Font</span></div>
+        <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>${word ? "Paragraph" : "Alignment"}</span></div>
+        <div class="rgp"><div class="rr sty">${word ? "<span>Normal</span><span>No Spac…</span><span><b>Heading</b></span>" : "<span>General</span><span>%</span><span>Cond. Fmt</span>"}</div><span>Styles</span></div>
+        <div class="rgp" style="border:0"><div class="rr"><span class="rbig" data-k="addins"><i class="sq add"></i>Add-ins</span><span class="rbig ql pop${q ? " on" : ""}" data-k="qbtn"><i class="sq">${NIB}</i>qalamly</span></div><span>Add-ins</span></div>
+      </div>
+      <div class="ap-body">${word ? doc : grid()}
+        <div class="ap-pane pop" data-k="pane"><div class="pn-h">${NIB}qalamly<span style="margin-left:auto;font-weight:400;color:#999">✕</span></div>
+          <div class="pn-b"><div class="pn-msg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div></div>
+      <div class="bs pop${bs ? " on" : ""}" data-k="bs"><div class="bs-l"><span>←</span><span>Home</span><span>New</span><span>Open</span><span>Info</span><span>Save</span><span>Save As</span><span>Print</span><span>Share</span><span>Export</span><span>Close</span><span class="sp">Account</span><span>Feedback</span><span data-k="opt">Options</span></div>
+        <div class="bs-r"><h3>Good afternoon</h3><div class="tpl"><span></span><span></span><span></span><span></span></div></div></div>
+    </div>`;
+  }
+
+  const optionsDlg = (c, tc) => `<div class="dlg pop on" data-k="od" style="left:110px;top:30px;width:580px;height:404px">
+    <div class="w-bar">${c.A} Options<span class="ctl"><i>?</i><i>✕</i></span></div>
+    <div style="flex:1;display:flex;min-height:0"><div class="opt-l"><div class="${tc ? "" : "sel"}">General</div><div>Display</div><div>Proofing</div><div>Save</div><div>Language</div><div>Accessibility</div><div>Advanced</div><hr><div>Customize Ribbon</div><div>Quick Access Toolbar</div><hr><div>Add-ins</div><div data-k="tc" class="${tc ? "sel" : ""}">Trust Center</div></div>
+      <div class="opt-r"><div class="pop${tc ? "" : " on"}" data-k="o-gen"><h4>General options for working with ${c.A}.</h4><p><b>User Interface options</b></p><p><span class="chk on"></span>Show Mini Toolbar on selection</p><p><span class="chk on"></span>Enable Live Preview</p><p><b>Personalize your copy of Microsoft Office</b></p><p>User name: <span class="inp" style="width:200px">User</span></p></div>
+        <div class="pop${tc ? " on" : ""}" data-k="o-tc"><h4>Help keep your documents safe and your computer secure and healthy.</h4><p><b>Security &amp; more</b></p><p>Visit Office.com to learn more about protecting your privacy and security.</p><p><b>Microsoft ${c.A} Trust Center</b></p><p>The Trust Center contains security and privacy settings. These settings help keep your computer secure.</p><div style="text-align:right;margin-top:6px"><span class="bt" data-k="tcs">Trust Center Settings...</span></div></div></div></div>
+    <div class="dlg-foot"><span class="bt pri" data-k="ook">OK</span><span class="bt">Cancel</span></div></div>`;
+
+  /* ─── scenes: [html, steps] ───
+     steps: go k | dbl k | rc k (move + click), m k [dx dy], on/off k, one k cls (only one among siblings),
+     cl k cls [false], txt k html, t k text (typed), key label [ok], menu k, sub k parentK, w ms */
+  function scenes(c) {
+    const L = c.L;
+    return [
+      [desk(c, `<div class="w-win pop on" style="left:40px;top:18px;width:720px;height:420px">
+          <div class="b-tabs"><div class="b-tab"><img src="assets/favicon.png" alt="">${L.ptitle}</div></div>
+          <div class="b-tool"><span>←</span><span>→</span><span>↻</span><div class="b-url">qalamly.uz/support.html#manifest</div><span class="b-dlbtn" data-k="dlb">${ICON_DOWN}</span><span>⋯</span></div>
+          <div class="b-page"><div class="b-card"><h4>${L.betaH}</h4><p>${L.betaP}</p>
+            <span class="b-btn" data-k="${c.app === "word" ? "dl" : "dw"}">${ICON_DOWN}${L.btn.word}</span><span class="b-btn" data-k="${c.app === "excel" ? "dl" : "dx"}">${ICON_DOWN}${L.btn.excel}</span></div></div>
+          <div class="b-fly pop" data-k="fly"><h5>Downloads</h5><div class="b-dl"><i class="fi xm"></i><div><b>${c.file}</b><small>3.1 KB · Done</small><a>Open file</a></div></div></div></div>`, ["edge"]),
+        [["w", 500], ["go", "dl"], ["w", 300], ["on", "dlb"], ["on", "fly"], ["w", 600], ["m", "fly"], ["w", 1200]]],
+
+      [desk(c, explorer({ on: false, title: "Home", addr: crumb("Home"), side: "sd-home",
+          views: view("v-home", true, item("", "fo", "Desktop") + item("", "fo", "Downloads") + item("", "fo", "Documents") + item("", "fo", "Pictures") + item("", "fo", "Music"))
+            + view("v-pc", false, `<div class="drv" data-k="d-c"><i class="fi dr"></i><div><b>Local Disk (C:)</b><em></em><small>118 GB free of 237 GB</small></div></div><div class="drv"><i class="fi dr"></i><div><b>DVD Drive (D:)</b><small>&nbsp;</small></div></div>`)
+            + view("v-c", false, C_FOLDERS + `<div class="it pop" data-k="it-nf"><i class="fi fo"></i><span class="ren selt" data-k="nf">New folder</span></div>`) }) + BG_MENU + NEW_MENU),
+        [["w", 400], ["key", "Win + E"], ["on", "ex"], ["cl", "tb-exp", "run"], ["w", 500],
+          ["go", "sd-pc"], ["one", "sd-pc", "act"], ["off", "v-home"], ["on", "v-pc"], ["txt", "addr", crumb("This PC")], ["txt", "ttl", "This PC"], ["w", 400],
+          ["dbl", "d-c"], ["off", "v-pc"], ["on", "v-c"], ["txt", "addr", crumb("This PC", "Local Disk (C:)")], ["txt", "ttl", "Local Disk (C:)"], ["one", "sd-c", "act"], ["w", 500],
+          ["rc", "v-c", 90, 40], ["menu", "cm-bg"], ["w", 300], ["m", "cm-new"], ["sub", "cm-sub", "cm-new"], ["w", 250], ["go", "cm-folder"], ["off", "cm-sub"], ["off", "cm-bg"],
+          ["on", "it-nf"], ["w", 600], ["cl", "nf", "selt", false], ["t", "nf", "qalam"], ["key", "Enter"], ["txt", "nf", "qalam"], ["cl", "nf", "ren", false], ["one", "it-nf", "sel"], ["w", 700]]],
+
+      [desk(c, explorer({ title: "Downloads", addr: crumb("Downloads"), side: "sd-dl",
+          views: view("v-dl", true, item("f-xml", "xm", c.file))
+            + view("v-c", false, C_FOLDERS + item("f-qalam", "fo", "qalam"))
+            + view("v-q", false, `<div class="vw-empty pop on" data-k="q-empty">This folder is empty.</div><div class="it pop" data-k="q-file"><i class="fi xm"></i><span>${c.file}</span></div>`) }) + FILE_MENU + BG_MENU, ["exp"]),
+        [["w", 400], ["rc", "f-xml"], ["one", "f-xml", "sel"], ["menu", "cm-file"], ["w", 300], ["go", "cm-copy"], ["off", "cm-file"], ["w", 300],
+          ["go", "sd-c"], ["one", "sd-c", "act"], ["off", "v-dl"], ["on", "v-c"], ["txt", "addr", crumb("This PC", "Local Disk (C:)")], ["txt", "ttl", "Local Disk (C:)"], ["w", 400],
+          ["dbl", "f-qalam"], ["off", "v-c"], ["on", "v-q"], ["txt", "addr", crumb("This PC", "Local Disk (C:)", "qalam")], ["txt", "ttl", "qalam"], ["w", 400],
+          ["rc", "v-q", 40, 60], ["menu", "cm-bg"], ["w", 300], ["go", "cm-paste"], ["off", "cm-bg"], ["off", "q-empty"], ["on", "q-file"], ["one", "q-file", "sel"], ["w", 900]]],
+
+      [desk(c, explorer({ title: "Local Disk (C:)", addr: crumb("This PC", "Local Disk (C:)"), side: "sd-c",
+          views: view("v-c", true, C_FOLDERS + item("f-qalam", "fo", "qalam")) }) + FOLD_MENU
+        + `<div class="dlg pop" data-k="pr" style="left:250px;top:40px;width:340px;height:410px">
+            <div class="w-bar"><i class="ic fo" style="transform:scale(.75)"></i>qalam Properties<span class="ctl"><i>✕</i></span></div>
+            <div class="dlg-body"><div class="dtabs"><span class="on">General</span><span data-k="ts">Sharing</span><span>Security</span><span>Previous Versions</span></div>
+              <div class="tabp"><div class="pop on" data-k="pg"><div class="kv"><i class="ic fo" style="width:30px;height:24px"></i><span class="inp">qalam</span><span>Type:</span><span>File folder</span><span>Location:</span><span>C:\\</span><span>Size:</span><span>3.10 KB</span><span>Contains:</span><span>1 Files, 0 Folders</span><span>Created:</span><span>18 December 2026, 14:30</span></div></div>
+                <div class="pop" data-k="ps"><div class="grp"><h6>Network File and Folder Sharing</h6><div style="display:flex;gap:10px;align-items:center"><i class="ic fo" style="width:28px;height:22px"></i><div><b>qalam</b><br><span data-k="ss">Not Shared</span></div></div>
+                  <p style="margin:12px 0 4px">Network Path:</p><div data-k="np" style="display:inline-block">Not Shared</div><div style="margin-top:12px"><span class="bt" data-k="shr">Share...</span></div></div>
+                  <div class="grp"><h6>Advanced Sharing</h6><p style="margin:0 0 8px">Set custom permissions, create multiple shares, and set other advanced sharing options.</p><span class="bt">Advanced Sharing...</span></div></div></div></div>
+            <div class="dlg-foot"><span class="bt pri" data-k="pok">OK</span><span class="bt">Cancel</span><span class="bt">Apply</span></div></div>
+          <div class="dlg pop" data-k="nad" style="left:190px;top:34px;width:430px;height:400px">
+            <div class="w-bar">←  Network access<span class="ctl"><i>✕</i></span></div>
+            <div class="dlg-body" style="background:#fff;padding:16px 22px">
+              <div class="pop on" data-k="n1"><h4 style="margin:0 0 6px;font-size:14px;font-weight:400;color:#1a3e8c">Choose people to share with</h4><p style="margin:0">Type a name and then click Add, or click the arrow to find someone.</p>
+                <div style="display:flex;gap:8px;margin:12px 0"><span class="inp" style="flex:1"></span><span class="bt">Add</span></div>
+                <table class="tbl"><tr><th>Name</th><th>Permission Level</th></tr><tr><td>User</td><td>Owner ▾</td></tr><tr><td></td><td></td></tr></table></div>
+              <div class="pop" data-k="n2"><h4 style="margin:0 0 6px;font-size:14px;font-weight:400;color:#1a3e8c">Your folder is shared.</h4><p style="margin:0">You can <u style="color:#0067c0">e-mail</u> someone links to these shared items, or <u style="color:#0067c0" data-k="ncopy">copy</u> and paste the links into another app.</p>
+                <div class="grp" style="margin-top:16px;background:#fff"><b>Individual Items</b><div style="display:flex;gap:10px;margin-top:8px;align-items:center"><i class="ic fo" style="width:28px;height:22px"></i><div>qalam<br><span class="hl">${NET}</span></div></div></div></div></div>
+            <div class="dlg-foot"><span class="bt pop on" data-k="nshare">Share</span><span class="bt pop on">Cancel</span><span class="bt pop" data-k="ndone">Done</span></div></div>`, ["exp"]),
+        [["w", 400], ["rc", "f-qalam"], ["one", "f-qalam", "sel"], ["menu", "cm-fold"], ["w", 300], ["go", "cm-prop"], ["off", "cm-fold"], ["on", "pr"], ["w", 700],
+          ["go", "ts"], ["one", "ts", "on"], ["off", "pg"], ["on", "ps"], ["w", 700], ["go", "shr"], ["on", "nad"], ["w", 800],
+          ["go", "nshare"], ["off", "n1"], ["on", "n2"], ["off", "nshare"], ["on", "ndone"], ["w", 1200], ["go", "ncopy"], ["key", L.copied, "ok"],
+          ["go", "ndone"], ["off", "nad"], ["txt", "np", NET], ["cl", "np", "hl"], ["txt", "ss", "Shared"], ["w", 1400], ["go", "pok"], ["off", "pr"], ["w", 400]]],
+
+      [desk(c, office(c, { on: false })),
+        [["w", 400], ["go", "tb-app"], ["cl", "tb-app", "run"], ["on", "app"], ["w", 900], ["go", "file"], ["on", "bs"], ["w", 700], ["go", "opt"], ["w", 300]]],
+
+      [desk(c, office(c, { bs: true }) + optionsDlg(c, false), ["app"]),
+        [["w", 500], ["go", "tc"], ["one", "tc", "sel"], ["off", "o-gen"], ["on", "o-tc"], ["w", 900], ["go", "tcs"], ["w", 300]]],
+
+      [desk(c, office(c, { bs: true }) + optionsDlg(c, true) + `<div class="dlg pop on" data-k="tcd" style="left:140px;top:52px;width:580px;height:390px">
+          <div class="w-bar">Trust Center<span class="ctl"><i>?</i><i>✕</i></span></div>
+          <div style="flex:1;display:flex;min-height:0"><div class="opt-l" style="width:170px"><div>Trusted Publishers</div><div>Trusted Locations</div><div>Trusted Documents</div><div data-k="tac">Trusted Add-in Catalogs</div><div>Add-ins</div><div>ActiveX Settings</div><div>Macro Settings</div><div>Protected View</div><div class="sel">Message Bar</div><div>File Block Settings</div><div>Privacy Options</div></div>
+            <div class="opt-r"><div class="pop on" data-k="t-mb"><h4>Message Bar Settings for all Office Applications</h4><p><b>Showing the Message Bar</b></p><p><span class="chk on"></span>Show the Message Bar in all applications when active content has been blocked</p></div>
+              <div class="pop" data-k="t-cat"><h4>Trusted Web Add-in Catalogs</h4><p><span class="chk"></span>Don't allow any web add-ins to start.</p><p><span class="chk"></span>Don't allow web add-ins from the Office Store to start.</p><p style="margin-top:12px"><b>Trusted Catalogs Table</b></p>
+                <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Catalog Url: <span class="inp" data-k="url" style="flex:1"></span><span class="bt" data-k="addc">Add catalog</span></div>
+                <table class="tbl"><tr><th>Trusted Catalog Address</th><th style="width:90px">Show in Menu</th></tr><tr class="pop" data-k="row"><td>${NET}</td><td style="text-align:center"><span class="chk" data-k="sim"></span></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div></div></div>
+          <div class="dlg-foot"><span class="bt pri" data-k="tok">OK</span><span class="bt">Cancel</span></div></div>
+        <div class="dlg pop" data-k="mb" style="left:240px;top:180px;width:330px;height:136px"><div class="w-bar">Microsoft ${c.A}</div><div class="dlg-body" style="background:#fff;display:flex;gap:10px"><b style="display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#0067c0;color:#fff">i</b><span>The catalog settings will take effect next time you start Microsoft Office.</span></div><div class="dlg-foot"><span class="bt pri" data-k="mbok">OK</span></div></div>`, ["app"]),
+        [["w", 500], ["go", "tac"], ["one", "tac", "sel"], ["off", "t-mb"], ["on", "t-cat"], ["w", 700], ["go", "url"], ["cl", "url", "foc"], ["key", "Ctrl + V"], ["txt", "url", NET], ["w", 500],
+          ["go", "addc"], ["on", "row"], ["w", 600], ["go", "sim"], ["cl", "sim", "on"], ["w", 700], ["go", "tok"], ["on", "mb"], ["w", 1300], ["go", "mbok"], ["off", "mb"], ["off", "tcd"], ["w", 300],
+          ["go", "ook"], ["off", "od"], ["off", "bs"], ["w", 500]]],
+
+      [desk(c, office(c) + menu("afly", [["<b>Add-ins</b>"], "-", ["Translator"], ["Wikipedia"], "-", ["More Add-ins", "more"]])
+        + `<div class="dlg ap ${c.app} pop" data-k="oad" style="left:130px;top:40px;width:540px;height:390px">
+            <div class="w-bar">Office Add-ins<span class="ctl"><i>✕</i></span></div>
+            <div class="oa-tabs"><span class="on">MY ADD-INS</span><span>ADMIN MANAGED</span><span data-k="sft">SHARED FOLDER</span><span style="margin-left:auto;font-weight:400;color:#0067c0">Refresh</span></div>
+            <div class="oa-body"><div class="pop on" data-k="oa-my"><p style="margin:0;color:#666">Add-ins you add will appear here.</p></div><div class="pop" data-k="oa-sf"><div class="oa-card" data-k="card"><span class="lg">${NIB}</span><b>qalamly</b><small>qalamly</small></div></div></div>
+            <div class="dlg-foot" style="background:#fff;border-top:1px solid #eee"><span class="bt blue" data-k="oadd">Add</span><span class="bt">Cancel</span></div></div>`, ["app"]),
+        [["w", 400], ["go", "xclose"], ["off", "app"], ["cl", "tb-app", "run", false], ["w", 800], ["go", "tb-app"], ["cl", "tb-app", "run"], ["on", "app"], ["w", 900],
+          ["go", "addins"], ["menu", "afly"], ["w", 400], ["go", "more"], ["off", "afly"], ["on", "oad"], ["w", 700],
+          ["go", "sft"], ["one", "sft", "on"], ["off", "oa-my"], ["on", "oa-sf"], ["w", 600], ["go", "card"], ["cl", "card", "sel"], ["w", 400], ["go", "oadd"], ["off", "oad"], ["on", "qbtn"], ["w", 1400]]],
+
+      [desk(c, office(c, { q: true }), ["app"]),
+        [["w", 400], ["go", "qbtn"], ["on", "pane"], ["w", 900], ["key", L.ready, "ok"], ["w", 2400]]],
+    ].map(([html, steps]) => ({ html, steps: expand(steps) }));
+  }
+
+  function expand(steps) {
+    const out = [];
+    for (const s of steps) {
+      if (s[0] === "go" || s[0] === "dbl" || s[0] === "rc") out.push(["m", s[1], s[2], s[3]], [{ go: "c", dbl: "d", rc: "r" }[s[0]]]);
+      else out.push(s);
+    }
+    return out;
+  }
+  const PAD_IN = 350, PAD_OUT = 1100;
+  const dur = (s) => ({ m: 650, c: 300, r: 300, d: 450, key: 950, w: s[1] || 0, t: 300 + 110 * (s[2] || "").length }[s[0]] || 0);
+
+  /* ─── player ─── */
+  function mount(root) {
+    const lang = (root.closest("[lang]") || document.documentElement).getAttribute("lang") || "uz";
+    const L = TX[lang] || TX.uz;
+    const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
+    const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor"/></svg>';
+    const REPLAY = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const FS = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+    root.innerHTML = `<div class="wg-head"><div class="wg-title"><i></i>${L.title}<span style="color:#8d929b;font-weight:500">· ${L.sub}</span></div>
+        <div class="wg-seg" role="tablist"><button type="button" data-app="word" class="on">Word</button><button type="button" data-app="excel">Excel</button></div></div>
+      <div class="wg-frame" tabindex="0" role="img"><div class="wg-screen"></div><button type="button" class="wg-big" aria-label="${L.play}"><span>${PLAY}</span></button></div>
+      <div class="wg-ctrl"><button type="button" class="wg-pp" aria-label="${L.play}">${PLAY}</button><div class="wg-bar"></div><span class="wg-time">0:00</span><button type="button" class="wg-fs" aria-label="${L.fs}" title="${L.fs}">${FS}</button></div>
+      <div class="wg-cap" aria-live="polite"><b></b><span></span></div>
+      <ol class="wg-ch"></ol><p class="wg-note">${L.note}</p>`;
+    const $ = (s) => root.querySelector(s);
+    const frame = $(".wg-frame"), screen = $(".wg-screen"), big = $(".wg-big"), pp = $(".wg-pp"), bar = $(".wg-bar"), time = $(".wg-time"), chs = $(".wg-ch");
+    let scale = 1, app = "word", list = [], durs = [], total = 0;
+    let si = 0, inT = 0, playing = false, started = false, ended = false, token = 0;
+    let cx = 400, cy = 250, cur, keyBox;
+
+    const fit = () => { scale = frame.clientWidth / 800 || 1; screen.style.transform = `scale(${scale})`; };
+    new ResizeObserver(fit).observe(frame);
+    fit();
+
+    const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    const fill = (s) => s.replace(/\{app\}/g, app === "word" ? "Word" : "Excel").replace(/\{file\}/g, app === "word" ? "qalamly.xml" : "qalamly-excel.xml").replace(/\{btn\}/g, L.btn[app]);
+
+    function build() {
+      const c = { app, A: app === "word" ? "Word" : "Excel", file: app === "word" ? "qalamly.xml" : "qalamly-excel.xml", L };
+      list = scenes(c);
+      durs = list.map((s) => PAD_IN + PAD_OUT + s.steps.reduce((a, x) => a + dur(x), 0));
+      total = durs.reduce((a, b) => a + b, 0);
+      bar.innerHTML = durs.map((d) => `<span style="flex:${d}"><i></i></span>`).join("");
+      chs.innerHTML = L.steps.map((s, i) => `<li><button type="button" data-i="${i}"><span><b>${fill(s[0])}.</b> ${fill(s[1])}</span></button></li>`).join("");
+    }
+
+    function render(i) {
+      screen.innerHTML = list[i].html + '<div class="wg-key"></div><svg class="wg-cur" viewBox="0 0 20 26"><path d="M2 2v19l5-4.5 3.4 7.3 3-1.4-3.3-7.1H17z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+      cur = screen.querySelector(".wg-cur"); keyBox = screen.querySelector(".wg-key");
+      place();
+      $(".wg-cap b").textContent = `${i + 1}/${list.length}`;
+      $(".wg-cap span").innerHTML = fill(L.steps[i][1]);
+      chs.querySelectorAll("li").forEach((li, j) => { li.classList.toggle("on", j === i); li.classList.toggle("done", j < i); });
+    }
+    const place = () => { cur.style.transform = `translate(${cx - 2}px,${cy - 2}px)`; };
+
+    function paint() {
+      const segs = bar.children;
+      for (let j = 0; j < segs.length; j++) segs[j].firstChild.style.width = (j < si ? 100 : j > si ? 0 : Math.min(100, inT / durs[j] * 100)) + "%";
+      let before = 0; for (let j = 0; j < si; j++) before += durs[j];
+      time.textContent = `${fmt(Math.min(total, before + inT))} / ${fmt(total)}`;
+    }
+
+    function setPlaying(v) {
+      playing = v;
+      root.classList.toggle("playing", v);
+      pp.innerHTML = v ? PAUSE : PLAY; pp.setAttribute("aria-label", v ? L.pause : L.play);
+      big.classList.remove("replay"); big.firstChild.innerHTML = PLAY;
+    }
+
+    // Wait `ms` of playing time, calling f(progress) each frame; rejects with STOP when superseded.
+    function span(ms, f) {
+      const my = token;
+      return new Promise((res, rej) => {
+        let t = 0, last = performance.now();
+        const tick = (now) => {
+          if (my !== token) return rej(STOP);
+          const dt = Math.min(now - last, 50); last = now;
+          if (playing && !root.offsetParent && !document.fullscreenElement) setPlaying(false); // its language tab was hidden
+          if (playing) { const d = Math.min(dt, ms - t); t += d; inT += d; }
+          if (f) f(ms ? Math.min(1, t / ms) : 1);
+          paint();
+          if (t >= ms) res(); else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    const q = (k) => screen.querySelector(`[data-k="${k}"]`);
+    const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+    let target = null;
+    function ring(right) {
+      const r = document.createElement("div");
+      r.className = "wg-ring" + (right ? " r" : "");
+      r.style.left = cx + "px"; r.style.top = cy + "px";
+      screen.appendChild(r); setTimeout(() => r.remove(), 500);
+      if (target) { const t = target; t.classList.add("k-act"); setTimeout(() => t.classList.remove("k-act"), 160); }
+    }
+
+    async function step(s) {
+      const [o, a, b, c2] = s, el = a ? q(a) : null;
+      switch (o) {
+        case "m": {
+          const r = el.getBoundingClientRect(), sr = screen.getBoundingClientRect();
+          const tx = (r.left + r.width / 2 - sr.left) / scale + (b || 0), ty = (r.top + r.height / 2 - sr.top) / scale + (c2 || 0);
+          const x0 = cx, y0 = cy;
+          screen.querySelectorAll(".hov").forEach((h) => h.classList.remove("hov"));
+          await span(dur(s), (p) => { const e = ease(p); cx = x0 + (tx - x0) * e; cy = y0 + (ty - y0) * e; place(); });
+          target = el;
+          if (el.matches(".mi, .rbig, .bs-l span")) el.classList.add("hov");
+          break;
+        }
+        case "c": case "r": ring(o === "r"); await span(dur(s)); break;
+        case "d": ring(); await span(150); ring(); await span(300); break;
+        case "on": el.classList.add("on"); break;
+        case "off": el.classList.remove("on"); break;
+        case "cl": el.classList.toggle(b, c2 !== false); break;
+        case "one": for (const x of el.parentElement.children) x.classList.toggle(b, x === el); break;
+        case "txt": el.innerHTML = b; break;
+        case "t": {
+          el.innerHTML = '<span class="caret"></span>';
+          await span(300);
+          for (let n = 1; n <= b.length; n++) { el.innerHTML = b.slice(0, n) + '<span class="caret"></span>'; await span(110); }
+          break;
+        }
+        case "key": {
+          keyBox.innerHTML = a.split(" + ").map((k) => `<kbd class="${b ? "ok" : ""}">${k}</kbd>`).join("");
+          await span(dur(s));
+          keyBox.innerHTML = "";
+          break;
+        }
+        case "menu": {
+          el.classList.add("on");
+          const w = el.offsetWidth, h = el.offsetHeight;
+          el.style.left = (cx + w + 4 > 798 ? cx - w : cx + 2) + "px";
+          el.style.top = (cy + h + 2 > 462 ? Math.max(4, cy - h) : cy + 2) + "px";
+          break;
+        }
+        case "sub": {
+          const p = q(b), m = p.closest(".cm");
+          el.classList.add("on");
+          el.style.left = (m.offsetLeft + m.offsetWidth - 4) + "px";
+          el.style.top = Math.min(462 - el.offsetHeight, m.offsetTop + p.offsetTop - 5) + "px";
+          break;
+        }
+        case "w": await span(a); break;
+      }
+    }
+
+    async function runFrom(i) {
+      token++;
+      const my = token;
+      started = true; ended = false; fit(); setPlaying(true);
+      try {
+        for (si = i; si < list.length; si++) {
+          inT = 0; render(si);
+          await span(PAD_IN);
+          for (const s of list[si].steps) await step(s);
+          await span(PAD_OUT);
+        }
+        if (my !== token) return;
+        si = list.length - 1; inT = durs[si]; ended = true;
+        setPlaying(false); paint();
+        big.classList.add("replay"); big.firstChild.innerHTML = REPLAY;
+        chs.querySelectorAll("li").forEach((li) => { li.classList.remove("on"); li.classList.add("done"); });
+      } catch (e) { if (e !== STOP) throw e; }
+    }
+
+    function toggle() {
+      if (!started || ended) runFrom(0);
+      else setPlaying(!playing);
+    }
+    function reset() { token++; started = false; ended = false; si = 0; inT = 0; cx = 400; cy = 250; setPlaying(false); build(); render(0); paint(); }
+
+    big.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    frame.addEventListener("click", toggle);
+    pp.addEventListener("click", toggle);
+    frame.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "k") { e.preventDefault(); toggle(); } });
+    bar.addEventListener("click", (e) => {
+      const r = bar.getBoundingClientRect(); let t = (e.clientX - r.left) / r.width * total, j = 0;
+      while (j < durs.length - 1 && t > durs[j]) t -= durs[j++];
+      runFrom(j);
+    });
+    chs.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { runFrom(+b.dataset.i); frame.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
+    root.querySelectorAll(".wg-seg button").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.app === app) return;
+      root.querySelectorAll(".wg-seg button").forEach((x) => x.classList.toggle("on", x === b));
+      const was = started; app = b.dataset.app; reset();
+      if (was) runFrom(0);
+    }));
+    $(".wg-fs").addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+    });
+
+    reset();
+  }
+
+  const init = () => document.querySelectorAll("[data-wg]").forEach(mount);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
