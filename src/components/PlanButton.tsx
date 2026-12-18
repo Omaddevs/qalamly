@@ -51,9 +51,15 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
   const chosen = tiers.find((x) => x.id === tier) ?? tiers[0];
   const base = tiers[0] ? tiers[0].price / Math.max(1, tiers[0].monthlyUnits) : 0;
   const maxUnits = tiers.reduce((n, x) => Math.max(n, x.monthlyUnits), 0);
-  const resets = st.billing?.usage.resetsAt ? new Date(st.billing.usage.resetsAt) : null;
+  // When the month's free units are gone, they come back on the 1st, not tomorrow.
+  const month = free?.month ?? null;
+  const monthOut = !!month && month.used >= month.limit;
+  const resetsAt = free?.resetsAt ?? st.billing?.usage.resetsAt;
+  const resets = resetsAt ? new Date(resetsAt) : null;
   const resetsText = resets && !Number.isNaN(resets.getTime())
-    ? t("pl.resets", { time: resets.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) }) : null;
+    ? t("pl.resets", {
+      time: monthOut ? resets.toLocaleDateString(locale) : resets.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+    }) : null;
 
   const goAccount = () => {
     setOpen(false);
@@ -115,7 +121,11 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
               {!st.pro ? (
                 <>
                   <div className="pl-bar" aria-hidden><i style={{ width: `${limit ? Math.round((left / limit) * 100) : 0}%` }} /></div>
-                  {resetsText ? <span className="pl-meter-foot">{resetsText}</span> : null}
+                  {resetsText ? (
+                    <span className="pl-meter-foot">
+                      {month ? `${t("pl.month", { n: Math.max(0, month.limit - month.used), limit: month.limit })} · ` : ""}{resetsText}
+                    </span>
+                  ) : null}
                 </>
               ) : null}
             </div>
@@ -126,7 +136,7 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
           {st.pending ? (
             <div className="pl-note"><Hourglass size={15} weight="fill" /><span>{t("pl.pending")}</span></div>
           ) : !st.pro && st.signedIn && free && left <= 0 ? (
-            <div className="pl-note warn"><Lightning size={15} weight="fill" /><span>{t("pl.empty")}</span></div>
+            <div className="pl-note warn"><Lightning size={15} weight="fill" /><span>{t(monthOut ? "pl.emptyMonth" : "pl.empty")}</span></div>
           ) : null}
 
           {!st.signedIn ? (

@@ -130,11 +130,11 @@ describe("accounts", () => {
     const u = res.json().user;
     expect(u.plan).toBe("pro");
     expect(u.subscriptions.word).toBeNull();
-    expect(u.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 340 });
+    expect(u.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 370 });
     expect(Math.round((Date.parse(u.subscriptions.excel.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
     // The add-in sees it too.
     const me = await t.app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${body.accessToken}` } });
-    expect(me.json().user.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 340 });
+    expect(me.json().user.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 370 });
     const set = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "set", product: "excel", expiresAt: "2099-01-01T00:00:00Z", units: 5 });
     expect(set.json().user.subscriptions.excel).toMatchObject({ unitsLeft: 5, expiresAt: "2099-01-01T00:00:00.000Z" });
     const end = await send("POST", `/admin/users/${body.user.id}/subscription`, { action: "end", product: "excel" });
@@ -227,7 +227,7 @@ describe("dashboard and settings", () => {
     t.s.settings.set("plans", { word: { price: 39_000, monthlyUnits: 120, freeDaily: 9 } });
     const plans = (await get("/admin/settings")).json().plans;
     expect(plans.word).toEqual({ ...(await get("/admin/settings")).json().defaultPlans.word, freeDaily: 9 });
-    expect(plans.word.tiers.basic).toEqual({ price: 49_000, monthlyUnits: 80 });
+    expect(plans.word.tiers.basic).toEqual({ price: 49_000, monthlyUnits: 90 });
   });
 
   it("changes each app's price and allowances", async () => {

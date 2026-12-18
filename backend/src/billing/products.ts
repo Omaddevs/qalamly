@@ -36,17 +36,20 @@ export interface TierPlan {
 }
 
 /**
- * Prices and allowances. What a unit costs us (2026-12): Claude Opus 5.5 at $4 in / $20 out per
- * 1M tokens; measured on real requests ≈ 900 input + 2 100 output tokens a unit (thinking
- * included) ≈ $0.028 ≈ 360 söm at 12 800 söm per $. With a 10% reserve (long chats, retries, the
- * dollar rate) and the bank's fee for paying Anthropic in dollars, ≈ 415 söm a unit.
- *
- * The units are set so that a subscriber who uses the whole month still leaves a profit after 4%
- * turnover tax, and the average one (about half) leaves ≈ 60%:
- *   basic     49 000 /  80 units → full use ≈ 33 200 (profit 28%), half ≈ 16 600 (62%)
- *   standard  99 000 / 170 units → full use ≈ 70 550 (profit 25%), half ≈ 35 300 (60%)
- *   pro      199 000 / 360 units → full use ≈ 149 400 (profit 21%), half ≈ 74 700 (58%)
- * The admin changes these in Sozlamalar (settings.ts).
+ * Söm one AI unit may cost us at most. Measured 2026-12-18 on Claude Sonnet 5.5 (me/quota.ts COST):
+ * ≈ 190 söm a unit over mixed work, 240 in Word chat, 360 in Excel chat, 400 for a heavy Excel
+ * report; with a 10% reserve, 440. A request that costs more takes more units (Quota.settle), so
+ * this holds whatever the request.
+ */
+export const UNIT_COST_SOM = 440;
+
+/**
+ * Prices and allowances. The units are set so that a subscriber who uses every one of them, each at
+ * UNIT_COST_SOM, still leaves a profit after 4% turnover tax:
+ *   basic     49 000 /  90 units → cost at most 39 600, profit ≥  7 400 (typically ≈ 28 000)
+ *   standard  99 000 / 185 units → cost at most 81 400, profit ≥ 13 600 (typically ≈ 56 000)
+ *   pro      199 000 / 380 units → cost at most 167 200, profit ≥ 23 800 (typically ≈ 111 000)
+ * Server and bank costs are not in it. The admin changes these in Sozlamalar (settings.ts).
  */
 export interface ProductPlan {
   tiers: Record<Tier, TierPlan>;
@@ -55,9 +58,9 @@ export interface ProductPlan {
 }
 
 export const DEFAULT_TIERS: Record<Tier, TierPlan> = {
-  basic: { price: 49_000, monthlyUnits: 80 },
-  standard: { price: 99_000, monthlyUnits: 170 },
-  pro: { price: 199_000, monthlyUnits: 360 },
+  basic: { price: 49_000, monthlyUnits: 90 },
+  standard: { price: 99_000, monthlyUnits: 185 },
+  pro: { price: 199_000, monthlyUnits: 380 },
 };
 
 export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeDaily">> = {

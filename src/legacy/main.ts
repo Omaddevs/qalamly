@@ -396,7 +396,7 @@ function sessionCall(path: string, body: unknown, done: (err: ApiErr | null) => 
 function errorText(err: ApiErr): string {
   if (err.status === 0) return t("errNet");
   let s = err.message || t("errGeneric");
-  if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED") s += " " + t("quotaMore");
+  if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED" || err.code === "FREE_MONTH_EXCEEDED" || err.code === "FREE_PAUSED") s += " " + t("quotaMore");
   return s;
 }
 

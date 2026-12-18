@@ -247,7 +247,7 @@ export interface UserDetail {
   user: AdminUser;
   quota: {
     day: string; used: number; limit: number; remaining: number; requests: number; resetsAt: string;
-    products: Record<Product, { free: { used: number; limit: number; remaining: number }; subscription: Subscription | null; available: number }>;
+    products: Record<Product, { free: { used: number; limit: number; remaining: number; month: { used: number; limit: number } | null; resetsAt: string }; subscription: Subscription | null; available: number }>;
   };
   plans: Record<Product, ProductPlan>;
   payments: Payment[];
@@ -318,7 +318,9 @@ export interface Overview {
     requests: number; units: number; inputTokens: number; outputTokens: number; users: number;
     prevRequests: number; prevUnits: number; today: { requests: number; units: number; users: number };
   };
-  money: { revenue: number; payments: number; prevRevenue: number; pending: number; subscribers: Partial<Record<Product, number>> };
+  money: { revenue: number; payments: number; prevRevenue: number; pending: number; subscribers: Partial<Record<Product, number>>;
+    /** What the AI cost in söm, and what is left after it and the tax; freeBudget covers the last 30 days. */
+    ai: { cost: number; subscription: number; free: number; perUnit: number; profit: number; freeBudget: { spent: number; limit: number } } };
   series: DayPoint[];
   methods: { google: number; telegram: number; password: number; email: number; phone: number };
   top: (MiniUser & { units: number; requests: number; tokens: number })[];
@@ -337,6 +339,13 @@ export interface Downloads {
   funnel: { downloaded: number; onPhone: number; installed: number; opened: number; signedUp: number };
 }
 
+export interface Economics {
+  usdRate: number;
+  freeMonthly: number;
+  freeFloor: number;
+  freeShare: number;
+}
+
 export interface Settings {
   plans: Record<Product, ProductPlan>;
   defaultPlans: Record<Product, ProductPlan>;
@@ -345,6 +354,10 @@ export interface Settings {
   check: CheckSettings;
   /** Devices per paid app (0: no limit) and device swaps allowed in 30 days (0: no limit). */
   devices: { limit: number; swaps: number };
+  /** What keeps the AI from costing more than it earns (backend/src/settings.ts). */
+  economics: Economics;
+  /** The most one AI unit may cost, in söm: a dearer request takes more units. */
+  unitCost: number;
   features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
   /** The bot, and the chat told about new payments and donations. */
@@ -514,6 +527,7 @@ export const admin = {
   audit: (page: number, action = "") => request<{ total: number; page: number; limit: number; items: AuditEntry[] }>("GET", `/audit?${qs({ page, action, limit: 50 })}`),
 
   settings: () => request<Settings>("GET", "/settings"),
+  saveEconomics: (e: Economics) => request<{ economics: Economics }>("PUT", "/settings/economics", e),
   saveDevices: (rules: Settings["devices"]) => request<{ devices: Settings["devices"] }>("PUT", "/settings/devices", rules),
   savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"] }>("PUT", "/settings/plans", plans),
   savePaymentsChat: (chatId: string | null) => request<{ chat: Settings["telegram"]["chat"] }>("PUT", "/settings/telegram", { chatId }),

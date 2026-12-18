@@ -62,6 +62,14 @@ function Body({ o }: { o: Overview }) {
         </button>
       </div>
 
+      <div className="ad-kpis two">
+        <Kpi icon={<Robot size={15} weight="bold" />} label={`AI xarajati (${o.days} kun)`} value={<>{fmt(o.money.ai.cost)} <small>soʻm</small></>}
+          foot={<>Obunachilar <b>{fmt(o.money.ai.subscription)}</b> · bepul <b>{fmt(o.money.ai.free)}</b>{o.money.ai.perUnit ? <> · 1 birlik <b>{fmt(o.money.ai.perUnit)}</b> soʻm</> : null}</>} />
+        <Kpi icon={<Money size={15} weight="bold" />} label={`Foyda (${o.days} kun)`}
+          value={<span className={o.money.ai.profit < 0 ? "ad-bad-ink" : undefined}>{fmt(o.money.ai.profit)} <small>soʻm</small></span>}
+          foot={<>4% soliq va AI xarajatidan keyin, serversiz · bepul AI byudjeti (30 kun): <b>{fmt(o.money.ai.freeBudget.spent)}</b> / {fmt(o.money.ai.freeBudget.limit)} soʻm</>} />
+      </div>
+
       <div className="ad-grid-2">
         <Card title="Yangi foydalanuvchilar" sub={`Oxirgi ${o.days} kun, kunlar boʻyicha (UTC)`}>
           <AreaChart data={o.series.map((d) => ({ day: d.day, value: d.signups }))} unit="ta yangi hisob" color="c1" />

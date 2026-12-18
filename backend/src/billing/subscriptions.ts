@@ -118,6 +118,11 @@ export class Subscriptions {
     return Number(res.changes) > 0;
   }
 
+  /** Take `units`, or all that is left when there are fewer (a request that cost more than expected). */
+  takeUpTo(userId: string, product: Product, units: number): void {
+    this.db.prepare("UPDATE subscriptions SET units_left = MAX(0, units_left - ?) WHERE user_id = ? AND product = ?").run(units, userId, product);
+  }
+
   giveBack(userId: string, product: Product, units: number): void {
     this.db.prepare("UPDATE subscriptions SET units_left = units_left + ? WHERE user_id = ? AND product = ?").run(units, userId, product);
   }

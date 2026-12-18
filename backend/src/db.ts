@@ -368,6 +368,22 @@ const MIGRATIONS: string[] = [
      visitor TEXT NOT NULL
    );
    CREATE INDEX downloads_day ON downloads(day);`,
+  // What the AI really cost (ai/pricing.ts), in millionths of a dollar, by day, app and who paid for
+  // it: a subscription or the free allowance, which has a budget (me/quota.ts). And the plans' new
+  // units (billing/products.ts), where the admin had saved the old defaults unchanged.
+  `CREATE TABLE ai_spend (
+     day      TEXT NOT NULL,
+     product  TEXT NOT NULL,
+     source   TEXT NOT NULL,
+     requests INTEGER NOT NULL DEFAULT 0,
+     units    INTEGER NOT NULL DEFAULT 0,
+     micros   INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (day, product, source)
+   );
+   UPDATE app_settings SET value = json_set(value, '$.word.tiers.basic.monthlyUnits', 90, '$.word.tiers.standard.monthlyUnits', 185, '$.word.tiers.pro.monthlyUnits', 380)
+     WHERE key = 'plans' AND json_extract(value, '$.word.tiers.basic.price') = 49000 AND json_extract(value, '$.word.tiers.basic.monthlyUnits') = 80 AND json_extract(value, '$.word.tiers.standard.price') = 99000 AND json_extract(value, '$.word.tiers.standard.monthlyUnits') = 170 AND json_extract(value, '$.word.tiers.pro.price') = 199000 AND json_extract(value, '$.word.tiers.pro.monthlyUnits') = 360;
+   UPDATE app_settings SET value = json_set(value, '$.excel.tiers.basic.monthlyUnits', 90, '$.excel.tiers.standard.monthlyUnits', 185, '$.excel.tiers.pro.monthlyUnits', 380)
+     WHERE key = 'plans' AND json_extract(value, '$.excel.tiers.basic.price') = 49000 AND json_extract(value, '$.excel.tiers.basic.monthlyUnits') = 80 AND json_extract(value, '$.excel.tiers.standard.price') = 99000 AND json_extract(value, '$.excel.tiers.standard.monthlyUnits') = 170 AND json_extract(value, '$.excel.tiers.pro.price') = 199000 AND json_extract(value, '$.excel.tiers.pro.monthlyUnits') = 360;`,
 ];
 
 export function migrate(db: Db): void {

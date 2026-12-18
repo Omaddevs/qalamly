@@ -1,7 +1,7 @@
 // Calls to Claude. The routes depend on the Ai interface only, so tests use a fake.
 //
 // Every request streams (no HTTP timeouts on long answers) and collects the final message.
-// Server-side fallbacks are on: if Claude Opus 5.5 declines a request on safety grounds,
+// Server-side fallbacks are on: if the model declines a request on safety grounds,
 // the API retries it on a fallback model inside the same call.
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -23,9 +23,18 @@ import { EXCEL_TOOLS, MAX_EXCEL_ACTIONS, parseExcelToolCall, type ExcelAction } 
 import { answerWorkbookReadTool, isWorkbookReadTool, WORKBOOK_READ_TOOLS, workbookForPrompt, type Workbook } from "./workbook.js";
 
 export interface Usage {
+  /** Input tokens not read from or written to the prompt cache. */
   input: number;
   output: number;
+  /** Tokens written to the prompt cache (1.25× the input price) and read from it (a twentieth of it). */
+  cacheWrite?: number;
+  cacheRead?: number;
 }
+
+const usageOf = (u: Anthropic.Beta.BetaUsage): Required<Usage> => ({
+  input: u.input_tokens, output: u.output_tokens,
+  cacheWrite: u.cache_creation_input_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0,
+});
 
 export interface AiText {
   text: string;
@@ -211,7 +220,11 @@ export class ClaudeAi implements Ai {
           max_tokens: params.maxTokens ?? MAX_TOKENS,
           betas: [FALLBACK_BETA],
           fallbacks: "default",
-          system: params.system,
+          // The tools and the system prompt (10–17k tokens) are the same for everyone: their own cache
+          // point lets the next chat of any user read them instead of paying for them again.
+          system: params.cache
+            ? [{ type: "text" as const, text: params.system, cache_control: { type: "ephemeral" as const } }]
+            : params.system,
           messages: params.messages,
           ...(params.tools ? { tools: params.tools } : {}),
           ...(params.cache ? { cache_control: { type: "ephemeral" as const } } : {}),
@@ -235,7 +248,7 @@ export class ClaudeAi implements Ai {
     return {
       text: textOf(msg),
       truncated: msg.stop_reason === "max_tokens",
-      usage: { input: msg.usage.input_tokens, output: msg.usage.output_tokens },
+      usage: usageOf(msg.usage),
     };
   }
 
@@ -280,7 +293,7 @@ export class ClaudeAi implements Ai {
     const queued = (n: number) => excel
       ? `Queued as action ${n}. It runs in the user's workbook when your answer ends, after the actions before it.`
       : `Queued as action ${n}. It runs in the user's document as a tracked change when your answer ends.`;
-    const usage: Usage = { input: 0, output: 0 };
+    const usage: Required<Usage> = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
     /** Pictures insert_image may name: the ones attached in the conversation. */
     const images = new Set(input.messages.flatMap((m) => (m.attachments ?? []).filter((a) => a.kind === "image").map((a) => a.name)));
     let text = "";
@@ -297,8 +310,11 @@ export class ClaudeAi implements Ai {
         { system: excel ? EXCEL_CHAT_SYSTEM : WORD_CHAT_SYSTEM, messages, effort: "medium", tools, cache: true },
         { signal: opts.signal, onText },
       );
-      usage.input += msg.usage.input_tokens;
-      usage.output += msg.usage.output_tokens;
+      const used = usageOf(msg.usage);
+      usage.input += used.input;
+      usage.output += used.output;
+      usage.cacheWrite += used.cacheWrite;
+      usage.cacheRead += used.cacheRead;
       const piece = textOf(msg);
       if (piece) text = text ? `${text}\n\n${piece}` : piece;
       const calls = msg.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");

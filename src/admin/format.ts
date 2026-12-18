@@ -72,6 +72,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.logout": "Hamma qurilmalardan chiqardi",
   "user.session_end": "Bitta sessiyani tugatdi",
   "user.device_swaps_reset": "Qurilma almashtirishlarini nolga tushirdi",
+  "settings.economics": "Xarajat himoyasini oʻzgartirdi",
   "settings.devices": "Qurilma limitini oʻzgartirdi",
   "user.reset_usage": "Bugungi limitni tikladi",
   "user.message": "Telegramda xabar yubordi",

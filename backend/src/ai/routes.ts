@@ -1,7 +1,7 @@
 // AI endpoints. Each needs a signed-in user and takes the request's units from the allowance of
 // the app it comes from (X-Qalam-App; an Excel workbook or a formula is always Excel): that app's
 // subscription, else its free units today. They are given back if the AI fails through no fault
-// of the user. Sizes are capped here, so no
+// of the user, and a request that cost us more than its units cover takes more (me/quota.ts). Sizes are capped here, so no
 // request can ship a huge document to the model.
 //
 //   POST /ai/chat          { messages: [{ role, text }], document?, selection?, word? }
@@ -27,7 +27,7 @@ import type { UserRow } from "../auth/users.js";
 import { productOf, type Product } from "../billing/products.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
-import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost } from "../me/quota.js";
+import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
@@ -190,19 +190,30 @@ function abortOnClose(reply: FastifyReply): AbortSignal {
 export async function aiRoutes(app: FastifyInstance, s: Services) {
   const AI_RATE_LIMIT = { rateLimit: { max: 30, timeWindow: "1 minute" } };
 
+  /**
+   * Units of a request that did not end well. The user gets them back when the AI failed; not when it
+   * declined, or when the user stopped the answer: those tokens are already paid for.
+   */
+  function giveBack(ticket: Ticket, err: unknown, signal: AbortSignal) {
+    const refused = err instanceof AppError && err.code === "AI_REFUSED";
+    const paidFor = refused || signal.aborted || (err instanceof AppError && err.code === "AI_BAD_OUTPUT");
+    if (paidFor) s.quota.recordEstimate(ticket);
+    if (!refused && !signal.aborted) s.quota.refund(ticket);
+  }
+
   /** Authenticate, check the AI is there, take the request's units, run, record tokens. */
   async function metered<T extends { usage: Usage }>(
-    req: FastifyRequest, cost: number, work: (ai: Ai, user: UserRow) => Promise<T>, product: Product = productOf(req),
+    req: FastifyRequest, cost: number, signal: AbortSignal, work: (ai: Ai, user: UserRow) => Promise<T>, product: Product = productOf(req),
   ): Promise<T> {
     const user = await requireUser(s, req);
     if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
     const ticket = s.quota.take(user, product, cost);
     try {
       const out = await work(s.ai, user);
-      s.quota.addTokens(ticket, out.usage.input, out.usage.output);
+      s.quota.settle(ticket, out.usage);
       return out;
     } catch (err) {
-      if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(ticket);
+      giveBack(ticket, err, signal);
       if (err instanceof AppError && err.cause) req.log.error({ err: err.cause }, "AI provider error");
       throw err;
     }
@@ -211,7 +222,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/chat", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
     const body = parseBody(chatBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, chatPrice(body), (ai) => ai.chat(body, { signal }), chatProduct(req, body));
+    const out = await metered(req, chatPrice(body), signal, (ai) => ai.chat(body, { signal }), chatProduct(req, body));
     return { message: { role: "assistant", text: out.text }, truncated: out.truncated, actions: out.actions };
   });
 
@@ -236,11 +247,11 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     };
     work(s.ai, signal, (text) => send("delta", { text }))
       .then((res) => {
-        s.quota.addTokens(ticket, res.usage.input, res.usage.output);
+        s.quota.settle(ticket, res.usage);
         send("done", done(res));
       })
       .catch((err: unknown) => {
-        if (!(err instanceof AppError && err.code === "AI_REFUSED")) s.quota.refund(ticket);
+        giveBack(ticket, err, signal);
         if (signal.aborted) return;
         const code = err instanceof AppError ? err.code : "INTERNAL";
         if (!(err instanceof AppError)) req.log.error({ err }, "AI stream failed");
@@ -265,7 +276,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/template/plan", { config: AI_RATE_LIMIT }, async (req, reply) => {
     const body = parseBody(templatePlanBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, COST.templatePlan, (ai) => ai.templatePlan(body, { signal }));
+    const out = await metered(req, COST.templatePlan, signal, (ai) => ai.templatePlan(body, { signal }));
     return { plan: out.plan };
   });
 
@@ -278,7 +289,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   app.post("/ai/write", { config: AI_RATE_LIMIT }, async (req, reply) => {
     const body = parseBody(writeBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, COST.write, (ai) => ai.write(body, { signal }));
+    const out = await metered(req, COST.write, signal, (ai) => ai.write(body, { signal }));
     return { text: out.text, truncated: out.truncated };
   });
 
@@ -302,14 +313,14 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
       return { issues: [] };
     }
     const signal = abortOnClose(reply);
-    const out = await metered(req, spellcheckCost(body.paragraphs), (ai) => ai.spellcheck(body, { signal }));
+    const out = await metered(req, spellcheckCost(body.paragraphs), signal, (ai) => ai.spellcheck(body, { signal }));
     return { issues: out.issues };
   });
 
   app.post("/ai/formula", { config: AI_RATE_LIMIT }, async (req, reply) => {
     const body = parseBody(formulaBody, req.body);
     const signal = abortOnClose(reply);
-    const out = await metered(req, COST.formula, (ai) => ai.formula(body, { signal }), "excel");
+    const out = await metered(req, COST.formula, signal, (ai) => ai.formula(body, { signal }), "excel");
     return { formula: out.formula, explanation: out.explanation };
   });
 
@@ -323,7 +334,7 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     }
     const signal = abortOnClose(reply);
     const texts = idx.map((i) => body.texts[i] as string);
-    const out = await metered(req, translateCost(texts), (ai) => ai.translate({ ...body, texts }, { signal }));
+    const out = await metered(req, translateCost(texts), signal, (ai) => ai.translate({ ...body, texts }, { signal }));
     const translations = [...body.texts];
     idx.forEach((i, k) => (translations[i] = out.translations[k] as string));
     return { translations };

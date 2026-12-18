@@ -104,7 +104,7 @@ describe("chat in Word", () => {
     expect(out.text).toBe("Sarlavhalarni qalin qilaman.");
     expect(deltas.join("")).toBe(out.text);
     expect(out.actions).toEqual([{ tool: "format_text", target: { type: "style", style: "Heading1" }, font: { bold: true } }]);
-    expect(out.usage).toEqual({ input: 200, output: 40 });
+    expect(out.usage).toMatchObject({ input: 200, output: 40 });
 
     expect(requests[0]?.tools?.length).toBe(WORD_TOOLS.length);
     expect(requests[0]?.messages[0]?.content).toContain("<document>\n[0] H1: Kirish\n</document>");

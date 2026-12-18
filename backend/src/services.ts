@@ -54,7 +54,7 @@ export function makeServices(
     users: new Users(db),
     sessions,
     devices: new Devices(db, sessions, subs, settings),
-    quota: new Quota(db, settings, subs),
+    quota: new Quota(db, settings, subs, config.ANTHROPIC_MODEL),
     subs,
     payments,
     paymentCheck: new PaymentCheck(payments, settings, deps.receipts ?? null),

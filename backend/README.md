@@ -141,9 +141,10 @@ Admin: `GET /admin/payments?status=`, `GET /admin/payments/:id/receipt`,
 - Limits: 40 chat messages of ≤ 8,000 characters, document ≤ 60,000, writer text ≤ 30,000,
   translation ≤ 5,000 characters in ≤ 100 items.
 - AI errors: `AI_NOT_CONFIGURED`, `AI_BUSY` (rate limit or overload; try again),
-  `AI_UNAVAILABLE`, `AI_REFUSED`, `AI_BAD_OUTPUT`, `QUOTA_EXCEEDED` (429).
+  `AI_UNAVAILABLE`, `AI_REFUSED`, `AI_BAD_OUTPUT`; 429: `QUOTA_EXCEEDED` (free units today),
+  `FREE_MONTH_EXCEEDED`, `FREE_PAUSED` (the budget for all free use), `SUB_UNITS_EXCEEDED`.
 
-Model: Claude Opus 5.5 (`ANTHROPIC_MODEL`), streamed, with server-side refusal fallbacks
+Model: Claude Sonnet 5.5 (`ANTHROPIC_MODEL`), streamed, with server-side refusal fallbacks
 (beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`): if the model declines a
 request on safety grounds, the API reruns it on a fallback model in the same call. Document
 text is passed inside `<document>` tags and the prompts tell the model to treat it as data,

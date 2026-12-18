@@ -66,9 +66,9 @@ describe("paying by card transfer", () => {
     expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
     expect(b.products[0]).toMatchObject({ periodDays: 30, freeDaily: 6 });
     expect(b.products[0].tiers).toEqual([
-      { id: "basic", price: 49_000, monthlyUnits: 80 },
-      { id: "standard", price: 99_000, monthlyUnits: 170 },
-      { id: "pro", price: 199_000, monthlyUnits: 360 },
+      { id: "basic", price: 49_000, monthlyUnits: 90 },
+      { id: "standard", price: 99_000, monthlyUnits: 185 },
+      { id: "pro", price: 199_000, monthlyUnits: 380 },
     ]);
     expect(b.cards).toEqual([{ id: "humo", number: "9860123456789012", holder: "Ali Valiyev" }]);
     expect(b.tail).toBeGreaterThanOrEqual(1);
@@ -89,7 +89,7 @@ describe("paying by card transfer", () => {
     expect(res.statusCode).toBe(201);
     const p = res.json().payment;
     const tail = (await t.app.inject({ url: "/billing", headers: auth })).json().tail;
-    expect(p).toMatchObject({ product: "excel", tier: "basic", status: "pending", amount: 49_000, payAmount: 49_000 + tail, units: 80 });
+    expect(p).toMatchObject({ product: "excel", tier: "basic", status: "pending", amount: 49_000, payAmount: 49_000 + tail, units: 90 });
     expect(t.tg.sent.at(-1)).toMatchObject({ chatId: "777" });
     expect(t.tg.sent.at(-1)?.text).toContain("Excel");
     // The same file again is not a second payment.
@@ -108,26 +108,25 @@ describe("paying by card transfer", () => {
     const me = (await t.app.inject({ url: "/me", headers: auth })).json().user;
     expect(me.plan).toBe("pro");
     expect(me.subscriptions.word).toBeNull();
-    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 80 });
+    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 90 });
 
     await chat({ "x-qalam-app": "excel" });
     const sub = (await t.app.inject({ url: "/me/subscription", headers: { ...auth, "x-qalam-app": "excel" } })).json();
-    expect(sub.usage.products.excel).toMatchObject({ free: { used: 0 }, subscription: { unitsLeft: 78 }, available: 84 });
+    expect(sub.usage.products.excel).toMatchObject({ free: { used: 0 }, subscription: { unitsLeft: 88 }, available: 88 });
 
     // Paying again while it runs adds the month and its units on top, here for a bigger plan.
     const again = (await pay({ product: "excel", tier: "pro", method: "humo", receipt: { data: png("2") } })).json().payment;
-    expect(again).toMatchObject({ tier: "pro", amount: 199_000, units: 360 });
+    expect(again).toMatchObject({ tier: "pro", amount: 199_000, units: 380 });
     expect(t.tg.sent.at(-1)?.text).toContain("Pro");
     await adminSend("POST", `/admin/payments/${again.id}/approve`);
     const next = (await t.app.inject({ url: "/me", headers: auth })).json().user.subscriptions.excel;
-    expect(next.unitsLeft).toBe(438);
+    expect(next.unitsLeft).toBe(468);
     expect(Math.round((Date.parse(next.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
   });
 
-  it("when the subscription's units run out, the free ones are next, then a clear error", async () => {
+  it("when the subscription's units run out, no free ones follow: a clear error", async () => {
     await adminSend("POST", `/admin/users/${userId}/subscription`, { action: "set", product: "word", expiresAt: "2099-01-01T00:00:00Z", units: 3 });
     expect((await chat()).statusCode).toBe(200); // subscription: 3 → 1
-    for (let i = 0; i < 3; i++) expect((await chat()).statusCode).toBe(200); // free: 6 → 0
     const over = await chat();
     expect(over.json().error.code).toBe("SUB_UNITS_EXCEEDED");
   });
@@ -163,9 +162,9 @@ describe("public price list", () => {
     expect(body.periodDays).toBe(30);
     expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
     expect(body.products[0].tiers).toEqual([
-      { id: "basic", price: 49_000, monthlyUnits: 80 },
-      { id: "standard", price: 99_000, monthlyUnits: 170 },
-      { id: "pro", price: 199_000, monthlyUnits: 360 },
+      { id: "basic", price: 49_000, monthlyUnits: 90 },
+      { id: "standard", price: 99_000, monthlyUnits: 185 },
+      { id: "pro", price: 199_000, monthlyUnits: 380 },
     ]);
     expect(body.products[0].freeDaily).toBe(6);
     expect(JSON.stringify(body)).not.toContain("number");

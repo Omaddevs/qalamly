@@ -39,7 +39,7 @@ const schema = z.object({
   TLS_KEY_FILE: optionalText,
 
   ANTHROPIC_API_KEY: optionalText,
-  ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
+  ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
   /** The small model that reads payment receipts (billing/check.ts). */
   RECEIPT_MODEL: z.string().default("claude-haiku-5-5"),
 

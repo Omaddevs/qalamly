@@ -27,7 +27,10 @@ export interface DayPoint {
   tokens: number;
 }
 
-export function overview(db: Db, days: number) {
+/** Turnover tax taken from each payment. */
+const TAX = 0.04;
+
+export function overview(db: Db, days: number, economy: { usdRate: number; freeBudget: { spent: number; limit: number } }) {
   const now = nowIso();
   const from = dayOf(Date.now() - (days - 1) * DAY_MS);
   const prevFrom = dayOf(Date.now() - (2 * days - 1) * DAY_MS);
@@ -109,6 +112,13 @@ export function overview(db: Db, days: number) {
   const moneyPrev = one<{ sum: number }>(`
     SELECT COALESCE(SUM(pay_amount), 0) AS sum FROM payments WHERE status = 'approved' AND reviewed_at >= :prevFrom AND reviewed_at < :from`,
   { prevFrom: `${prevFrom}T00:00:00.000Z`, from: `${from}T00:00:00.000Z` });
+  // What the AI cost in the period (ai/pricing.ts), counted since the ai_spend table exists.
+  const spend = db.prepare("SELECT source, SUM(micros) AS micros, SUM(units) AS units FROM ai_spend WHERE day >= ? GROUP BY source")
+    .all(from) as { source: string; micros: number; units: number }[];
+  const som = (micros: number) => Math.round((micros / 1e6) * economy.usdRate);
+  const costOf = (source: string) => som(spend.find((r) => r.source === source)?.micros ?? 0);
+  const cost = som(spend.reduce((n, r) => n + r.micros, 0));
+  const spentUnits = spend.reduce((n, r) => n + r.units, 0);
   const pending = one<{ n: number }>("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'");
   const byProduct = db.prepare(`
     SELECT product, COUNT(*) AS n FROM subscriptions WHERE expires_at > ? GROUP BY product`).all(now) as { product: string; n: number }[];
@@ -127,6 +137,10 @@ export function overview(db: Db, days: number) {
     },
     money: {
       revenue: money.sum, payments: money.n, prevRevenue: moneyPrev.sum, pending: pending.n,
+      ai: {
+        cost, subscription: costOf("subscription"), free: costOf("free"), perUnit: spentUnits ? Math.round(cost / spentUnits) : 0,
+        profit: Math.round(money.sum * (1 - TAX)) - cost, freeBudget: economy.freeBudget,
+      },
       subscribers: Object.fromEntries(byProduct.map((r) => [r.product, r.n])),
     },
     series,

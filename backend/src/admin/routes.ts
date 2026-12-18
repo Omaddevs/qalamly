@@ -9,7 +9,7 @@ import { donationAdminRoutes } from "../billing/donations.js";
 import { inboxAdminRoutes } from "../inbox/routes.js";
 import { checkOut, paymentOut, type PaymentRow } from "../billing/payments.js";
 import { readCheckSettings, saveCheckSettings } from "../billing/check.js";
-import { PERIOD_DAYS, PRODUCTS, TIERS } from "../billing/products.js";
+import { PERIOD_DAYS, PRODUCTS, TIERS, UNIT_COST_SOM } from "../billing/products.js";
 import { PAY_METHODS, digits } from "../settings.js";
 import { nowIso, tx } from "../db.js";
 import { AppError } from "../errors.js";
@@ -175,7 +175,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.get("/overview", async (req) => {
         const { days } = parseBody(z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }), req.query);
-        return overview(s.db, days);
+        return overview(s.db, days, { usdRate: s.settings.economics().usdRate, freeBudget: s.quota.freeBudget() });
       });
 
       a.get("/downloads", async (req) => {
@@ -538,6 +538,8 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           plans: s.settings.plans(),
           defaultPlans: s.settings.defaultPlans(),
           devices: s.settings.devices(),
+          economics: s.settings.economics(),
+          unitCost: UNIT_COST_SOM,
           periodDays: PERIOD_DAYS,
           cards: s.settings.cards(),
           check: { ...readCheckSettings(s.settings), model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY },
@@ -558,6 +560,17 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         s.settings.set("plans", body);
         audit(req, "settings.plans", null, { from: before, to: body });
         return { plans: s.settings.plans() };
+      });
+
+      a.put("/settings/economics", async (req) => {
+        const body = parseBody(z.object({
+          usdRate: z.number().int().min(1_000).max(1_000_000), freeMonthly: z.number().int().min(0).max(1_000_000),
+          freeFloor: z.number().int().min(0).max(1_000_000_000), freeShare: z.number().int().min(0).max(100),
+        }).strict(), req.body);
+        const before = s.settings.economics();
+        s.settings.set("economics", body);
+        audit(req, "settings.economics", null, { from: before, to: body });
+        return { economics: s.settings.economics() };
       });
 
       a.put("/settings/devices", async (req) => {

@@ -20,6 +20,20 @@ export interface DeviceRules {
   swaps: number;
 }
 
+/** What keeps the AI from costing more than it earns. */
+export interface Economics {
+  /** Söm a dollar costs us, for turning the AI's price into söm. */
+  usdRate: number;
+  /** Free units one account may use in one app in a calendar month (UTC). */
+  freeMonthly: number;
+  /** Söm all free use together may cost in 30 days, whatever the revenue: what trying the add-in is worth to us. */
+  freeFloor: number;
+  /** …or this percent of the last 30 days' revenue, when that is more. */
+  freeShare: number;
+}
+
+export const DEFAULT_ECONOMICS: Economics = { usdRate: 12_500, freeMonthly: 20, freeFloor: 50_000, freeShare: 10 };
+
 export type Plans = Record<Product, ProductPlan>;
 export type Cards = Partial<Record<PayMethod, PayCard>>;
 
@@ -86,6 +100,15 @@ export class AppSettings {
   devices(): DeviceRules {
     const saved = this.get<Partial<DeviceRules>>("devices") ?? {};
     return { limit: Math.min(num(saved.limit, 1), 10), swaps: Math.min(num(saved.swaps, 5), 100) };
+  }
+
+  economics(): Economics {
+    const saved = this.get<Partial<Economics>>("economics") ?? {};
+    const d = DEFAULT_ECONOMICS;
+    return {
+      usdRate: Math.max(1, num(saved.usdRate, d.usdRate)), freeMonthly: num(saved.freeMonthly, d.freeMonthly),
+      freeFloor: num(saved.freeFloor, d.freeFloor), freeShare: Math.min(100, num(saved.freeShare, d.freeShare)),
+    };
   }
 
   cards(): Cards {

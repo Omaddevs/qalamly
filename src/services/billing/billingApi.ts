@@ -41,7 +41,8 @@ export interface Subscription {
 }
 
 export interface ProductQuota {
-  free: { used: number; limit: number; remaining: number };
+  /** `month`: the free units of this calendar month (null: the account has its own daily limit). */
+  free: { used: number; limit: number; remaining: number; month?: { used: number; limit: number } | null; resetsAt?: string };
   subscription: Subscription | null;
   available: number;
 }

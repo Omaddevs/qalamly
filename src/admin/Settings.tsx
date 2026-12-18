@@ -3,8 +3,8 @@
 // and the admin password.
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle, DeviceMobile, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
-import { admin, AdminError, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
+import { CheckCircle, Coins, DeviceMobile, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
+import { admin, AdminError, type Economics, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
 
@@ -15,7 +15,7 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
       <PageHead title="Sozlamalar" sub="Narxlar, server holati va admin paroli (toʻlov kartalari — Toʻlovlar sahifasida)" />
       {s.error && !s.data ? <ErrorBox error={s.error} onRetry={s.reload} /> : !s.data ? <Skeleton h={260} /> : (
         <div className="ad-grid-2">
-          <Plans initial={s.data.plans} defaults={s.data.defaultPlans} days={s.data.periodDays} />
+          <Plans initial={s.data.plans} defaults={s.data.defaultPlans} days={s.data.periodDays} unitCost={s.data.unitCost} />
           <Card title="Server holati">
             <ul className="ad-status">
               <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : "ANTHROPIC_API_KEY yoʻq"} />
@@ -26,12 +26,48 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
               <li><span /> <b>Manzil</b> <span className="ad-muted">{s.data.server.publicUrl} · {s.data.server.env}</span></li>
             </ul>
           </Card>
+          <EconomicsCard initial={s.data.economics} />
           <DeviceRulesCard initial={s.data.devices} />
           <TelegramChat telegram={s.data.telegram} botReady={s.data.features.telegram} onSaved={s.reload} />
           <Password changedAt={s.data.adminPasswordChangedAt} onOut={onOut} />
         </div>
       )}
     </div>
+  );
+}
+
+/** The limits that keep the AI from costing more than it earns. */
+function EconomicsCard({ initial }: { initial: Economics }) {
+  const [e, setE] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const { busy, run } = useAction();
+  const changed = JSON.stringify(e) !== JSON.stringify(saved);
+  const set = (k: keyof Economics, v: string) => setE((cur) => ({ ...cur, [k]: Math.max(0, Math.round(Number(v) || 0)) }));
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const res = await run(() => admin.saveEconomics(e), "Xarajat himoyasi saqlandi");
+    if (res) { setSaved(res.economics); setE(res.economics); }
+  };
+  return (
+    <Card title={<><Coins size={17} /> Xarajat himoyasi</>} sub="Bepul AI obuna foydasini yeb qoʻymasligi uchun">
+      <form onSubmit={save} className="ad-tg-chat">
+        <Field label="Bepul birlik (oyiga, har ilovada)" hint="Kunlik bepul limitdan tashqari. Shaxsiy limiti bor hisoblarga taʼsir qilmaydi.">
+          <input className="ad-input" type="number" min={0} value={e.freeMonthly} onChange={(x) => set("freeMonthly", x.target.value)} />
+        </Field>
+        <Field label="Bepul AI byudjeti (30 kun, soʻm)" hint="Hamma bepul foydalanuvchilar uchun jami. Tugasa, bepul AI toʻxtaydi.">
+          <input className="ad-input" type="number" min={0} step={1000} value={e.freeFloor} onChange={(x) => set("freeFloor", x.target.value)} />
+        </Field>
+        <Field label="…yoki tushumning foizi" hint="30 kunlik tushumning shu foizi koʻproq boʻlsa, byudjet shu boʻladi.">
+          <input className="ad-input" type="number" min={0} max={100} value={e.freeShare} onChange={(x) => set("freeShare", x.target.value)} />
+        </Field>
+        <Field label="Dollar kursi (soʻm)" hint="Bank komissiyasi bilan. AI xarajati shu kursda hisoblanadi — kurs oʻzgarsa, yangilang.">
+          <input className="ad-input" type="number" min={1000} step={50} value={e.usdRate} onChange={(x) => set("usdRate", x.target.value)} />
+        </Field>
+        <div className="ad-tg-btns">
+          <button className="ad-btn ad-btn-primary" disabled={busy || !changed}>Saqlash</button>
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -112,16 +148,14 @@ function Status({ ok, label, detail }: { ok: boolean; label: string; detail?: st
   );
 }
 
-/** Söm a unit costs us: Opus 5.5 ≈ 360, with a 10% reserve and the bank's dollar fee ≈ 415 (backend/src/billing/products.ts). */
-const COST_PER_UNIT = 415;
 /** Turnover tax taken from each payment. */
 const TAX = 0.04;
 
 /** Profit as a share of the price when the subscriber uses `share` of the month's units. */
-const margin = (t: TierPlan, share: number) =>
-  t.price ? Math.round(((t.price * (1 - TAX) - t.monthlyUnits * share * COST_PER_UNIT) / t.price) * 100) : 0;
+const margin = (t: TierPlan, share: number, unitCost: number) =>
+  t.price ? Math.round(((t.price * (1 - TAX) - t.monthlyUnits * share * unitCost) / t.price) * 100) : 0;
 
-function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPlan>; defaults: Record<Product, ProductPlan>; days: number }) {
+function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product, ProductPlan>; defaults: Record<Product, ProductPlan>; days: number; unitCost: number }) {
   const [plans, setPlans] = useState(initial);
   const [saved, setSaved] = useState(initial);
   useEffect(() => { setSaved(initial); setPlans(initial); }, [initial]);
@@ -143,7 +177,7 @@ function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPl
           {TIERS.map((t) => {
             const x = plans[p].tiers[t];
             const d = defaults[p].tiers[t];
-            const full = margin(x, 1);
+            const full = margin(x, 1, unitCost);
             return (
               <div key={t}>
                 <div className="ad-form-row">
@@ -155,7 +189,7 @@ function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPl
                   </Field>
                 </div>
                 <p className={`ad-small ${full < 0 ? "ad-bad-ink" : "ad-muted"}`}>
-                  Foyda: toʻliq ishlatsa {full}%, yarmini ishlatsa {margin(x, 0.5)}% · birligi {fmt(x.price / Math.max(1, x.monthlyUnits))} soʻm
+                  Kamida foyda: toʻliq ishlatsa {full}%, yarmini ishlatsa {margin(x, 0.5, unitCost)}% · birligi {fmt(x.price / Math.max(1, x.monthlyUnits))} soʻm
                 </p>
               </div>
             );
@@ -168,7 +202,7 @@ function Plans({ initial, defaults, days }: { initial: Record<Product, ProductPl
         </div>
       ))}
       <p className="ad-muted ad-small">
-        Hisob: 1 birlik ≈ {COST_PER_UNIT} soʻm xarajat (Opus 5.5 ≈ 360 + zaxira va bank), aylanma soligʻi {TAX * 100}%. Foyda narxdan foizda.
+        Hisob: 1 birlik koʻpi bilan {unitCost} soʻm xarajat (qimmatroq soʻrovdan koʻproq birlik yechiladi), aylanma soligʻi {TAX * 100}%. Foyda narxdan foizda.
         Taxminan: tarjima 1, yozish 1, chat 2+, shablon boʻlimi 3, skan 2+ birlik.
       </p>
       <div className="ad-row-gap">

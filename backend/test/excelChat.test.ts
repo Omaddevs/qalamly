@@ -136,7 +136,7 @@ describe("chat in Excel", () => {
     const out = await new ClaudeAi("key", "m", client).chat(input);
     expect(out.actions).toEqual([{ tool: "write_cells", range: "A5", values: [["Jami", "=SUM(B2:B4)"]] }]);
     expect(requests[0]?.tools?.length).toBe(EXCEL_TOOLS.length);
-    expect(String(requests[0]?.system)).toContain("Excel");
+    expect(requests[0]?.system).toMatchObject([{ text: expect.stringContaining("Excel"), cache_control: { type: "ephemeral" } }]);
     expect(requests[0]?.messages[0]?.content).toContain("<workbook>\nWorkbook: 2 sheets");
     expect(requests[1]?.messages.at(-1)?.content).toMatchObject([
       { tool_use_id: "t1", content: expect.stringContaining("workbook") },
