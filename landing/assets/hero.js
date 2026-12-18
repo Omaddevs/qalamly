@@ -22,8 +22,7 @@
   const scrib = $(".hx-scrib", rot);
   for (const w of words) {
     const b = w.querySelector("b");
-    const text = b.textContent;
-    b.textContent = "";
+    const text = b.dataset.name;
     [...text].forEach((c, i) => {
       const s = document.createElement("span");
       s.className = "ch";
@@ -170,6 +169,8 @@
   // Only the window's transform is written, and only while it is still moving: no style
   // recalculation of the hero on every frame.
   const tilt = $("#hx-tilt");
+  // Next to the headline (wide screens) the window also stands at a slight angle.
+  const beside = matchMedia("(min-width: 1101px)");
   let mx = 0, my = 0, rx = 18, ry = 0, scrollP = 0;
   const readScroll = () => {
     const top = showEl.getBoundingClientRect().top;
@@ -202,7 +203,7 @@
         render(elapsed);
       }
       const trx = 18 * (1 - ease(scrollP)) - my * 5;
-      const tryy = mx * 7;
+      const tryy = mx * 7 + (beside.matches ? -7 : 0);
       if (Math.abs(trx - rx) > 0.01 || Math.abs(tryy - ry) > 0.01) {
         rx += (trx - rx) * 0.09;
         ry += (tryy - ry) * 0.09;
@@ -223,7 +224,4 @@
   document.fonts?.ready.then(measure);
   let resizeId;
   addEventListener("resize", () => { clearTimeout(resizeId); resizeId = setTimeout(measure, 150); });
-
-  // site.js calls this after a language change: the texts changed, so play the scene again.
-  window.qalamHero = { refresh: () => show(cur) };
 })();

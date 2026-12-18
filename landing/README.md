@@ -1,22 +1,35 @@
 # qalamly — landing
 
-Static site for the Word and Excel add-ins: no build step, no third-party requests
-(fonts are self-hosted). Three pages, each in Uzbek, Russian and English:
+Static site for the Word and Excel add-ins, no third-party requests (fonts are self-hosted).
+The Uzbek pages are written here; `npm run site:build` writes the whole site to `dist-site/`, with the
+Russian and English pages at `/ru/` and `/en/`. To see it: `npx serve dist-site` or
+`python3 -m http.server -d dist-site`.
 
 | File | What |
 |---|---|
 | `index.html` | Landing page |
 | `privacy.html` | Privacy policy (AppSource requires one) |
 | `support.html` | Install guide, beta manifest instructions, troubleshooting (AppSource requires a support URL) |
-| `assets/site.js` | Russian and English texts, language switch, product mock, tabs, menu |
+| `assets/site.js` | Language menu, product mock, tabs, install buttons, prices |
+| `texts.mjs` | Russian and English texts (build only, not published) |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/hero.js`, `assets/hero.css` | The hero: one window that turns into Word, Excel and PowerPoint |
+| `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
 | `assets/excel.css` | The app stage (`.xl`, colours as `--st-*` variables) and the Excel section (`#excel`) |
 | `assets/stage.css` | The Word (`#word`) and PowerPoint (`#powerpoint`) stages: their colours and canvases |
 | `assets/stage.js` | Plays the live chat demo of every stage; the tool cards light up under the pointer |
 
-The Uzbek text is in the HTML. Russian and English are in `assets/site.js` (`T.ru`, `T.en`),
-keyed by each element's `data-i18n`. `?lang=ru` opens a page in a given language.
+The Uzbek text is in the HTML. Russian and English are in `texts.mjs` (`T.ru`, `T.en`), keyed by each
+element's `data-i18n`.
+
+## Search engines
+
+`scripts/build-site.mjs` adds to every page its canonical address, hreflang links, social preview
+(`assets/og-*.png`, drawn from `assets-src/og.html`) and structured data, and writes `robots.txt` and
+`sitemap.xml`. Russian and English titles and descriptions are at the top of that script; the Uzbek
+ones are in the pages. The site's Uzbek is in the common spelling (oʻ, gʻ, sh, ch), because that is what people
+type into Google; the add-in itself keeps the new Latin (ö, ğ, ş, ç).
+Never choose the language from the browser's language: Googlebot's browser is English.
 
 ## Before publishing
 
@@ -28,7 +41,9 @@ keyed by each element's `data-i18n`. `?lang=ru` opens a page in a given language
 
    `landing/manifest.xml` is generated, not committed.
 2. **Store link.** Once the add-in is approved in AppSource, set `STORE_URL` at the top of
-   `assets/site.js`: every “Add to Word” button then opens the store and the beta box disappears.
+   `assets/site.js`: every install button then opens the store, and the download steps (`data-beta`,
+   `data-dev`) give way to the store walkthrough (`data-store`). Rewrite `how.1.d`, `bc.3.p`, `hx.note` and
+   `faq.a1` then: they describe the download.
 3. **Contacts.** Telegram links point to `t.me/omadbek_egamberdiyev` (support) and `t.me/qalamai_uz`
    (channel). Change them in the three HTML files if needed.
 4. **Privacy policy.** Written from what the backend actually stores. Have it checked against

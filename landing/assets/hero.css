@@ -243,3 +243,68 @@
 
 /* hovering the window holds the scene where it is */
 .hx.paused .hx-scene *, .hx.paused .hx-chat, .hx.paused .hx-chat * { animation-play-state: paused !important; }
+
+/* ───────── headline and window side by side ───────── */
+.hx .play-ic { width: 20px; height: 20px; }
+.hx-points { display: grid; gap: 13px; margin: 30px 0 0; padding: 0; list-style: none; text-align: left; font-size: 17.5px; line-height: 1.4; color: var(--text); }
+.hx-points li { display: flex; align-items: flex-start; gap: 12px; }
+.hx-points svg { flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--brand); color: var(--ink); }
+.hx-os { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0 -12px; }
+.hx-os a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: none; transition: background .2s, color .2s; }
+.hx-os a:hover { background: rgba(16,24,40,.05); color: var(--ink); }
+.hx-os svg { width: 16px; height: 16px; }
+.hx-os a.me { color: var(--ink); }
+.hx .play-note { color: var(--text-2); }
+
+@media (min-width: 1101px) {
+  .nav .bar { max-width: 1240px; }
+  .hx { padding: 150px 48px 34px; }
+  .hx-bg::after { content: ""; position: absolute; right: -6%; top: 120px; width: 70%; height: 900px; background: radial-gradient(closest-side, rgba(198,244,50,.5), rgba(198,244,50,.16) 55%, transparent); }
+  .hx-blob.b2 { left: -14%; opacity: .55; }
+  .hx-main { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; max-width: 1240px; min-height: min(660px, calc(100vh - 220px)); margin: 0 auto; }
+  .hx-copy { text-align: left; }
+  .hx .h1 { font-size: clamp(44px, 4.35vw, 62px); line-height: 1.04; }
+  .hx-rot { margin-left: 0; }
+  .hx-l2 > [data-i18n="hx.pre"]:not(:empty) { display: block; }
+  .hx .play-wrap { margin-top: 36px; }
+  .hx-show { width: 100%; margin: 0; }
+  .hx-body { grid-template-columns: minmax(0, 1fr) 244px; height: 410px; }
+  .hx-scene { padding: 20px; }
+  .hx-page { padding: 28px 26px; margin-bottom: -20px; }
+  .hx-grid-t { grid-template-columns: 20px 1fr .8fr 1fr 1.2fr; font-size: 11.5px; }
+  .hx-grid-t > span:nth-child(6n + 5) { display: none; }
+  .hx-grid-t > span { padding: 0 6px; }
+  .hx-deck { grid-template-columns: 56px 1fr; gap: 12px; }
+  .hx-chip.s1 { left: -22px; top: -30px; }
+  .hx-chip.s3 { right: -14px; top: -30px; }
+  .hx-chip.s2 { left: -34px; top: 74%; }
+  .hx-chip.s4 { right: -18px; top: 70%; }
+  .hx-dock { margin-top: 30px; }
+  .hx .bento { margin-top: 84px; }
+}
+@media (max-width: 1100px) {
+  .hx-points { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+  .hx-os { justify-content: center; margin-left: 0; }
+}
+@media (max-width: 760px) { .hx-points { font-size: 16px; } }
+.hx-copy .play-wrap { position: relative; }
+@media (min-width: 1101px) {
+  .hx-points { margin-top: 42px; }
+  .hx-chip.s4 { top: 94%; }
+  .hx-slide { padding: 9% 8%; }
+  .hx-slide h4 { max-width: 62%; font-size: 21px; }
+  .hx-slide p { display: none; }
+}
+@media (min-width: 1101px) and (max-width: 1280px) {
+  .hx-deck { grid-template-columns: 1fr; }
+  .hx-thumbs { display: none; }
+  .hx-points { font-size: 16px; }
+}
+@media (min-width: 1101px) {
+  /* "Умный AI-помощник" stays on one line */
+  html[lang="ru"] .hx .h1 { font-size: clamp(38px, 3.5vw, 51px); }
+  html[lang="ru"] .hx .h1 [data-i18n="hx.l1"] { white-space: nowrap; }
+}
+@media (min-width: 1101px) and (max-width: 1320px) { .hx-chip.s2 { display: none; } }
+/* The headline is there from the first paint (it is the largest thing on the page): it does not wait for a script. */
+.hx-copy .reveal { opacity: 1; transform: none; transition: none; }

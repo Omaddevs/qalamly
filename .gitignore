@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-admin/
+dist-site/
 coverage/
 *.log
 .DS_Store
@@ -13,6 +14,7 @@ __pycache__/
 qalam-ai/
 manifest.prod.xml
 landing/manifest.xml
+landing/manifest-excel.xml
 
 # production secrets
 deploy/server.env

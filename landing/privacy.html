@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Maxfiylik siyosati — qalamly</title>
-  <meta name="description" content="qalamly Word va Excel plaginining maxfiylik siyosati: qanday maʼlumotlar yiğiladi, nima uçun va qancha saqlanadi.">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta name="description" content="qalamly Word va Excel plaginining maxfiylik siyosati: qanday ma'lumotlar yig'iladi, nima uchun kerak va qancha saqlanadi.">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/fonts.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=5">
+  <link rel="stylesheet" href="assets/site.css?v=7">
 </head>
-<body data-title="pv.title">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs><linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
   <symbol id="nib" viewBox="-8 -8 216 366"><path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/><path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></symbol>
@@ -24,12 +25,12 @@
       <div class="lang">
         <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
         <div class="lang-menu" role="menu" hidden>
-          <button type="button" role="menuitemradio" data-set-lang="uz" aria-checked="true">Oʻzbekça <b>UZ</b></button>
-          <button type="button" role="menuitemradio" data-set-lang="ru" aria-checked="false">Русский <b>RU</b></button>
-          <button type="button" role="menuitemradio" data-set-lang="en" aria-checked="false">English <b>EN</b></button>
+          <a role="menuitemradio" data-set-lang="uz" href="/privacy.html" hreflang="uz" aria-checked="true">Oʻzbekcha <b>UZ</b></a>
+          <a role="menuitemradio" data-set-lang="ru" href="/ru/privacy.html" hreflang="ru" aria-checked="false">Русский <b>RU</b></a>
+          <a role="menuitemradio" data-set-lang="en" href="/en/privacy.html" hreflang="en" aria-checked="false">English <b>EN</b></a>
         </div>
       </div>
-      <a class="btn btn-soft" href="./" style="display:inline-flex" data-i18n="doc.back">Boş sahifa</a>
+      <a class="btn btn-soft" href="./" style="display:inline-flex" data-i18n="doc.back">Bosh sahifa</a>
     </div>
   </div></div>
 </header>
@@ -38,48 +39,48 @@
   <span class="pill-label" data-i18n="pv.eyebrow">Hujjat</span>
   <h1 class="h2" data-i18n="pv.title">Maxfiylik <em>siyosati</em></h1>
 
-  <!-- ─────────── O'zbekça ─────────── -->
+  <!-- ─────────── O'zbekcha ─────────── -->
   <article data-lang="uz" class="on" lang="uz">
-    <p class="updated">Oxirgi yangilaniş: 2026-yil 17-dekabr</p>
+    <p class="updated">Oxirgi yangilanish: 2026-yil 17-dekabr</p>
     <h3>1. Biz kimmiz</h3>
-    <p>Uşbu siyosat Microsoft Word va Excel uçun „qalamly" plagini (keyingi örinlarda — „plagin"), uning serveri va ushbu saytga taalluqli. Savollar böyiça biz bilan <a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener">Telegram</a> orqali boğlaning.</p>
+    <p>Ushbu siyosat Microsoft Word va Excel uchun „qalamly" plagini (keyingi oʻrinlarda — „plagin"), uning serveri va ushbu saytga taalluqli. Savollar boʻyicha biz bilan <a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener">Telegram</a> orqali bogʻlaning.</p>
 
-    <h3>2. Qanday maʼlumotlarni yiğamiz</h3>
+    <h3>2. Qanday maʼlumotlarni yigʻamiz</h3>
     <ul>
-      <li><b>Hisob maʼlumotlari:</b> ism, email yoki telefon raqami, parolning xeşi (parolning özi saqlanmaydi). Google yoki Telegram orqali kirsangiz — ularning hisob identifikatori, ism va profil rasmi havolasi.</li>
-      <li><b>Sessiya maʼlumotlari:</b> kirişni saqlab turuvçi tokenning xeşi, brauzer turi (User-Agent) va IP manzil — xavfsizlik uçun.</li>
-      <li><b>Foydalaniş hisobi:</b> kunlik AI sörovlar soni va işlatilgan tokenlar soni — tarif limitlari uçun. Sörovlar matni bu hisobda saqlanmaydi.</li>
-      <li><b>Qurilma va ilova:</b> plagin yaratgan tasodifiy qurilma identifikatori, ilova (Word yoki Excel), Office platformasi va versiyasi, operatsion tizim, brauzer, vaqt zonasi va undan aniqlangan mamlakat — pullik obunani bitta qurilmaga boğlaş, xavfsizlik va nosozliklarni tuzatiş uçun.</li>
-      <li><b>Tölovlar:</b> tanlangan ilova va tarif, summa, tölov usuli, sana va siz yuklagan tölov çeki (rasm yoki PDF). Çekda karta raqamining bir qismi, ism va tranzaksiya raqami bölişi mumkin; u tölovni tekşiriş va takroriy işlatilişining oldini oliş uçun kerak. Karta maʼlumotlaringizni biz alohida söramaymiz va saqlamaymiz.</li>
-      <li><b>Yordam xizmati:</b> yordam bölimida yozgan xabarlaringiz, biriktirgan rasmlar (masalan, skrinşot) va xabar yuborilgan ilova, platforma va versiya.</li>
+      <li><b>Hisob maʼlumotlari:</b> ism, email yoki telefon raqami, parolning xeshi (parolning oʻzi saqlanmaydi). Google yoki Telegram orqali kirsangiz — ularning hisob identifikatori, ism va profil rasmi havolasi.</li>
+      <li><b>Sessiya maʼlumotlari:</b> kirishni saqlab turuvchi tokenning xeshi, brauzer turi (User-Agent) va IP manzil — xavfsizlik uchun.</li>
+      <li><b>Foydalanish hisobi:</b> kunlik AI soʻrovlar soni va ishlatilgan tokenlar soni — tarif limitlari uchun. Soʻrovlar matni bu hisobda saqlanmaydi.</li>
+      <li><b>Qurilma va ilova:</b> plagin yaratgan tasodifiy qurilma identifikatori, ilova (Word yoki Excel), Office platformasi va versiyasi, operatsion tizim, brauzer, vaqt zonasi va undan aniqlangan mamlakat — pullik obunani bitta qurilmaga bogʻlash, xavfsizlik va nosozliklarni tuzatish uchun.</li>
+      <li><b>Toʻlovlar:</b> tanlangan ilova va tarif, summa, toʻlov usuli, sana va siz yuklagan toʻlov cheki (rasm yoki PDF). Chekda karta raqamining bir qismi, ism va tranzaksiya raqami boʻlishi mumkin; u toʻlovni tekshirish va takroriy ishlatilishining oldini olish uchun kerak. Karta maʼlumotlaringizni biz alohida soʻramaymiz va saqlamaymiz.</li>
+      <li><b>Yordam xizmati:</b> yordam boʻlimida yozgan xabarlaringiz, biriktirgan rasmlar (masalan, skrinshot) va xabar yuborilgan ilova, platforma va versiya.</li>
     </ul>
 
     <h3>3. Hujjatingiz matni</h3>
-    <p>Plagin hujjatni özi serverga yubormaydi. Matn faqat siz AI amalini (chat, tarjima, yozuvçi, şablon) işga tuşirganingizda va faqat siz tanlagan qism (belgilangan matn yoki „butun hujjat" tanlansa — hujjat matni) yuboriladi. Biriktirgan fayllaringiz ham faqat şu sörov uçun yuboriladi.</p>
-    <p>Server bu matnni javob tayyorlaş uçun AI xizmatiga uzatadi va <b>hujjat mazmunini, sörov va javob matnini öz bazasida saqlamaydi</b> — faqat AI Chat suhbatlari va vositalar natijalari hisobingizning «Tarix»ida saqlanadi (5-bölim). Kirill ↔ Lotin konvertatsiyasi va formatlaş butunlay kompyuteringizda bajariladi, matn heç qayerga yuborilmaydi.</p>
+    <p>Plagin hujjatni oʻzi serverga yubormaydi. Matn faqat siz AI amalini (chat, tarjima, yozuvchi, shablon) ishga tushirganingizda va faqat siz tanlagan qism (belgilangan matn yoki „butun hujjat" tanlansa — hujjat matni) yuboriladi. Biriktirgan fayllaringiz ham faqat shu soʻrov uchun yuboriladi.</p>
+    <p>Server bu matnni javob tayyorlash uchun AI xizmatiga uzatadi va <b>hujjat mazmunini, soʻrov va javob matnini oʻz bazasida saqlamaydi</b> — faqat AI Chat suhbatlari va vositalar natijalari hisobingizning «Tarix»ida saqlanadi (5-boʻlim). Kirill ↔ Lotin konvertatsiyasi va formatlash butunlay kompyuteringizda bajariladi, matn hech qayerga yuborilmaydi.</p>
 
-    <h3>4. Uçinçi tomon xizmatlari</h3>
+    <h3>4. Uchinchi tomon xizmatlari</h3>
     <ul>
-      <li><b>Anthropic (Claude)</b> — AI javoblarini tayyorlaydi. Unga faqat yuqoridagi sörov matni yuboriladi; çeklarni avtomatik tekşiriş yoqilgan bölsa — tölov çeki ham, uni öqiş uçun. API orqali yuborilgan maʼlumotlar Anthropic'ning tijorat şartlariga muvofiq işlanadi va modelni öqitişda işlatilmaydi.</li>
-      <li><b>Google</b> va <b>Telegram</b> — faqat siz şu usul bilan kirganingizda, hisobingizni tasdiqlaş uçun. Telegram orqali kirgan bölsangiz, bot sizga tölov, obuna va yordam xabarlarini yuboradi. Yangi tölov va xabarlar haqida jamoamizning Telegram chatiga qisqa matn (hisob, summa, tarif) keladi — çek rasmisiz.</li>
-      <li><b>Microsoft</b> — plagin Microsoft Word va Excel içida işlaydi; ularning öz maʼlumotlari Microsoft siyosatiga böysunadi.</li>
+      <li><b>Anthropic (Claude)</b> — AI javoblarini tayyorlaydi. Unga faqat yuqoridagi soʻrov matni yuboriladi; cheklarni avtomatik tekshirish yoqilgan boʻlsa — toʻlov cheki ham, uni oʻqish uchun. API orqali yuborilgan maʼlumotlar Anthropic'ning tijorat shartlariga muvofiq ishlanadi va modelni oʻqitishda ishlatilmaydi.</li>
+      <li><b>Google</b> va <b>Telegram</b> — faqat siz shu usul bilan kirganingizda, hisobingizni tasdiqlash uchun. Telegram orqali kirgan boʻlsangiz, bot sizga toʻlov, obuna va yordam xabarlarini yuboradi. Yangi toʻlov va xabarlar haqida jamoamizning Telegram chatiga qisqa matn (hisob, summa, tarif) keladi — chek rasmisiz.</li>
+      <li><b>Microsoft</b> — plagin Microsoft Word va Excel ichida ishlaydi; ularning oʻz maʼlumotlari Microsoft siyosatiga boʻysunadi.</li>
     </ul>
-    <p>Maʼlumotlaringizni sotmaymiz va reklama uçun boşqalarga bermaymiz.</p>
+    <p>Maʼlumotlaringizni sotmaymiz va reklama uchun boshqalarga bermaymiz.</p>
 
     <h3>5. Cookie va lokal xotira</h3>
-    <p>Kirişni saqlab turiş uçun bitta xavfsiz (httpOnly) cookie işlatiladi. Plagin va sayt tanlangan tilni brauzer xotirasida saqlaydi. Plaginning «Tarix» bölimi (AI Chat suhbatlari va vositalar natijalari) qurilmangizda, plagin xotirasida saqlanadi va barça qurilmalaringizda körinişi uçun uning nusxasi (rasm va PDF fayllarsiz) hisobingizga boğlab serverda ham saqlanadi. Bu nusxani faqat siz körasiz. «Tarix» bölimida sinxronlaşni istalgan payt öçiriş mumkin — şunda serverdagi nusxa darhol öçiriladi va tarix faqat qurilmada qoladi. Alohida suhbat yoki yozuvni öçirsangiz, u serverdan ham öçadi. Saytda analitika va reklama trekerlari yöq. Server saytdan yuklab olingan fayllar sonini qurilma turi (masalan, Windows yoki Android) böyiça sanaydi; bunda IP manzil saqlanmaydi.</p>
+    <p>Kirishni saqlab turish uchun bitta xavfsiz (httpOnly) cookie ishlatiladi. Plagin va sayt tanlangan tilni brauzer xotirasida saqlaydi. Plaginning «Tarix» boʻlimi (AI Chat suhbatlari va vositalar natijalari) qurilmangizda, plagin xotirasida saqlanadi va barcha qurilmalaringizda koʻrinishi uchun uning nusxasi (rasm va PDF fayllarsiz) hisobingizga bogʻlab serverda ham saqlanadi. Bu nusxani faqat siz koʻrasiz. «Tarix» boʻlimida sinxronlashni istalgan payt oʻchirish mumkin — shunda serverdagi nusxa darhol oʻchiriladi va tarix faqat qurilmada qoladi. Alohida suhbat yoki yozuvni oʻchirsangiz, u serverdan ham oʻchadi. Saytda analitika va reklama trekerlari yoʻq. Server saytdan yuklab olingan fayllar sonini qurilma turi (masalan, Windows yoki Android) boʻyicha sanaydi; bunda IP manzil saqlanmaydi.</p>
 
     <h3>6. Qancha saqlanadi</h3>
-    <p>Hisob maʼlumotlari hisob mavjud ekan saqlanadi. Sessiyalar muddati tugagaç (30 kun) öçiriladi. Kunlik foydalaniş hisobi tarif va xavfsizlik uçun saqlanadi. Sinxronlangan tarix siz uni öçirmaguningizça, sinxronlaşni öçirmaguningizça yoki hisob öçirilmaguniça saqlanadi. <b>Tölov çeklari 1 yil saqlanadi</b>, söng avtomatik öçiriladi; tölov yozuvi (summa, sana, tarif) hisob mavjud ekan qoladi. Yordam xabarlari va rasmlari hisob öçirilguniça saqlanadi. Qurilma almaştiriş yozuvlari (IP manzil bilan) 90 kundan keyin öçiriladi.</p>
+    <p>Hisob maʼlumotlari hisob mavjud ekan saqlanadi. Sessiyalar muddati tugagach (30 kun) oʻchiriladi. Kunlik foydalanish hisobi tarif va xavfsizlik uchun saqlanadi. Sinxronlangan tarix siz uni oʻchirmaguningizcha, sinxronlashni oʻchirmaguningizcha yoki hisob oʻchirilmagunicha saqlanadi. <b>Toʻlov cheklari 1 yil saqlanadi</b>, soʻng avtomatik oʻchiriladi; toʻlov yozuvi (summa, sana, tarif) hisob mavjud ekan qoladi. Yordam xabarlari va rasmlari hisob oʻchirilgunicha saqlanadi. Qurilma almashtirish yozuvlari (IP manzil bilan) 90 kundan keyin oʻchiriladi.</p>
 
     <h3>7. Xavfsizlik</h3>
-    <p>Barça aloqa HTTPS orqali şifrlanadi. Parollar scrypt bilan xeşlanadi, kiriş tokenlari muntazam almaştiriladi. AI xizmatining maxfiy kalitlari faqat serverda saqlanadi.</p>
+    <p>Barcha aloqa HTTPS orqali shifrlanadi. Parollar scrypt bilan xeshlanadi, kirish tokenlari muntazam almashtiriladi. AI xizmatining maxfiy kalitlari faqat serverda saqlanadi.</p>
 
     <h3>8. Sizning huquqlaringiz</h3>
-    <p>Maʼlumotlaringiz nusxasini oliş, ularni tuzatiş yoki hisobingizni butunlay öçiriş uçun Telegram orqali yozing — sörovingizni 30 kun içida bajaramiz.</p>
+    <p>Maʼlumotlaringiz nusxasini olish, ularni tuzatish yoki hisobingizni butunlay oʻchirish uchun Telegram orqali yozing — soʻrovingizni 30 kun ichida bajaramiz.</p>
 
-    <h3>9. Özgarişlar</h3>
-    <p>Siyosat özgarsa, yangi tahrir şu sahifada eʼlon qilinadi va yuqoridagi sana yangilanadi.</p>
+    <h3>9. Oʻzgarishlar</h3>
+    <p>Siyosat oʻzgarsa, yangi tahrir shu sahifada eʼlon qilinadi va yuqoridagi sana yangilanadi.</p>
   </article>
 
   <!-- ─────────── Русский ─────────── -->
@@ -156,9 +157,9 @@
 </main>
 
 <footer class="footer"><div class="wrap"><div class="foot-bottom">
-  <span data-i18n="ft.rights">© qalamly. Barça huquqlar himoyalangan.</span>
-  <span><a href="./" data-i18n="doc.back">Boş sahifa</a><a href="terms.html" data-i18n="ft.terms">Foydalaniş şartlari</a><a href="support.html" data-i18n="ft.support">Yordam markazi</a></span>
+  <span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span>
+  <span><a href="./" data-i18n="doc.back">Bosh sahifa</a><a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a><a href="support.html" data-i18n="ft.support">Yordam markazi</a></span>
 </div></div></footer>
-<script src="assets/site.js?v=6" defer></script>
+<script src="assets/site.js?v=8" defer></script>
 </body>
 </html>
