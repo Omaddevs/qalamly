@@ -11,7 +11,15 @@
 // The server is the same as the main app's: same accounts, units, device limit and error codes.
 
 import { convert, detectScript, type Script } from "../modules/transliteration/alifbo";
+import { en as MAIN_EN } from "../i18n/locales/en";
+import { ru as MAIN_RU } from "../i18n/locales/ru";
+import { uz as MAIN_UZ } from "../i18n/locales/uz";
+import { billingView, bindBilling, resetBilling } from "./billing";
 import { ICONS } from "./icons";
+import type { ApiErr, Ctx, Done } from "./kit";
+import { mdToHtml, mdToText } from "./md";
+import { bindSpell, resetSpell, spellView } from "./spell";
+import { bindWriter, resetWriter, writerView } from "./writer";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
@@ -40,7 +48,7 @@ const UZ: Dict = {
   idea1X: "Bu ustunlar nimani bildiradi?", idea2X: "Jamini qaysi formula bilan hisoblayman?", idea3X: "Bu ma'lumotdan xulosa yoz",
   ideas: "Masalan", answer: "Javob",
   lite: "Yengil",
-  liteNote: "Office 2016/2019 uçun sodda versiya. Barça imkoniyatlar (jadval, diagramma, agent amallari) — Microsoft 365, Office 2021+ yoki brauzerdagi Word/Excel'da.",
+  liteNote: "Office 2016/2019 uçun versiya. Şablonlar, formatlaş, tarix va agent amallari hozirça Microsoft 365, Office 2021+ yoki brauzerdagi Word/Excel'da.",
   more: "Batafsil",
   tabChat: "AI chat", tabTr: "Tarjima", tabTl: "Kirill ↔ Lotin", tabFx: "Formula",
   login: "Kiriş", signup: "Röyxatdan ötiş", logout: "Çiqiş", account: "Hisob",
@@ -75,6 +83,12 @@ const UZ: Dict = {
   devRemove: "Öçiriş va kiriş", devLast: "Oxirgi marta: {d}", devSwaps: "30 kunda almaştiriş: {u}/{m}",
   removed: "Hisobingiz boşqa qurilmada oçildi, şu yerdan çiqarildingiz.",
   you: "Siz", ai: "qalamly",
+  needApi: "Bu bölim uçun Office 2016 yoki yangiroq kerak.",
+  xspTitle: "Kataklarni imlo böyiça", xspTitleEm: "tekşiring", xspRun: "Tekşiriş", xspNone: "Xato topilmadi.",
+  xspSub: "AI matnli kataklarni öqib, imlo, grammatika va tiniş belgilari xatolarini topadi. Formulalar va raqamlarga tegilmaydi.",
+  xNoText: "Tanlangan joyda matnli katak yöq.", xErr: "Excel bilan işlab bölmadi. Qayta urinib köring.",
+  xTooMany: "Kataklar juda köp: kiçikroq qismini tanlang.", xUndo: "Qaytariş",
+  xUndoNote: "Excel'da plagin özgarişlarini Ctrl+Z qaytarmaydi: «Qaytariş» tugmasidan foydalaning.",
 };
 
 const RU: Dict = {
@@ -88,7 +102,7 @@ const RU: Dict = {
   idea1X: "Что означают эти столбцы?", idea2X: "Какой формулой посчитать итог?", idea3X: "Сделай вывод по этим данным",
   ideas: "Например", answer: "Ответ",
   lite: "Лайт",
-  liteNote: "Простая версия для Office 2016/2019. Все возможности (таблицы, диаграммы, действия агента) — в Microsoft 365, Office 2021+ или Word/Excel в браузере.",
+  liteNote: "Версия для Office 2016/2019. Шаблоны, форматирование, история и действия агента пока — в Microsoft 365, Office 2021+ или Word/Excel в браузере.",
   more: "Подробнее",
   tabChat: "AI-чат", tabTr: "Перевод", tabTl: "Кириллица ↔ латиница", tabFx: "Формула",
   login: "Вход", signup: "Регистрация", logout: "Выйти", account: "Аккаунт",
@@ -123,6 +137,12 @@ const RU: Dict = {
   devRemove: "Удалить и войти", devLast: "Последний раз: {d}", devSwaps: "Замен за 30 дней: {u}/{m}",
   removed: "Аккаунт открыт на другом устройстве, здесь вы вышли из него.",
   you: "Вы", ai: "qalamly",
+  needApi: "Для этого раздела нужен Office 2016 или новее.",
+  xspTitle: "Проверьте", xspTitleEm: "орфографию ячеек", xspRun: "Проверить", xspNone: "Ошибок не найдено.",
+  xspSub: "ИИ читает текстовые ячейки и находит орфографические, грамматические и пунктуационные ошибки. Формулы и числа не трогает.",
+  xNoText: "Там нет ячеек с текстом.", xErr: "Не удалось поработать с Excel. Попробуйте ещё раз.",
+  xTooMany: "Слишком много ячеек: выберите часть поменьше.", xUndo: "Отменить",
+  xUndoNote: "Ctrl+Z в Excel не отменяет изменения надстройки: используйте кнопку «Отменить».",
 };
 
 const EN: Dict = {
@@ -136,7 +156,7 @@ const EN: Dict = {
   idea1X: "What do these columns mean?", idea2X: "Which formula gives the total?", idea3X: "Sum up what this data shows",
   ideas: "For example", answer: "Answer",
   lite: "Lite",
-  liteNote: "A simple version for Office 2016/2019. Everything else (tables, charts, agent actions) is in Microsoft 365, Office 2021+ or Word/Excel on the web.",
+  liteNote: "The version for Office 2016/2019. Templates, formatting, history and agent actions are for now in Microsoft 365, Office 2021+ or Word/Excel on the web.",
   more: "More",
   tabChat: "AI Chat", tabTr: "Translate", tabTl: "Cyrillic ↔ Latin", tabFx: "Formula",
   login: "Log in", signup: "Sign up", logout: "Log out", account: "Account",
@@ -171,9 +191,17 @@ const EN: Dict = {
   devRemove: "Remove and sign in", devLast: "Last used: {d}", devSwaps: "Changes in 30 days: {u}/{m}",
   removed: "Your account was opened on another device, so you were signed out here.",
   you: "You", ai: "qalamly",
+  needApi: "This section needs Office 2016 or later.",
+  xspTitle: "Check the cells'", xspTitleEm: "spelling", xspRun: "Check", xspNone: "No mistakes found.",
+  xspSub: "AI reads the text cells and finds spelling, grammar and punctuation mistakes. Formulas and numbers are left alone.",
+  xNoText: "There are no text cells there.", xErr: "Could not work with Excel. Please try again.",
+  xTooMany: "Too many cells: choose a smaller part.", xUndo: "Undo",
+  xUndoNote: "Ctrl+Z in Excel does not undo add-in changes: use the Undo button.",
 };
 
 const DICTS: Record<Lang, Dict> = { uz: UZ, ru: RU, en: EN };
+/** The main app's words (src/i18n), for the sections that work like its own. */
+const MAIN: Record<Lang, Dict> = { uz: MAIN_UZ as Dict, ru: MAIN_RU as Dict, en: MAIN_EN as Dict };
 const LANG_NAMES: Record<Lang, Record<string, string>> = {
   uz: { uz: "Özbek", ru: "Rus", en: "Ingliz", tr: "Turk", de: "Nemis", it: "Italyan", fr: "Fransuz" },
   ru: { uz: "Узбекский", ru: "Русский", en: "Английский", tr: "Турецкий", de: "Немецкий", it: "Итальянский", fr: "Французский" },
@@ -183,7 +211,7 @@ const TR_LANGS = ["uz", "ru", "en", "tr", "de", "it", "fr"];
 
 let lang: Lang = "uz";
 function t(key: string, vars?: Record<string, string | number>): string {
-  let s = DICTS[lang][key] || EN[key] || key;
+  let s = DICTS[lang][key] || MAIN[lang][key] || EN[key] || MAIN.en[key] || key;
   if (vars) for (const k in vars) s = s.split("{" + k + "}").join(String(vars[k]));
   return s;
 }
@@ -248,8 +276,6 @@ function clientHeader(): string {
 }
 
 // ── server ────────────────────────────────────────────────────────────────
-interface ApiErr { status: number; code?: string; message?: string; data?: Record<string, unknown> }
-type Done<T> = (err: ApiErr | null, body?: T) => void;
 
 let token: string | null = null;
 
@@ -392,6 +418,20 @@ function writeText(text: string, done: (err: string | null) => void) {
   });
 }
 
+function writeHtml(html: string, done: (err: string | null) => void) {
+  Office.context.document.setSelectedDataAsync(html, { coercionType: Office.CoercionType.Html }, (r) => {
+    done(r.status === Office.AsyncResultStatus.Succeeded ? null : (r.error ? r.error.message : "?"));
+  });
+}
+
+function supports(set: string): boolean {
+  try {
+    return !!(Office.context.requirements && Office.context.requirements.isSetSupported(set, "1.1"));
+  } catch (e) {
+    return false;
+  }
+}
+
 function writeCells(cells: Cells, done: (err: string | null) => void) {
   Office.context.document.setSelectedDataAsync(cells, { coercionType: Office.CoercionType.Matrix }, (r) => {
     done(r.status === Office.AsyncResultStatus.Succeeded ? null : (r.error ? r.error.message : "?"));
@@ -447,7 +487,7 @@ function status(id: string, text: string, kind?: "err" | "ok") {
 }
 
 // ── state and rendering ───────────────────────────────────────────────────
-type Tab = "chat" | "tr" | "tl" | "fx";
+type Tab = "chat" | "wr" | "sp" | "tr" | "tl" | "fx";
 let tab: Tab = "chat";
 let accountOpen = false;
 let authMode: "login" | "signup" = "login";
@@ -611,6 +651,77 @@ const CSS = [
   ".ql-seg a{display:inline-block;padding:4px 12px;border-radius:7px;color:#8b919a;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}",
   ".ql-seg a:hover{color:#0b0b0d}",
   ".ql-seg a.on{background:#fff;color:#0b0b0d;box-shadow:0 1px 2px rgba(16,24,40,.08),0 1px 1px rgba(16,24,40,.04)}",
+  ".ql-seg-wide{display:block;margin-bottom:4px;text-align:center}",
+  ".ql-seg-wide a{display:inline-block;width:48%;box-sizing:border-box;text-align:center}",
+  // answers in Markdown (chat, writer)
+  ".ql-md{white-space:normal}",
+  ".ql-md p{margin:0 0 8px}",
+  ".ql-md h1,.ql-md h2,.ql-md h3{margin:10px 0 6px;font-family:" + DISPLAY + ";font-weight:600;letter-spacing:-.02em;color:#0b0b0d}",
+  ".ql-md h1{font-size:18px}.ql-md h2{font-size:16px}.ql-md h3{font-size:14.5px}",
+  ".ql-md ul,.ql-md ol{margin:0 0 8px;padding-left:20px}",
+  ".ql-md li{margin:2px 0}",
+  ".ql-md code{padding:1px 4px;border-radius:5px;background:#eef0f3;font-family:Consolas,'Courier New',monospace;font-size:12.5px}",
+  ".ql-out.ql-md{white-space:normal}",
+  // writer: operation chips and quick phrases
+  ".ql-ops{margin:0 0 8px}",
+  ".ql-op{display:inline-block;margin:0 4px 6px 0;padding:6px 10px 6px 8px;border:1px solid #e6e8ec;border-radius:11px;background:#fff;color:#2b2f36;font-size:12.5px;font-weight:500;line-height:1.3;cursor:pointer}",
+  ".ql-op .ql-ic{margin:-2px 6px 0 0;color:#4f6b00}",
+  ".ql-op:hover{border-color:#8db310;background:#f4fcdb}",
+  ".ql-op.on{border-color:#0b0b0d;background:#0b0b0d;color:#fff}",
+  ".ql-op.on .ql-ic{color:#c6f432}",
+  ".ql-quick{margin:8px 0 0}",
+  ".ql-chip.sm{margin:0 4px 6px 0;padding:4px 10px;font-size:12px}",
+  ".ql-chip.on{border-color:#8db310;background:#f4fcdb;color:#4f6b00}",
+  // spelling
+  ".ql-bar{height:4px;margin-top:8px;border-radius:4px;background:#eef0f3;overflow:hidden}",
+  ".ql-bar i{display:block;height:4px;background:#8db310}",
+  ".ql-sum{margin:12px 2px 2px;font-size:13px}",
+  ".ql-issues{margin:10px 0 8px;padding:0;list-style:none}",
+  ".ql-issue{margin:0 0 8px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff}",
+  ".ql-issue.fixed{border-color:#dff58f;background:#f8fdeb}",
+  ".ql-issue.skipped,.ql-issue.failed{opacity:.65}",
+  ".ql-issue-top{cursor:pointer}",
+  ".ql-kind{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#eef0f3;color:#3a3f47;font-size:11px;font-weight:600}",
+  ".ql-kind.spelling{background:#fef2f2;color:#b91c1c}",
+  ".ql-kind.grammar{background:#ece7fb;color:#5b3fb5}",
+  ".ql-kind.punctuation{background:#fbeedd;color:#9a5b13}",
+  ".ql-fix{margin-top:6px;font-size:14px;word-wrap:break-word}",
+  ".ql-fix s{color:#b91c1c}",
+  ".ql-fix b{color:#4f6b00}",
+  ".ql-st-fixed{color:#4f6b00}.ql-st-failed{color:#b91c1c}",
+  // subscriptions
+  ".ql-plan{margin:10px 0;padding:12px;border:1px solid #e6e8ec;border-radius:16px;background:#fafbfc}",
+  ".ql-plan.here{border-color:#dff58f;background:#fcfef5}",
+  ".ql-plan-top b{margin-left:6px;font-size:14.5px}",
+  ".ql-plan-st{margin:8px 0 2px;font-size:13px;color:#3a3f47}",
+  ".ql-plan-st.on{color:#4f6b00;font-weight:600}",
+  ".ql-pays{margin:6px 0 0;padding:0;list-style:none}",
+  ".ql-pays li{display:flex;align-items:flex-start;margin:0 0 8px;font-size:12.5px}",
+  ".ql-pays li .ql-ic{margin:2px 8px 0 0}",
+  ".ql-pays li.approved .ql-ic{color:#4f6b00}.ql-pays li.rejected .ql-ic{color:#b91c1c}.ql-pays li.pending .ql-ic{color:#9a5b13}",
+  ".ql-pay-head{display:flex;align-items:center;margin-bottom:8px}",
+  ".ql-pay-head .ql-btn.sec{margin:0 8px 0 0}",
+  ".ql-pay-head b{margin-left:6px;font-size:14.5px}",
+  ".ql-step{position:relative;margin:12px 0;padding-left:30px}",
+  ".ql-step>b{display:block;margin:2px 0 8px}",
+  ".ql-step-n{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#0b0b0d;color:#c6f432;font-size:12px;font-weight:700;line-height:22px;text-align:center}",
+  ".ql-tier{display:flex;align-items:center;width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 11px;border:1px solid #e6e8ec;border-radius:12px;background:#fff;color:#1f2328;font-size:13px;text-align:left;cursor:pointer}",
+  ".ql-tier>span{flex-grow:1}",
+  ".ql-tier .ql-tier-p{flex-grow:0;white-space:nowrap;margin-left:8px;font-size:12px}",
+  ".ql-tier.on{border-color:#0b0b0d;box-shadow:0 0 0 1px #0b0b0d}",
+  ".ql-paycard{margin:8px 0;padding:12px;border-radius:14px;background:#0b0b0d;color:#fff}",
+  ".ql-paycard .ql-small{display:block;color:#c6f432}",
+  ".ql-copyline{display:inline-block;margin:4px 0;padding:0;border:0;background:none;color:inherit;font-size:16px;cursor:pointer}",
+  ".ql-copyline .ql-ic{margin:-3px 0 0 8px;opacity:.7}",
+  ".ql-paysum{margin:8px 0 2px;font-size:13px}",
+  ".ql-paysum .ql-copyline{margin-left:8px;color:#0b0b0d}",
+  ".ql-file{display:block;position:relative;overflow:hidden;margin:0 0 8px;padding:10px 12px;border:1px dashed #b9bec5;border-radius:12px;background:#fafbfc;font-weight:500;cursor:pointer}",
+  ".ql-file .ql-ic{margin:-2px 8px 0 0;color:#4f6b00}",
+  ".ql-file.has{border-style:solid;border-color:#8db310;background:#f4fcdb}",
+  ".ql-file input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;filter:alpha(opacity=0);cursor:pointer}",
+  ".ql-done{padding:12px 4px;text-align:center}",
+  ".ql-done .ql-ic{color:#4f6b00}",
+  ".ql-done h3{margin:8px 0 6px;font-family:" + DISPLAY + ";font-size:18px}",
 ].join("\n");
 
 /** A Phosphor icon as inline SVG; `duo` draws the duotone version when there is one. */
@@ -652,8 +763,10 @@ function liteNote(): string {
 }
 
 function tabs(): string {
-  const list: Array<[Tab, string, string]> = [["chat", "tabChat", "ChatCircleDots"], ["tr", "tabTr", "Translate"], ["tl", "tabTl", "TextAa"]];
-  if (app === "excel") list.push(["fx", "tabFx", "Function"]);
+  // The main app's order (src/types/navigation.ts), of the sections the lite pane has.
+  const list: Array<[Tab, string, string]> = app === "excel"
+    ? [["chat", "tabChat", "ChatCircleDots"], ["fx", "tabFx", "Function"], ["tr", "tabTr", "Translate"], ["sp", "nav.spell", "SealCheck"], ["tl", "tabTl", "TextAa"]]
+    : [["chat", "tabChat", "ChatCircleDots"], ["tr", "tabTr", "Translate"], ["tl", "tabTl", "TextAa"], ["sp", "nav.spell", "SealCheck"], ["wr", "nav.writer", "PenNib"]];
   let h = '<div class="ql-nav">';
   for (let i = 0; i < list.length; i++) {
     const item = list[i] as [Tab, string, string];
@@ -663,9 +776,9 @@ function tabs(): string {
   return h + "</div>";
 }
 
-function hero(ic: string, eyebrow: string, title: string, em: string, sub: string): string {
+function hero(ic: string, eyebrow: string, title: string, em: string, sub: string, end?: string): string {
   return '<div class="ql-hero"><span class="ql-greet">' + icon(ic, 14, true) + esc(t(eyebrow)) + "</span>" +
-    '<h2 class="ql-title">' + esc(t(title)) + " <em>" + esc(t(em)) + "</em></h2>" +
+    '<h2 class="ql-title">' + esc(t(title)) + " <em>" + esc(t(em)) + "</em>" + (end ? " " + esc(t(end)) : "") + "</h2>" +
     '<p class="ql-sub">' + esc(t(sub)) + "</p></div>";
 }
 
@@ -689,7 +802,8 @@ function viewChat(): string {
     h += '<div class="ql-msgs">';
     for (let i = 0; i < chat.length; i++) {
       const m = chat[i] as Msg;
-      h += '<div class="ql-msg ' + m.role + '"><b>' + esc(m.role === "user" ? t("you") : t("ai")) + "</b>" + esc(m.text);
+      h += '<div class="ql-msg ' + m.role + '"><b>' + esc(m.role === "user" ? t("you") : t("ai")) + "</b>" +
+        (m.role === "assistant" ? '<div class="ql-md">' + mdToHtml(m.text) + "</div>" : esc(m.text));
       if (m.role === "assistant") {
         h += '<div class="ql-acts"><button class="ql-btn sec" type="button" data-insert="' + i + '">' + icon("ArrowRight", 13) + esc(t(x ? "insertX" : "insert")) + "</button>" +
           '<button class="ql-btn sec" type="button" data-copy="' + i + '">' + icon("Copy", 13) + esc(t("copy")) + "</button></div>";
@@ -763,8 +877,8 @@ let tg: { id: string; botUrl: string; phone: string; timer: number | null; expir
 function viewAccount(): string {
   if (user) {
     return '<div class="ql-card"><h2 class="ql-h">' + esc(user.name || t("account")) + '</h2><p class="ql-sub" style="margin:0 2px">' + esc(user.email || user.phone || "") + "</p>" +
-      '<button class="ql-btn sec" id="ql-logout" type="button">' + esc(t("logout")) + "</button>" +
-      '<button class="ql-btn sec" id="ql-back" type="button">←</button></div>';
+      '<button class="ql-btn sec" id="ql-back" type="button">' + icon("ArrowLeft", 13) + esc(t("nav.back")) + "</button>" +
+      '<button class="ql-btn sec" id="ql-logout" type="button">' + icon("SignOut", 13) + esc(t("logout")) + "</button></div>" + billingView(ctx);
   }
   if (tg) {
     let h = '<div class="ql-card"><p class="ql-sub" style="margin:2px">' + esc(t("tgWait")) + "</p>" +
@@ -820,6 +934,45 @@ function langs(): string {
   return h + "</span></div>";
 }
 
+/** What the sections in their own files get (kit.ts). */
+const ctx: Ctx = {
+  t,
+  lang: () => lang,
+  app: () => app,
+  signedIn: () => !!user,
+  api,
+  errorText,
+  loadUnits,
+  rerender: () => render(),
+  openAccount: () => {
+    accountOpen = true;
+    render();
+  },
+  isBusy: () => busy,
+  setBusy,
+  esc,
+  icon,
+  hero,
+  needLogin,
+  status,
+  copyText,
+  on,
+  onEach: (attr, fn) => {
+    const els = document.querySelectorAll("[" + attr + "]");
+    for (let i = 0; i < els.length; i++) {
+      (els[i] as HTMLElement).addEventListener("click", function (this: HTMLElement) {
+        fn(this.getAttribute(attr) || "", this);
+      });
+    }
+  },
+  readText,
+  readCells,
+  writeText,
+  writeHtml,
+  hasWordApi: () => app === "word" && typeof Word !== "undefined" && supports("WordApi"),
+  hasExcelApi: () => app === "excel" && typeof Excel !== "undefined" && supports("ExcelApi"),
+};
+
 function render() {
   const root = document.getElementById("root");
   if (!root) return;
@@ -827,10 +980,14 @@ function render() {
   if (deviceLimit) body = notes() + viewDevices();
   else if (accountOpen) body = notes() + viewAccount() + liteNote();
   else {
-    body = notes() + (tab === "chat" ? viewChat() : tab === "tr" ? viewTr() : tab === "tl" ? viewTl() : viewFx()) + liteNote();
+    if ((tab === "wr" && app === "excel") || (tab === "fx" && app !== "excel")) tab = "chat";
+    body = notes() + (tab === "chat" ? viewChat() : tab === "wr" ? writerView(ctx) : tab === "sp" ? spellView(ctx) : tab === "tr" ? viewTr() : tab === "tl" ? viewTl() : viewFx()) + liteNote();
   }
   root.innerHTML = '<div class="ql">' + header() + (deviceLimit || accountOpen ? "" : tabs()) + '<div class="ql-body">' + body + langs() + "</div></div>";
   bind();
+  if (accountOpen && user) bindBilling(ctx);
+  else if (tab === "wr") bindWriter(ctx);
+  else if (tab === "sp") bindSpell(ctx);
 }
 
 // ── actions ───────────────────────────────────────────────────────────────
@@ -875,7 +1032,10 @@ function sendChat() {
 function insertAnswer(i: number) {
   const m = chat[i];
   if (!m) return;
-  writeText(m.text, (err) => status("ql-st", err ? t("errOffice", { m: err }) : t(app === "excel" ? "insertedX" : "inserted"), err ? "err" : "ok"));
+  const done = (err: string | null) => status("ql-st", err ? t("errOffice", { m: err }) : t(app === "excel" ? "insertedX" : "inserted"), err ? "err" : "ok");
+  // Word gets the answer formatted (headings, lists, bold); a cell gets plain text.
+  if (app === "excel") writeText(mdToText(m.text), done);
+  else writeHtml(mdToHtml(m.text), done);
 }
 
 function showResult(text: string, kind: "tr" | "tl") {
@@ -1115,12 +1275,16 @@ function logout() {
   units = null;
   chat = [];
   accountOpen = false;
+  resetWriter();
+  resetSpell();
+  resetBilling(true);
   render();
 }
 
 function bind() {
   on("ql-acc", "click", () => {
     accountOpen = !accountOpen;
+    resetBilling(false);
     render();
   });
   const tabBtns = document.querySelectorAll("[data-tab]");
@@ -1157,7 +1321,7 @@ function bind() {
   for (let i = 0; i < cps.length; i++) {
     (cps[i] as Element).addEventListener("click", function (this: HTMLElement) {
       const m = chat[Number(this.getAttribute("data-copy"))];
-      if (m) status("ql-st", copyText(m.text) ? t("copied") : t("errGeneric"), "ok");
+      if (m) status("ql-st", copyText(mdToText(m.text)) ? t("copied") : t("errGeneric"), "ok");
     });
   }
   on("ql-tr", "click", runTranslate);
