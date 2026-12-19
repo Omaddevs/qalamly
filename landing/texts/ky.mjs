@@ -169,14 +169,15 @@ export const t = {
 export const docs = {
   "support.html": `
     <h3>Кошумчаны орнотуу</h3>
-    <p>qalamly'нин Word жана Excel үчүн өзүнчө кошумчалары бар — кайсынысында иштесеңиз, ошону кошуңуз.</p>
+    <p>Азырынча qalamly кичинекей файл (манифест) аркылуу орнотулат: ал Word менен Excel'ге qalamly баскычын кошот. Программа орнотулбайт, администратор укугу керек эмес.</p>
     <ol>
-      <li>Word же Excel'ди ачыңыз (Windows, Mac же <b>office.com</b> сайтындагы браузер версиясы).</li>
-      <li><b>Главная</b> (Home) → <b>Надстройки</b> (Add-ins). Эски версияларда: <b>Вставка</b> (Insert) → <b>Получить надстройки</b> (Get Add-ins).</li>
-      <li>Издөөгө <code>qalamly</code> деп жазып, <b>Добавить</b> (Add) басыңыз.</li>
-      <li>Лентада пайда болгон <b>qalamly</b> баскычы панелди ачат.</li>
+      <li><b>Windows:</b> <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> файлын жүктөп алып, эки жолу басыңыз. Бир файл Word менен Excel'ге бирден кошот. Андан кийин экөөнү тең толук жаап, кайра ачыңыз.</li>
+      <li><b>Mac:</b> Word же Excel үчүн манифестти жүктөп алып, аны <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> папкасына салыңыз (Excel үчүн <code>com.microsoft.Excel</code>) жана Word же Excel'ди кайра ачыңыз.</li>
+      <li><b>Браузер:</b> манифестти жүктөп алып, <b>office.com</b> сайтында Word же Excel'ди ачыңыз да, файлды жүктөңүз: <b>Надстройки</b> (Add-ins) → <b>Мои надстройки</b> (My Add-ins) → <b>Загрузить надстройку</b> (Upload My Add-in).</li>
     </ol>
+    <p>Ар бир кадам толук жана видео менен төмөндө: <a href="#manifest-ky">файл аркылуу кошуу</a>. Лентада пайда болгон <b>qalamly</b> баскычы панелди ачат.</p>
     <p>Талаптар: Word же Excel 2016, 2019, 2021, 2024, Microsoft 365 же браузердеги Word / Excel, интернет байланышы.</p>
+    <p class="small">Кошумча Microsoft дүкөнүндө жарыяланган соң, аны Word менен Excel'деги <b>Надстройки</b> (Add-ins) издөөсүнөн <code>qalamly</code> деп табууга да болот.</p>
 
     <h3 id="manifest-ky">Бета: манифест файлын кол менен кошуу</h3>
     <p>Кошумча Microsoft дүкөнүндө жарыялангыча, аны манифест файлы аркылуу кошсо болот. Word менен Excel'дин файлдары өзүнчө — керектүүсүн жүктөп алыңыз:</p>

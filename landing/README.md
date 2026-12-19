@@ -30,7 +30,16 @@ and the redirect in `deploy/nginx.conf`.
 
 `scripts/build-site.mjs` adds to every page its canonical address, hreflang links, social preview
 (`assets/og-*.png`, drawn from `assets-src/og.html`) and structured data, and writes `robots.txt` and
-`sitemap.xml`. Russian and English titles and descriptions are at the top of that script; the Uzbek
+`sitemap.xml` (with each page's last change from git).
+
+For answer engines (Google AI answers, ChatGPT, Perplexity, Claude, Yandex) the structured data of the landing
+page carries what the page says: the questions of `#savollar` as FAQPage, the rows of `#imkoniyatlar` as
+features, and the plans of `#narxlar` with the default prices in the HTML. The same goes into `/llms.txt` (a
+map of the site) and `/llms-full.txt` (features, prices, questions and the install guide in English, Uzbek and
+Russian). Nothing is written twice: change the page and they follow. `robots.txt` names the AI crawlers it lets in.
+After a deploy, `npm run site:indexnow` tells Bing and Yandex which pages changed (the key file is in the build).
+
+Russian and English titles and descriptions are at the top of that script; the Uzbek
 ones are in the pages. The site's Uzbek is in the common spelling (oʻ, gʻ, sh, ch), because that is what people
 type into Google; the add-in itself keeps the new Latin (ö, ğ, ş, ç).
 Never choose the language from the browser's language: Googlebot's browser is English.

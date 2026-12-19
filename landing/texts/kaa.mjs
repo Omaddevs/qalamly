@@ -170,14 +170,15 @@ export const t = {
 export const docs = {
   "support.html": `
     <h3>Plagindi ornatıw</h3>
-    <p>qalamly'diń Word hám Excel ushın bólek plaginleri bar — qaysısında isleseńiz, sonı qosıń.</p>
+    <p>Házirshe qalamly kishkene fayl (manifest) arqalı ornatıladı: ol Word hám Excel'ge qalamly túymesin qosadı. Baǵdarlama ornatılmaydı, administrator huqıqı kerek emes.</p>
     <ol>
-      <li>Word yamasa Excel'di ashıń (Windows, Mac yamasa <b>office.com</b> saytındaǵı brauzer versiyası).</li>
-      <li><b>Главная</b> (Home) → <b>Надстройки</b> (Add-ins). Eski versiyalarda: <b>Вставка</b> (Insert) → <b>Получить надстройки</b> (Get Add-ins).</li>
-      <li>Izlewge <code>qalamly</code> dep jazıń hám <b>Добавить</b> (Add) ti basıń.</li>
-      <li>Lentada payda bolǵan <b>qalamly</b> túymesi paneldi ashadı.</li>
+      <li><b>Windows:</b> <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> faylın júklep alıń hám eki márte basıń. Bir fayl Word hám Excel'ge birden qosadı. Keyin ekewin de tolıq jabıp, qayta ashıń.</li>
+      <li><b>Mac:</b> Word yamasa Excel ushın manifestti júklep alıń, onı <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> papkasına salıń (Excel ushın <code>com.microsoft.Excel</code>) hám Word yamasa Excel'di qayta ashıń.</li>
+      <li><b>Brauzer:</b> manifestti júklep alıń, <b>office.com</b> saytında Word yamasa Excel'di ashıń hám fayldı júkleń: <b>Надстройки</b> (Add-ins) → <b>Мои надстройки</b> (My Add-ins) → <b>Загрузить надстройку</b> (Upload My Add-in).</li>
     </ol>
+    <p>Hár bir qádem tolıq hám video menen tómende: <a href="#manifest-kaa">fayl arqalı qosıw</a>. Lentada payda bolǵan <b>qalamly</b> túymesi paneldi ashadı.</p>
     <p>Talaplar: Word yamasa Excel 2016, 2019, 2021, 2024, Microsoft 365 yamasa brauzerdegi Word / Excel, internet baylanısı.</p>
+    <p class="small">Plagin Microsoft dúkanında járiyalanǵannan keyin onı Word hám Excel'degi <b>Надстройки</b> (Add-ins) izlewinen <code>qalamly</code> dep tabıwǵa da boladı.</p>
 
     <h3 id="manifest-kaa">Beta: manifest faylın qolda qosıw</h3>
     <p>Plagin Microsoft dúkanında járiyalanǵansha, onı manifest faylı arqalı qosıwǵa boladı. Word hám Excel ushın fayllar bólek — keregin júklep alıń:</p>

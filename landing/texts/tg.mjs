@@ -169,14 +169,15 @@ export const t = {
 export const docs = {
   "support.html": `
     <h3>Насби илова</h3>
-    <p>qalamly барои Word ва Excel иловаҳои алоҳида дорад — дар кадомаш кор кунед, ҳамонро илова кунед.</p>
+    <p>Ҳоло qalamly бо файли хурд (манифест) насб карда мешавад: он ба Word ва Excel тугмаи qalamly-ро илова мекунад. Барнома насб намешавад, ҳуқуқи администратор лозим нест.</p>
     <ol>
-      <li>Word ё Excel-ро кушоед (Windows, Mac ё версияи браузерӣ дар <b>office.com</b>).</li>
-      <li><b>Главная</b> (Home) → <b>Надстройки</b> (Add-ins). Дар версияҳои кӯҳна: <b>Вставка</b> (Insert) → <b>Получить надстройки</b> (Get Add-ins).</li>
-      <li>Дар ҷустуҷӯ <code>qalamly</code> нависед ва <b>Добавить</b> (Add)-ро пахш кунед.</li>
-      <li>Тугмаи <b>qalamly</b>, ки дар лента пайдо мешавад, панелро мекушояд.</li>
+      <li><b>Windows:</b> файли <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a>-ро боргирӣ кунед ва ду бор пахш кунед. Як файл qalamly-ро ба Word ва Excel якбора илова мекунад. Баъд ҳардуро пурра пӯшида, аз нав кушоед.</li>
+      <li><b>Mac:</b> манифестро барои Word ё Excel боргирӣ кунед, онро ба папкаи <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> гузоред (барои Excel <code>com.microsoft.Excel</code>) ва Word ё Excel-ро аз нав кушоед.</li>
+      <li><b>Браузер:</b> манифестро боргирӣ кунед, дар <b>office.com</b> Word ё Excel-ро кушоед ва файлро бор кунед: <b>Надстройки</b> (Add-ins) → <b>Мои надстройки</b> (My Add-ins) → <b>Загрузить надстройку</b> (Upload My Add-in).</li>
     </ol>
+    <p>Ҳар қадам муфассал ва бо видео дар поён: <a href="#manifest-tg">илова кардан бо файл</a>. Тугмаи <b>qalamly</b>, ки дар лента пайдо мешавад, панелро мекушояд.</p>
     <p>Талабот: Word ё Excel 2016, 2019, 2021, 2024, Microsoft 365 ё Word / Excel дар браузер, пайвасти интернет.</p>
+    <p class="small">Вақте ки илова дар мағозаи Microsoft нашр шавад, онро дар Word ва Excel аз ҷустуҷӯи <b>Надстройки</b> (Add-ins) бо калимаи <code>qalamly</code> низ ёфтан мумкин мешавад.</p>
 
     <h3 id="manifest-tg">Бета: бо даст илова кардани файли манифест</h3>
     <p>То даме ки илова дар мағозаи Microsoft нашр нашудааст, онро бо файли манифест илова кардан мумкин аст. Файлҳои Word ва Excel алоҳидаанд — кадомаш лозим бошад, боргирӣ кунед:</p>

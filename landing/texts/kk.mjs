@@ -169,14 +169,15 @@ export const t = {
 export const docs = {
   "support.html": `
     <h3>Қондырманы орнату</h3>
-    <p>qalamly-дың Word пен Excel-ге арналған бөлек қондырмалары бар — қайсысында жұмыс істесеңіз, соны қосыңыз.</p>
+    <p>Әзірге qalamly шағын файл (манифест) арқылы орнатылады: ол Word пен Excel-ге qalamly батырмасын қосады. Бағдарлама орнатылмайды, әкімші құқығы керек емес.</p>
     <ol>
-      <li>Word немесе Excel-ді ашыңыз (Windows, Mac немесе <b>office.com</b> сайтындағы браузер нұсқасы).</li>
-      <li><b>Главная</b> (Home) → <b>Надстройки</b> (Add-ins). Ескі нұсқаларда: <b>Вставка</b> (Insert) → <b>Получить надстройки</b> (Get Add-ins).</li>
-      <li>Іздеуге <code>qalamly</code> деп жазып, <b>Добавить</b> (Add) басыңыз.</li>
-      <li>Таспада пайда болған <b>qalamly</b> батырмасы панельді ашады.</li>
+      <li><b>Windows:</b> <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> файлын жүктеп алып, екі рет басыңыз. Бір файл Word пен Excel-ге бірден қосады. Содан кейін екеуін де толық жауып, қайта ашыңыз.</li>
+      <li><b>Mac:</b> Word немесе Excel үшін манифесті жүктеп алып, оны <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> қалтасына салыңыз (Excel үшін <code>com.microsoft.Excel</code>) және Word немесе Excel-ді қайта ашыңыз.</li>
+      <li><b>Браузер:</b> манифесті жүктеп алып, <b>office.com</b> сайтында Word немесе Excel-ді ашыңыз да, файлды жүктеңіз: <b>Надстройки</b> (Add-ins) → <b>Мои надстройки</b> (My Add-ins) → <b>Загрузить надстройку</b> (Upload My Add-in).</li>
     </ol>
+    <p>Әр қадам толық әрі бейнемен төменде: <a href="#manifest-kk">файл арқылы қосу</a>. Таспада пайда болған <b>qalamly</b> батырмасы панельді ашады.</p>
     <p>Талаптар: Word немесе Excel 2016, 2019, 2021, 2024, Microsoft 365 немесе браузердегі Word / Excel, интернет байланысы.</p>
+    <p class="small">Қондырма Microsoft дүкенінде жарияланғаннан кейін оны Word пен Excel-дегі <b>Надстройки</b> (Add-ins) іздеуінен <code>qalamly</code> деп табуға да болады.</p>
 
     <h3 id="manifest-kk">Бета: манифест файлын қолмен қосу</h3>
     <p>Қондырма Microsoft дүкенінде жарияланғанша, оны манифест файлы арқылы қосуға болады. Word пен Excel-дің файлдары бөлек — керегін жүктеп алыңыз:</p>
