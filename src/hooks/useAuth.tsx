@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authService, type AuthUser, type DeviceLimit } from "../services/auth/authService";
+import { rememberSignedIn } from "../services/auth/firstVisit";
 import { useI18n } from "../i18n";
 import { DeviceGate } from "../modules/account/DeviceGate";
 
@@ -22,6 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(authService.configured);
   const [gate, setGate] = useState<DeviceLimit | null>(null);
   const [removed, setRemoved] = useState(false);
+
+  // An account was open on this device: the sign-in page opens on "Kirish" from now on.
+  useEffect(() => {
+    if (user) rememberSignedIn();
+  }, [user]);
 
   // The server's device limit: a picker over the pane; a removed device: back to sign-in, with why.
   useEffect(() => authService.onEvent((e) => {

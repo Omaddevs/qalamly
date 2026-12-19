@@ -1,6 +1,8 @@
 // Entry point: load config, open the database, start the HTTP server and the Telegram bot,
 // and shut everything down cleanly on SIGINT / SIGTERM.
 
+import { setDefaultResultOrder } from "node:dns";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { ClaudeAi } from "./ai/service.js";
 import { createReceiptReader } from "./billing/check.js";
 import { sendExpiryReminders } from "./billing/reminders.js";
@@ -9,6 +11,12 @@ import { telegramApi } from "./auth/telegram.js";
 import { loadConfig } from "./config.js";
 import { openDb, sweep } from "./db.js";
 import { makeServices } from "./services.js";
+
+// Outgoing connections (Telegram, Claude, Google). The server has no IPv6, and Node gives each
+// address only 250 ms before trying the next: a slow handshake to an IPv4 address then failed as
+// ETIMEDOUT ("telegram polling failed", 30 times a day). Try IPv4 first and give it time.
+setDefaultResultOrder("ipv4first");
+setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
 async function main() {
   const config = loadConfig();

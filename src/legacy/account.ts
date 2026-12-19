@@ -4,6 +4,7 @@
 
 import { appName, deviceName } from "../modules/account/deviceName";
 import type { AuthMode, AuthUser, DeviceInfo, DeviceLimit, SwapBudget, TelegramRequest, TelegramStatus } from "../services/auth/authService";
+import { firstAuthMode } from "../services/auth/firstVisit";
 import { loginProblem, normalizeLogin, passwordStrength, passwordTooShort, phoneDigits, prettyUzPhone } from "../services/auth/validation";
 import { billingView, bindBilling, dateText } from "./billing";
 import type { ApiErr, Ctx } from "./kit";
@@ -13,7 +14,7 @@ const SWITCH: Record<string, AuthMode> = { ACCOUNT_EXISTS: "login", ALREADY_SIGN
 const AUTOFILL_KEY = "qalam.tg.autofill";
 
 // ── state ────────────────────────────────────────────────────────────────────
-let mode: AuthMode = "login";
+let mode: AuthMode = firstAuthMode();
 let name = "";
 let login = "";
 let pw = "";
@@ -127,9 +128,8 @@ function authHtml(c: Ctx): string {
       '<button type="button" id="ql-au-tg">' + telegramMark(c, 19) + "Telegram</button></div>";
   }
   h += '<p class="au-switch">' + c.esc(c.t(signup ? "au.haveAccount" : "au.noAccount")) + ' <button type="button" data-aumode="' + (signup ? "login" : "signup") + '">' + c.esc(c.t(signup ? "au.login" : "au.createAccount")) + "</button></p>";
-  if (signup) {
-    h += '<p class="au-agree">' + c.esc(c.t("au.agree")) + ' <a href="https://qalamly.uz/terms.html" target="_blank" rel="noopener noreferrer">' + c.esc(c.t("au.terms")) + '</a> \u00b7 <a href="https://qalamly.uz/privacy.html" target="_blank" rel="noopener noreferrer">' + c.esc(c.t("au.privacy")) + "</a></p>";
-  }
+  // Google and Telegram create an account from either tab, so the terms show on both.
+  h += '<p class="au-agree">' + c.esc(c.t("au.agree")) + ' <a href="https://qalamly.uz/terms.html" target="_blank" rel="noopener noreferrer">' + c.esc(c.t("au.terms")) + '</a> \u00b7 <a href="https://qalamly.uz/privacy.html" target="_blank" rel="noopener noreferrer">' + c.esc(c.t("au.privacy")) + "</a></p>";
   return h + "</section>";
 }
 
@@ -182,6 +182,14 @@ function submit(c: Ctx) {
   if (mode === "signup" && trim(name)) body.name = trim(name);
   c.sessionCall(mode === "signup" ? "auth/register" : "auth/login", body, (err) => {
     busy = false;
+    if (err && err.code === "ACCOUNT_NOT_FOUND" && mode === "login") {
+      // No account yet: the sign-up tab, with the login and password kept, one tap from done.
+      mode = "signup";
+      touchedId = touchedPw = false;
+      info = c.t("au.notFoundSignup");
+      c.rerender();
+      return focus("ql-au-name");
+    }
     if (err) error = describe(c, err);
     else signedIn();
     c.rerender();
@@ -594,7 +602,7 @@ export function resetAccount() {
   signedIn();
   login = "";
   name = "";
-  mode = "login";
+  mode = firstAuthMode();
 }
 
 /** This device was signed out because the account was opened on another one. */

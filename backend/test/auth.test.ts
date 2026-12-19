@@ -133,10 +133,31 @@ describe("telegram", () => {
     expect(again.json().error.code).toBe("TG_EXPIRED");
   });
 
-  it("checks the mode against existing accounts", async () => {
-    expect((await start("login")).json().error.code).toBe("ACCOUNT_NOT_FOUND");
-    await register(t.app, "901234567");
-    expect((await start("signup")).json().error.code).toBe("ACCOUNT_EXISTS");
+  // The bot proves the number, so the tab does not matter: "Kirish" creates a missing account,
+  // and "Roʻyxatdan oʻtish" opens one that exists.
+  async function verifyWith(mode: "login" | "signup", updateId: number) {
+    const { id } = (await start(mode)).json();
+    await t.telegram.handleUpdate({ update_id: updateId, message: { chat: { id: 77 }, from: { id: 5 }, text: `/start ${id}` } });
+    await t.telegram.handleUpdate({ update_id: updateId + 1, message: { chat: { id: 77 }, from: { id: 5 }, contact: { phone_number: "+998901234567", user_id: 5 } } });
+    const { code } = await status(id);
+    return t.app.inject({ method: "POST", url: `/auth/telegram/${id}/verify`, payload: { code, mode } });
+  }
+
+  it("creates the account from the sign-in tab, then opens the same one from either tab", async () => {
+    const first = await verifyWith("login", 10);
+    expect(first.statusCode).toBe(200);
+    const userId = first.json().user.id;
+    expect(first.json().user).toMatchObject({ phone: "+998901234567", linked: { telegram: true } });
+    const second = await verifyWith("signup", 20);
+    expect(second.statusCode).toBe(200);
+    expect(second.json().user.id).toBe(userId);
+  });
+
+  it("opens an account made with a password on the same number", async () => {
+    const made = await register(t.app, "901234567");
+    const res = await verifyWith("signup", 30);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().user.id).toBe(made.res.json().user.id);
   });
 
   it("locks the request after too many wrong codes", async () => {
@@ -190,6 +211,26 @@ describe("google", () => {
     // The state can't be used twice.
     const replay = await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` });
     expect(replay.body).toContain("GOOGLE_FAILED");
+    await g.app.close();
+  });
+
+  it("creates the account from the sign-in tab too: Google has proved who it is", async () => {
+    const g = await makeApp({ GOOGLE_CLIENT_ID: "cid", GOOGLE_CLIENT_SECRET: "secret" });
+    g.s.fetch = (async (url: string) =>
+      new Response(JSON.stringify(String(url).includes("token")
+        ? { access_token: "at" }
+        : { sub: "g-2", email: "new@gmail.com", email_verified: true, name: "Nodira" }), { status: 200 })) as typeof fetch;
+    const signIn = async () => {
+      const start = await g.app.inject({ url: "/auth/google?mode=login&lang=uz" });
+      const state = new URL(start.headers.location as string).searchParams.get("state");
+      return (await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` })).body;
+    };
+    const first = await signIn();
+    expect(first).toContain("accessToken");
+    expect(first).toContain("new@gmail.com");
+    expect(await signIn()).toContain("accessToken");
+    const n = g.s.db.prepare("SELECT COUNT(*) AS n FROM users WHERE google_sub = 'g-2'").get() as { n: number };
+    expect(n.n).toBe(1);
     await g.app.close();
   });
 });

@@ -196,19 +196,24 @@ export class TelegramFlow {
   /** Long-poll the Bot API until `signal` aborts. */
   async run(signal: AbortSignal): Promise<void> {
     let offset = 0;
+    let failures = 0;
     signal.addEventListener("abort", () => this.bot.stop(), { once: true });
     void this.bot.setup();
     while (!signal.aborted) {
       try {
         const updates = await this.api.getUpdates(offset, 25, signal);
+        failures = 0;
         for (const u of updates) {
           offset = u.update_id + 1;
           await this.handleUpdate(u).catch((err: unknown) => this.log.error({ err }, "telegram update failed"));
         }
       } catch (err) {
         if (signal.aborted) return;
-        this.log.warn({ err }, "telegram polling failed; retrying");
-        await new Promise((r) => setTimeout(r, 3000));
+        // A dropped connection is retried at once; a longer outage backs off, up to 30 s.
+        failures++;
+        const wait = Math.min(1000 * 2 ** (failures - 1), 30_000);
+        this.log.warn({ err, failures, retryInMs: wait }, "telegram polling failed; retrying");
+        await new Promise((r) => setTimeout(r, wait));
       }
     }
   }
@@ -225,9 +230,8 @@ export class TelegramFlow {
       const body = parseBody(startBody, req.body);
       const phone = normalizePhone(body.phone);
       if (!phone) throw new AppError("BAD_PHONE", 400);
-      const exists = !!s.users.byLogin({ kind: "phone", value: phone });
-      if (body.mode === "signup" && exists) throw new AppError("ACCOUNT_EXISTS", 409);
-      if (body.mode === "login" && !exists) throw new AppError("ACCOUNT_NOT_FOUND", 404);
+      // The bot proves the number is the person's own, so either tab works: an account that exists
+      // is opened, and one that does not is created. (People new to qalamly often press "Kirish".)
       const recent = this.db.prepare("SELECT COUNT(*) AS n FROM telegram_requests WHERE phone = ? AND created_at > ?")
         .get(phone, isoIn(-3600_000)) as { n: number };
       if (recent.n >= MAX_REQUESTS_PER_HOUR) throw new AppError("TG_TOO_MANY", 429);
@@ -263,7 +267,6 @@ export class TelegramFlow {
         if (Number(used.changes) === 0) throw new AppError("TG_EXPIRED", 410);
         const existing = s.users.byLogin({ kind: "phone", value: r.phone });
         if (existing) return s.users.link(existing.id, { telegram_id: r.telegram_user_id });
-        if (body.mode === "login") throw new AppError("ACCOUNT_NOT_FOUND", 404);
         return s.users.create({ phone: r.phone, telegram_id: r.telegram_user_id, name: body.name || null }, { method: "telegram", ...clientOf(req) });
       });
       return signIn(s, req, reply, user);

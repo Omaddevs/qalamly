@@ -1,9 +1,12 @@
 @echo off
 rem qalamly: adds the Word and Excel add-in to desktop Office on Windows (2016, 2019, 2021, 2024, Microsoft 365).
 rem What it does, and nothing else:
-rem   1. downloads the two add-in manifests from https://qalamly.uz into %LOCALAPPDATA%\qalamly
-rem   2. registers them for the current user only, under HKCU\Software\Microsoft\Office\16.0\WEF\Developer
+rem   1. waits until Word and Excel are closed (Office reads its add-ins only when it starts),
+rem      or closes them the normal way if asked, so they offer to save your work
+rem   2. downloads the two add-in manifests from https://qalamly.uz into %LOCALAPPDATA%\qalamly
+rem   3. registers them for the current user only, under HKCU\Software\Microsoft\Office\16.0\WEF\Developer
 rem      (the same key Microsoft's office-addin-dev-settings tool uses). No admin rights, no network share.
+rem   4. opens Word, where qalamly is on the Home tab
 rem To undo it, run qalamly-windows-remove.cmd from https://qalamly.uz/support.html
 chcp 65001 >nul
 setlocal
@@ -18,16 +21,57 @@ echo  qalamly — добавляем надстройку для Word и Excel..
 echo  qalamly — adding the add-in to Word and Excel...
 echo.
 
+:closed
+set "OPEN="
+tasklist /NH /FI "IMAGENAME eq WINWORD.EXE" 2>nul | find /I "WINWORD.EXE" >nul && set "OPEN=1"
+tasklist /NH /FI "IMAGENAME eq EXCEL.EXE" 2>nul | find /I "EXCEL.EXE" >nul && set "OPEN=1"
+if not defined OPEN goto :install
+echo  Word yoki Excel ochiq. Plagin ular yopilib, qayta ochilganda ko'rinadi.
+echo  Word или Excel открыт. Надстройка появится, когда их закроют и откроют снова.
+echo  Word or Excel is open. The add-in appears once they are closed and opened again.
+echo.
+echo    1 — Men yopdim / Я закрыл(а) / I closed them
+echo    2 — Yopib qo'y (saqlashni so'raydi) / Закрыть за меня (спросит о сохранении) / Close them for me (asks to save)
+echo    3 — Baribir davom et / Всё равно продолжить / Continue anyway
+choice /C 123 /N
+if errorlevel 3 goto :install
+if errorlevel 2 goto :closeoffice
+goto :closed
+
+:closeoffice
+rem The normal close: Word and Excel ask about unsaved documents. Never forced.
+taskkill /IM WINWORD.EXE >nul 2>nul
+taskkill /IM EXCEL.EXE >nul 2>nul
+echo.
+echo  Word va Excel yopilmoqda: saqlash so'ralsa, javob bering...
+echo  Закрываем Word и Excel: если спросят о сохранении, ответьте...
+echo  Closing Word and Excel: answer if they ask to save...
+echo.
+timeout /t 5 /nobreak >nul
+goto :closed
+
+:install
 if not exist "%DIR%" mkdir "%DIR%" || goto :fail
 call :get "https://qalamly.uz/manifest.xml" "%DIR%\qalamly-word.xml" || goto :fail
 call :get "https://qalamly.uz/manifest-excel.xml" "%DIR%\qalamly-excel.xml" || goto :fail
 reg add "%KEY%" /v "%WORD_ID%" /t REG_SZ /d "%DIR%\qalamly-word.xml" /f >nul || goto :fail
 reg add "%KEY%" /v "%EXCEL_ID%" /t REG_SZ /d "%DIR%\qalamly-excel.xml" /f >nul || goto :fail
 
-echo  Tayyor! Word va Excel'ni to'liq yoping va qayta oching: Bosh sahifa (Home) ^> qalamly.
-echo  Готово! Полностью закройте Word и Excel и откройте снова: Главная (Home) ^> qalamly.
-echo  Done! Close Word and Excel completely and open them again: Home ^> qalamly.
 echo.
+echo  Tayyor! Word'da yuqoridagi "Bosh sahifa" (Home) varag'ining o'ng chetida qalamly tugmasini bosing.
+echo  Готово! В Word на вкладке "Главная" (Home) справа нажмите кнопку qalamly.
+echo  Done! In Word, press the qalamly button at the right end of the Home tab.
+echo.
+echo  Excel'da ham xuddi shu joyda. / В Excel — там же. / Same place in Excel.
+echo.
+if defined OPEN (
+  echo  Word va Excel'ni to'liq yopib, qayta oching.
+  echo  Полностью закройте Word и Excel и откройте снова.
+  echo  Close Word and Excel completely and open them again.
+  echo.
+) else (
+  reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe" >nul 2>nul && start "" winword.exe
+)
 pause
 exit /b 0
 

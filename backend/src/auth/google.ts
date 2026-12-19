@@ -139,7 +139,7 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
 
     try {
       const profile = await fetchProfile(s, req, req.query.code, row.code_verifier, clientId, clientSecret, redirectUri);
-      const user = matchUser(s, profile, row.mode, req);
+      const user = matchUser(s, profile, req);
       const session = await signIn(s, req, reply, user, {
         ...clientOf(req), app: isProduct(row.app) ? row.app : "word", deviceId: row.device_id, platform: row.platform,
       });
@@ -178,13 +178,15 @@ async function fetchProfile(
   return profile;
 }
 
-/** Find the account for a Google profile (by Google id, then verified e-mail), or create one on sign-up. */
-function matchUser(s: Services, p: GoogleProfile, mode: string, req: FastifyRequest): UserRow {
+/**
+ * Find the account for a Google profile (by Google id, then verified e-mail), or create one. Google
+ * has proved who this is, so the tab chosen does not matter: people new to qalamly often press "Kirish".
+ */
+function matchUser(s: Services, p: GoogleProfile, req: FastifyRequest): UserRow {
   const email = p.email && p.email_verified ? p.email.toLowerCase() : null;
   const byGoogle = s.users.byGoogle(p.sub);
   if (byGoogle) return byGoogle;
   const byEmail = email ? s.users.byLogin({ kind: "email", value: email }) : undefined;
   if (byEmail) return s.users.link(byEmail.id, { google_sub: p.sub, avatar_url: p.picture ?? null, name: p.name ?? null });
-  if (mode !== "signup") throw new AppError("ACCOUNT_NOT_FOUND", 404);
   return s.users.create({ email, google_sub: p.sub, name: p.name ?? null, avatar_url: p.picture ?? null }, { method: "google", ...clientOf(req) });
 }

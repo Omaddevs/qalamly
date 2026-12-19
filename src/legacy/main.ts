@@ -47,6 +47,7 @@ import { ACCEPT as FILE_ACCEPT, readFile } from "./files";
 import { applyXlActions, readWorkbook, readXlActions, sheetsDeleted, undoXlActions, XL_CARD_CSS, xlCardHtml, type UndoStep, type Workbook } from "./xlchat";
 import type { ExcelAction, ExcelActionResult } from "../services/office/excelActions";
 import type { ActionResult, WordAction } from "../services/office/wordActions";
+import { rememberSignedIn } from "../services/auth/firstVisit";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
@@ -243,6 +244,7 @@ function refresh(done: (ok: boolean) => void) {
     if (ok && res) {
       token = res.accessToken;
       user = res.user;
+      rememberSignedIn();
     } else {
       token = null;
       if (err && err.code === "DEVICE_REMOVED") {
@@ -403,6 +405,7 @@ function errorText(err: ApiErr): string {
 function startSession(res: Session) {
   token = res.accessToken;
   user = res.user;
+  rememberSignedIn();
   loadUnits();
   pollInbox(ctx);
 }

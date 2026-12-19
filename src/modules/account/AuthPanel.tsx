@@ -7,6 +7,7 @@ import { useI18n } from "../../i18n";
 import { useAuth } from "../../hooks/useAuth";
 import { getApiConfig } from "../../services/api/config";
 import { authService, type AuthMode } from "../../services/auth/authService";
+import { firstAuthMode } from "../../services/auth/firstVisit";
 import { loginProblem, normalizeLogin, passwordStrength, passwordTooShort } from "../../services/auth/validation";
 import { openAuthDialog } from "../../services/office/dialog";
 import { useBackend } from "../../hooks/useBackend";
@@ -42,7 +43,7 @@ export function AuthPanel() {
   const { t, locale } = useI18n();
   const { setUser, removed, clearRemoved } = useAuth();
   const { features } = useBackend();
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(firstAuthMode);
   const isSignup = mode === "signup";
   const [name, setName] = useState("");
   const [id, setId] = useState("");
@@ -55,10 +56,14 @@ export function AuthPanel() {
   const [note, setNote] = useState<string | null>(null);
   const [viaTelegram, setViaTelegram] = useState(false);
   const idRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  /** A note to show once the tab has changed (changing tab clears the old messages). */
+  const carryNote = useRef<string | null>(null);
 
   useEffect(() => {
     setError(null);
-    setNote(null);
+    setNote(carryNote.current);
+    carryNote.current = null;
     setTouched({});
   }, [mode]);
 
@@ -79,7 +84,15 @@ export function AuthPanel() {
       const login = normalizeLogin(id);
       setUser(isSignup ? await authService.register(login, pw, name.trim(), locale) : await authService.login(login, pw, locale));
     } catch (err) {
-      setError(describeAuthError(err, t));
+      const view = describeAuthError(err, t);
+      if (!isSignup && view.switchTo === "signup") {
+        // No account yet: the sign-up tab, with the login and password kept, one tap from done.
+        carryNote.current = t("au.notFoundSignup");
+        setMode("signup");
+        setTimeout(() => nameRef.current?.focus(), 0);
+        return;
+      }
+      setError(view);
     } finally {
       setBusy(false);
     }
@@ -137,7 +150,7 @@ export function AuthPanel() {
           <form className="au-form" onSubmit={submit} noValidate>
             {isSignup ? (
               <Field icon={User}>
-                <input type="text" placeholder={t("au.namePh")} autoComplete="name" value={name} maxLength={80}
+                <input ref={nameRef} type="text" placeholder={t("au.namePh")} autoComplete="name" value={name} maxLength={80}
                   onChange={(e) => setName(e.target.value)} aria-label={t("au.name")} />
               </Field>
             ) : null}
@@ -218,14 +231,13 @@ export function AuthPanel() {
           {isSignup ? t("au.login") : t("au.createAccount")}
         </button>
       </p>
-      {isSignup ? (
-        <p className="au-agree">
-          {t("au.agree")}{" "}
-          <a href="https://qalamly.uz/terms.html" target="_blank" rel="noopener noreferrer">{t("au.terms")}</a>
-          {" · "}
-          <a href="https://qalamly.uz/privacy.html" target="_blank" rel="noopener noreferrer">{t("au.privacy")}</a>
-        </p>
-      ) : null}
+      {/* Google and Telegram create an account from either tab, so the terms show on both. */}
+      <p className="au-agree">
+        {t("au.agree")}{" "}
+        <a href="https://qalamly.uz/terms.html" target="_blank" rel="noopener noreferrer">{t("au.terms")}</a>
+        {" · "}
+        <a href="https://qalamly.uz/privacy.html" target="_blank" rel="noopener noreferrer">{t("au.privacy")}</a>
+      </p>
     </section>
   );
 }
