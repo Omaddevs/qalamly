@@ -35,6 +35,14 @@ const META = {
 const esc = (s) => s.replace(/&(?!#?\w+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const urlOf = (lang, page) => `${SITE}/${lang === "uz" ? "" : `${lang}/`}${page === "index.html" ? "" : page}`;
 
+/** data-i18n-attr="aria-label:key": the same for an attribute's value. */
+function translateAttrs(html, lang, page) {
+  return html.replace(/<[a-z][^>]*\bdata-i18n-attr="([\w-]+):([^"]+)"[^>]*>/g, (tag, name, key) => {
+    if (!(key in T[lang])) throw new Error(`${page}: no ${lang} text for ${key}`);
+    return tag.replace(new RegExp(` ${name}="[^"]*"`), () => ` ${name}="${esc(T[lang][key])}"`);
+  });
+}
+
 /** Put the dictionary's text into every element with data-i18n. Missing keys stop the build. */
 function translate(html, lang, page) {
   const open = /<([a-z][a-z0-9]*)\b[^>]*\bdata-i18n="([^"]+)"[^>]*>/g;
@@ -97,7 +105,7 @@ function build(page, lang) {
   let html = readFileSync(join(SRC, page), "utf8");
   if (lang !== "uz") {
     const [title, description] = META[lang][page];
-    html = translate(html, lang, page)
+    html = translate(translateAttrs(html, lang, page), lang, page)
       .replace('<html lang="uz">', `<html lang="${lang}">`)
       .replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`)
       .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + esc(description))

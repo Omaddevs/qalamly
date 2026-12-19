@@ -7,23 +7,21 @@
   <meta name="description" content="Word va Excel ichidagi AI yordamchi: matnni tarjima qiladi, kirilldan lotinga o'giradi, imloni tekshiradi, formula va diagramma tuzadi. Bepul boshlang.">
   <!-- Google Search Console: must stay, or the site loses its verification. -->
   <meta name="google-site-verification" content="Z7n0krLysDz_T1bBsXtyWEGSSbZ3_XJtXGMMq7L-OQ4">
-  <meta name="theme-color" content="#eceef2">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=2">
   <link rel="stylesheet" href="assets/site.css?v=7">
-  <link rel="stylesheet" href="assets/hero.css?v=5">
-  <link rel="stylesheet" href="assets/excel.css?v=5">
-  <link rel="stylesheet" href="assets/stage.css?v=1">
   <link rel="stylesheet" href="assets/get.css?v=1">
-  <noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
+  <link rel="stylesheet" href="assets/doc.css?v=1">
+  <noscript><style>.d-name { position: static; } .d-name ~ .d-name, .d-scrib { display: none; } .d-rot .d-name { visibility: visible; } .d-name img { opacity: 1; transform: none; } .d-tint, .s-excel, .s-ppt { display: none; }</style></noscript>
 </head>
-<body>
+<body class="d" data-app="word">
 <a class="skip" href="#main" data-i18n="skip">Asosiy qismga oʻtish</a>
 
-<!-- Shared drawings: the qalam nib mascot and the line icons. -->
+<!-- Shared drawings: the qalam mascot (whole, and body + faces for the feature drawings) and icons. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
@@ -35,54 +33,46 @@
     <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
     <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
   </symbol>
+  <symbol id="nb" viewBox="-8 -8 216 366">
+    <path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
+    <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="f-smile" viewBox="-8 -8 216 366"><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/></symbol>
+  <symbol id="f-open" viewBox="-8 -8 216 366"><circle cx="60" cy="146" r="13" fill="#fff"/><circle cx="134" cy="137" r="13" fill="#fff"/><path d="M84 178q16 14 30-3" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></symbol>
+  <symbol id="f-wink" viewBox="-8 -8 216 366"><circle cx="60" cy="146" r="13" fill="#fff"/><path d="M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M84 178q16 14 30-3" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></symbol>
+  <symbol id="f-glass" viewBox="-8 -8 216 366"><g fill="none" stroke="#c6f432" stroke-width="10"><circle cx="54" cy="146" r="34"/><circle cx="138" cy="137" r="34"/><path d="M88 141q8-8 16-1"/></g><circle cx="58" cy="148" r="12" fill="#fff"/><circle cx="138" cy="139" r="12" fill="#fff"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c.6 5.2 2.8 7.4 8 8-5.2.6-7.4 2.8-8 8-.6-5.2-2.8-7.4-8-8 5.2-.6 7.4-2.8 8-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-  <symbol id="i-upright" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
-  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M4 3l16 7.2-6.6 2.2L11 19z" fill="currentColor" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 10.5h7M8.5 13.5h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
-  <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3.5 6h9M8 4v2c0 4-2.2 7-5 8.5M5.5 9.5c1.2 2.2 3.5 4 6 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 20l4-9 4 9M14 17h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12.5 7.5l4 4" stroke="currentColor" stroke-width="1.9"/><path d="M19 3.5l.6 1.4 1.4.6-1.4.6L19 7.5l-.6-1.4-1.4-.6 1.4-.6z" fill="currentColor"/></symbol>
-  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.5 3.5V8H18M8.5 12.5h7M8.5 16h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-format" viewBox="0 0 24 24"><path d="M4 5h16M4 9.5h10M4 14h16M4 18.5h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
-  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
-  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 4l6 16 2.5-6.5L20 11z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
-  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M20.5 4.2L3.4 10.8c-1 .4-1 1.6 0 1.9l4.3 1.4 1.6 5c.3.8 1.3 1 1.9.4l2.4-2.3 4.4 3.2c.8.6 1.9.1 2.1-.9l2.6-13.9c.2-1.1-.9-1.9-1.9-1.4zM9.6 14.2l7.6-6.8-9.3 5.7" fill="currentColor"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.5 3.5V8H18M8.5 12.5h7M8.5 16h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M4 3l16 7.2-6.6 2.2L11 19z" fill="currentColor" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M20.5 4.2L3.4 10.8c-1 .4-1 1.6 0 1.9l4.3 1.4 1.6 5c.3.8 1.3 1 1.9.4l2.4-2.3 4.4 3.2c.8.6 1.9.1 2.1-.9l2.6-13.9c.2-1.1-.9-1.9-1.9-1.4zM9.6 14.2l7.6-6.8-9.3 5.7" fill="currentColor"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="d-marker" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L11 18H6v-5zM4 21h16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="d-short" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+  <symbol id="d-drag" viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3.5 6h9M8 4v2c0 4-2.2 7-5 8.5M5.5 9.5c1.2 2.2 3.5 4 6 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 20l4-9 4 9M14 17h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
-<header class="nav" id="nav">
-  <div class="bar">
-    <div class="bar-row">
-      <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
-      <nav class="links" aria-label="Menu">
-        <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-        <div class="nav-drop">
-          <button class="nav-drop-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="nav-apps"><span data-i18n="nav.apps">Ilovalar</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <div class="nav-drop-menu" id="nav-apps" hidden>
-            <a href="#word"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="nav.word.d">Tarjima, AI yozuvchi, shablonlar</small></span></a>
-            <a href="#excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="nav.excel.d">Formula, diagramma, tozalash</small></span></a>
-            <a href="#powerpoint" class="soon"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="nav.ppt.d">Tez orada</small></span></a>
-          </div>
-        </div>
-        <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
-        <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
-        <a href="#savollar" data-i18n="nav.faq">Savollar</a>
-      </nav>
-      <div class="nav-right">
+<header class="d-nav" id="nav">
+  <div class="d-bar">
+    <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
+    <nav class="d-links" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu">
+      <a href="#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      
+      <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="#savollar" data-i18n="nav.faq">Savollar</a>
+    </nav>
         <div class="lang">
           <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
           <div class="lang-menu" role="menu" hidden>
@@ -91,1119 +81,245 @@
             <a role="menuitemradio" data-set-lang="en" href="/en/" hreflang="en" aria-checked="false">English <b>EN</b></a>
           </div>
         </div>
-        <a class="btn btn-primary" data-get data-dl href="#ornatis"><span data-dev="win" data-i18n="dl.sWin" hidden>Yuklab olish</span><span data-dev="mac" data-i18n="dl.sOther" hidden>Oʻrnatish</span><span data-dev="other" data-i18n="dl.sOther">Oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="cta.add" hidden>Bepul qoʻshish</span></a>
-        <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
-      </div>
-    </div>
-    <div class="mobile-menu" id="mobile-menu">
-      <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="#word" class="mm-app"><img src="assets/apps/word.png" alt="">Word</a>
-      <a href="#excel" class="mm-app"><img src="assets/apps/excel.png" alt="">Excel</a>
-      <a href="#powerpoint" class="mm-app"><img src="assets/apps/powerpoint.png" alt="">PowerPoint</a>
-      <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
-      <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
-      <a href="#savollar" data-i18n="nav.faq">Savollar</a>
-      <a class="btn btn-primary" data-get data-dl href="#ornatis"><span data-dev="win" data-i18n="dl.sWin" hidden>Yuklab olish</span><span data-dev="mac" data-i18n="dl.sOther" hidden>Oʻrnatish</span><span data-dev="other" data-i18n="dl.sOther">Oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="cta.add" hidden>Bepul qoʻshish</span></a>
-    </div>
+    <a class="btn btn-primary" data-get href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+    <button class="burger" type="button" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
   </div>
+  <div class="mobile-menu" id="mobile-menu">
+      <a href="#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      
+      <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="#savollar" data-i18n="nav.faq">Savollar</a>
+  </div>
+  <div class="d-rule" aria-hidden="true"><i></i></div>
 </header>
 
-<main id="main">
-<div class="canvas">
-  <section class="hero hx" id="hx" data-app="word">
-    <!-- Background: a soft grid and colour blobs that take the colour of the app on show. -->
-    <div class="hx-bg" aria-hidden="true"><div class="hx-grid"></div><span class="hx-blob b2"></span><span class="hx-blob b3" data-app="word"></span><span class="hx-blob b3" data-app="excel"></span><span class="hx-blob b3" data-app="ppt"></span></div>
-
-    <div class="hx-main">
-    <div class="hx-copy">
-    <a class="hx-eyebrow reveal" href="#ilovalar">
-      <span class="hx-stack" aria-hidden="true"><img src="assets/apps/word.png" alt=""><img src="assets/apps/excel.png" alt=""><img src="assets/apps/powerpoint.png" alt=""></span>
-      <span data-i18n="hx.eyebrow">Word, Excel va PowerPoint uchun AI plagin</span>
-      <svg aria-hidden="true"><use href="#i-arrow"/></svg>
-    </a>
-
-    <h1 class="h1 hx-h1 reveal">
-      <span class="line" data-i18n="hx.l1">Aqlli AI yordamchi</span>
-      <span class="line hx-l2"><span data-i18n="hx.pre"></span><span class="hx-rot" aria-hidden="true"><span class="hx-word" data-app="word"><img src="assets/apps/word.png" alt=""><b data-name="Word"></b></span> <span class="hx-word" data-app="excel"><img src="assets/apps/excel.png" alt=""><b data-name="Excel"></b></span> <span class="hx-word" data-app="ppt"><img src="assets/apps/powerpoint.png" alt=""><b data-name="PowerPoint"></b></span><svg class="hx-scrib" viewBox="0 0 300 34" preserveAspectRatio="none"><path d="M6 22C70 10 150 7 294 15"/></svg></span> <span class="sr">Word, Excel, PowerPoint</span><span data-i18n="hx.post"> ichida</span></span>
-    </h1>
-    <ul class="hx-points reveal">
-      <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="hx.b1">Tarjima va Kirill ↔ Lotin — formatlash saqlanadi</span></li>
-      <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="hx.b2">Excel formulasi va diagrammasini oʻzi tuzadi</span></li>
-      <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="hx.b3">19 ta tayyor hujjat shabloni</span></li>
-    </ul>
-
-    <div class="play-wrap reveal">
-      <a class="play" data-get data-dl id="hero-play" href="#ornatis"><svg class="play-ic" aria-hidden="true" data-dev="win mac other"><use href="#i-down"/></svg><svg class="play-ic" aria-hidden="true" data-dev="phone" hidden><use href="#i-tg"/></svg><span data-dev="win" data-i18n="dl.win" hidden>Windows uchun yuklab olish</span><span data-dev="mac" data-i18n="dl.mac" hidden>Mac'ga oʻrnatish</span><span data-dev="other" data-i18n="dl.other">Word va Excel'ga oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="hero.cta" hidden>Word va Excel'ga qoʻshish</span></a>
-      <span class="mascot" aria-hidden="true"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></span>
-      <span class="zip" aria-hidden="true"><i></i><i></i><i></i></span>
+<div class="d-desk">
+<main class="d-sheets" id="main">
+  <section class="d-sheet d-first">
+    <div class="d-files" role="tablist" aria-label="Ilova" data-i18n-attr="aria-label:d.a.app">
+      <button type="button" role="tab" aria-selected="true" data-app="word"><i aria-hidden="true"></i><img src="assets/apps/word.png" alt=""><span>Word<span class="d-fn" data-i18n="d.f.word">: Maqola.docx</span></span></button>
+      <button type="button" role="tab" aria-selected="false" data-app="excel"><i aria-hidden="true"></i><img src="assets/apps/excel.png" alt=""><span>Excel<span class="d-fn" data-i18n="d.f.excel">: Xarajat.xlsx</span></span></button>
+      <button type="button" role="tab" aria-selected="false" data-app="ppt"><i aria-hidden="true"></i><img src="assets/apps/powerpoint.png" alt=""><span>PowerPoint<span class="d-fn"></span></span><em data-i18n="d.soon">Tez orada</em></button>
     </div>
-    <p class="play-note reveal"><span data-dev="win mac other" data-i18n="hx.note">Bepul boshlang · Word va Excel 2016 va undan yangi</span><span data-dev="phone" data-i18n="hx.notePhone" hidden>Qalamly kompyuterdagi Word va Excel ichida ishlaydi</span></p>
-    <div class="hx-os reveal" data-dev="win mac other">
-      <a data-get data-os-link="win" href="#ornatis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</a>
-      <a data-get data-os-link="mac" href="#ornatis"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>Mac</a>
-      <a data-get data-os-link="web" href="#ornatis"><svg aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></a>
+    <span class="d-tint" data-app="word"></span><span class="d-tint" data-app="excel"></span><span class="d-tint" data-app="ppt"></span>
+    <div class="d-lead">
+    <h1 class="d-h1"><span data-v="uz short"><span class="l" data-i18n="d.h1">Aqlli <mark style="--i:0">AI yordamchi</mark></span><span class="sr" data-i18n="d.sr"> Word va Excel</span><span class="l"><span class="d-pre" data-i18n="d.pre"></span><span class="d-rot" aria-hidden="true"><span class="d-name" data-app="word"><img src="assets/apps/word.png" alt=""><b>Word</b></span><span class="d-name" data-app="excel"><img src="assets/apps/excel.png" alt=""><b>Excel</b></span><span class="d-name" data-app="ppt"><img src="assets/apps/powerpoint.png" alt=""><b>PowerPoint</b></span><span class="d-scrib"><svg viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M5 14C70 5 150 4 294 9"/></svg></span></span><span class="d-after" data-i18n="d.post">ichida</span></span></span><span data-v="en" lang="en" data-i18n-attr="lang:d.alt.lang" hidden><span class="l" data-i18n="d.alt.h1">Smart <mark style="--i:0">AI assistant</mark></span><span class="sr" data-i18n="d.alt.sr"> in Word and Excel</span><span class="l"><span class="d-pre" data-i18n="d.alt.pre">inside</span><span class="d-rot" aria-hidden="true"><span class="d-name" data-app="word"><img src="assets/apps/word.png" alt=""><b>Word</b></span><span class="d-name" data-app="excel"><img src="assets/apps/excel.png" alt=""><b>Excel</b></span><span class="d-name" data-app="ppt"><img src="assets/apps/powerpoint.png" alt=""><b>PowerPoint</b></span><span class="d-scrib"><svg viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M5 14C70 5 150 4 294 9"/></svg></span></span><span class="d-after" data-i18n="d.alt.post"></span></span></span></h1>
+    <p class="d-p"><span data-v="uz" data-i18n="d.sub">Matnni <mark style="--i:1">tarjima qiladi</mark>, xatolarni tuzatadi, hujjat yozadi va jadvalni hisoblaydi. Nima kerakligini oddiy soʻz bilan yozasiz, qalamly <mark style="--i:2">shu faylning oʻzida</mark> bajaradi.</span><span data-v="short" hidden data-i18n="d.short">Oddiy soʻz bilan yozasiz, <mark style="--i:1">qalamly bajaradi</mark>.</span><span data-v="en" lang="en" data-i18n-attr="lang:d.alt.lang" hidden data-i18n="d.alt.sub">It <mark style="--i:1">translates</mark>, fixes mistakes, writes documents and works out your tables. Say what you need in plain words, and qalamly does it <mark style="--i:2">right in your file</mark>.</span></p>
+    <div class="d-get">
+      <a class="d-cta" data-get data-dl href="#ornatis"><svg aria-hidden="true" data-dev="win mac other"><use href="#i-down"/></svg><svg aria-hidden="true" data-dev="phone" hidden><use href="#i-tg"/></svg><span data-dev="win" data-i18n="dl.win" hidden>Windows uchun yuklab olish</span><span data-dev="mac" data-i18n="dl.mac" hidden>Mac'ga oʻrnatish</span><span data-dev="other" data-i18n="dl.other">Word va Excel'ga oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="hero.cta" hidden>Word va Excel'ga qoʻshish</span></a>
+      <p><span data-dev="win mac other" data-i18n="d.note">Bepul boshlang. Word va Excel 2016 va undan yangi</span><span data-dev="phone" hidden data-i18n="hx.notePhone">qalamly kompyuterdagi Word va Excel ichida ishlaydi</span></p>
     </div>
     </div>
-
-    <!-- The showcase: one window that turns into Word, Excel and PowerPoint, each with qalamly at work. -->
-    <div class="hx-show reveal" id="hx-show">
-      <span class="hx-glow" data-app="word" aria-hidden="true"></span><span class="hx-glow" data-app="excel" aria-hidden="true"></span><span class="hx-glow" data-app="ppt" aria-hidden="true"></span>
-      <div class="hx-tilt" id="hx-tilt">
-        <div class="hx-win">
-          <div class="hx-top">
-            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="hx-title"><span data-app="word" data-i18n="hx.w.t">Maqola.docx — Word</span><span data-app="excel" data-i18n="hx.x.t">Savdo hisoboti.xlsx — Excel</span><span data-app="ppt" data-i18n="hx.p.t">Taqdimot.pptx — PowerPoint</span></span>
-            <span class="hx-qa"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span>
-          </div>
-          <div class="hx-body">
-            <div class="hx-scenes" aria-hidden="true">
-              <!-- Word: a Cyrillic page turns into Latin. -->
-              <div class="hx-scene" data-app="word">
-                <div class="hx-page">
-                  <h4 id="hx-cyr-h">КИРИШ</h4>
-                  <p><mark id="hx-cyr">Бугунги кунда рақамли технологиялар таълим тизимининг ажралмас қисмига айланди. Ўқитувчилар дарсларни янги усулларда ташкил қилмоқда.</mark></p>
-                  <span class="ln" style="--w:94%"></span><span class="ln" style="--w:88%"></span><span class="ln" style="--w:97%"></span><span class="ln" style="--w:62%"></span>
-                  <span class="hx-done"><svg><use href="#i-check"/></svg><span data-i18n="hx.w.done">Lotinga oʻgʻirildi</span></span>
-                </div>
-              </div>
-              <!-- Excel: a formula is written, the total counted, a chart grows. -->
-              <div class="hx-scene" data-app="excel">
-                <div class="hx-sheet">
-                  <div class="hx-fx"><b>E2</b><i>fx</i><span id="hx-fx"></span><em class="hx-caret"></em></div>
-                  <div class="hx-grid-t">
-                    <span class="hd"></span><span class="hd">A</span><span class="hd">B</span><span class="hd">C</span><span class="hd">D</span><span class="hd">E</span>
-                    <span class="rn">1</span><span class="c th" data-i18n="mock.x.region">Hudud</span><span class="c th" data-i18n="mock.x.month">Oy</span><span class="c th" data-i18n="mock.x.sales">Savdo, mln</span><span class="c"></span><span class="c th" data-i18n="mock.x.total">Jami (Toshkent)</span>
-                    <span class="rn">2</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m1">Yanvar</span><span class="c n">184,2</span><span class="c"></span><span class="c n res" id="hx-res">0,0</span>
-                    <span class="rn">3</span><span class="c">Samarqand</span><span class="c" data-i18n="mock.x.m1">Yanvar</span><span class="c n">96,5</span><span class="c"></span><span class="c"></span>
-                    <span class="rn">4</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m2">Fevral</span><span class="c n">201,7</span><span class="c"></span><span class="c"></span>
-                    <span class="rn">5</span><span class="c">Buxoro</span><span class="c" data-i18n="mock.x.m2">Fevral</span><span class="c n">79,4</span><span class="c"></span><span class="c"></span>
-                    <span class="rn">6</span><span class="c">Toshkent</span><span class="c" data-i18n="mock.x.m3">Mart</span><span class="c n">188,0</span><span class="c"></span><span class="c"></span>
-                    <span class="rn">7</span><span class="c">Samarqand</span><span class="c" data-i18n="mock.x.m3">Mart</span><span class="c n">110,8</span><span class="c"></span><span class="c"></span>
-                  </div>
-                  <div class="hx-chart"><i style="--h:62%"></i><i style="--h:34%"></i><i style="--h:70%"></i><i style="--h:28%"></i><i style="--h:64%"></i><i style="--h:40%"></i></div>
-                </div>
-              </div>
-              <!-- PowerPoint: slides appear and the first one is designed. -->
-              <div class="hx-scene" data-app="ppt">
-                <div class="hx-deck">
-                  <div class="hx-thumbs"><i></i><i></i><i></i><i></i><i></i></div>
-                  <div class="hx-slide">
-                    <span class="k" data-i18n="mock.p.k">01 / 08</span>
-                    <h4 data-i18n="mock.p.title">Sunʼiy intellekt taʼlimda</h4>
-                    <p data-i18n="mock.p.sub">Imkoniyatlar, xavflar va amaliy tavsiyalar</p>
-                    <span class="art" aria-hidden="true"><i></i><i></i><i></i></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <aside class="hx-pane" aria-hidden="true">
-              <div class="hx-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="pane-status"><i></i><span data-i18n="mock.connected">Ulangan</span></span></div>
-              <div class="hx-chat" data-app="word">
-                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span></div>
-                <div class="hx-me" data-i18n="hx.w.ask">Matnni lotinga oʻgʻir va imloni tuzat</div>
-                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="hx.w.ans">Tayyor — matn lotinga oʻgʻirildi. Formatlash saqlandi, Ctrl+Z bilan qaytariladi.</span></div>
-              </div>
-              <div class="hx-chat" data-app="excel">
-                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.formula">Formula</span><span data-i18n="mock.n.analyze">Tahlil</span></div>
-                <div class="hx-me" data-i18n="mock.xAsk">Toshkentdagi jami savdoni hisobla</div>
-                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="mock.xAnswer">E2 katakka formula qoʻydim: <b>=SUMIF(A2:A9;"Toshkent";C2:C9)</b>. Natija — 573,9 mln. Bu Toshkentning uch oylik savdosi.</span></div>
-              </div>
-              <div class="hx-chat" data-app="ppt">
-                <div class="hx-nav"><span class="on">AI Chat</span><span data-i18n="mock.n.deck">Taqdimot</span><span data-i18n="mock.n.tr">Tarjima</span></div>
-                <div class="hx-me" data-i18n="mock.pAsk">„Sunʼiy intellekt taʼlimda" mavzusida 8 slaydli taqdimot yarat</div>
-                <div class="hx-ai"><span class="hx-typing"><i></i><i></i><i></i></span><span class="hx-txt" data-i18n="mock.pAnswer">Reja tayyor: <b>8 slayd</b> — kirish, besh asosiy boʻlim, xulosa va savollar uchun slayd. Har biriga qisqa matn va spiker izohi yozdim.</span></div>
-              </div>
-              <div class="hx-input"><span data-i18n="mock.placeholder">Savolingizni yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
-            </aside>
-          </div>
-          <span class="hx-sheen" aria-hidden="true"></span>
-        </div>
-
-        <!-- What qalamly does in each app: chips that fly in around the window. -->
-        <div class="hx-chips" aria-hidden="true">
-          <span class="hx-chip s1" data-app="word"><span class="ic"><svg><use href="#i-translate"/></svg></span><span data-i18n="fl.2">7 tilga tarjima</span></span>
-          <span class="hx-chip s2" data-app="word"><span class="ic dark"><svg><use href="#i-swap"/></svg></span><span data-i18n="fl.3">Kirill ↔ Lotin</span></span>
-          <span class="hx-chip s3" data-app="word"><span class="ic"><svg><use href="#i-check"/></svg></span><span data-i18n="hx.c.spell">Imlo tekshiruvi</span></span>
-          <span class="hx-chip s4" data-app="word"><span class="ic dark"><svg><use href="#i-file"/></svg></span><span data-i18n="hx.c.tpl">19 ta hujjat shabloni</span></span>
-          <span class="hx-chip s1" data-app="excel"><span class="ic"><svg><use href="#i-pen"/></svg></span><span data-i18n="hx.c.formula">Formulani oʻzi yozadi</span></span>
-          <span class="hx-chip s2" data-app="excel"><span class="ic dark"><svg><use href="#i-search"/></svg></span><span data-i18n="hx.c.analyze">Jadval tahlili</span></span>
-          <span class="hx-chip s3" data-app="excel"><span class="ic"><svg><use href="#i-format"/></svg></span><span data-i18n="hx.c.chart">Diagramma yasaydi</span></span>
-          <span class="hx-chip s4" data-app="excel"><span class="ic dark"><svg><use href="#i-spark"/></svg></span><span data-i18n="hx.c.clean">Maʼlumotni tozalaydi</span></span>
-          <span class="hx-chip s1" data-app="ppt"><span class="ic"><svg><use href="#i-spark"/></svg></span><span data-i18n="hx.c.deck">Slaydlarni yaratadi</span></span>
-          <span class="hx-chip s2" data-app="ppt"><span class="ic dark"><svg><use href="#i-chat"/></svg></span><span data-i18n="hx.c.notes">Spiker izohlari</span></span>
-          <span class="hx-chip s3" data-app="ppt"><span class="ic"><svg><use href="#i-eye"/></svg></span><span data-i18n="hx.c.design">Chiroyli dizayn</span></span>
-          <span class="hx-chip s4" data-app="ppt"><span class="ic dark"><svg><use href="#i-translate"/></svg></span><span data-i18n="hx.c.tr">Slaydlarni tarjima</span></span>
-        </div>
-      </div>
-
-      <div class="hx-dock" role="tablist" aria-label="Word / Excel / PowerPoint">
-        <button type="button" role="tab" data-app="word" aria-selected="true"><img src="assets/apps/word.png" alt="">Word<i class="bar"></i></button>
-        <button type="button" role="tab" data-app="excel" aria-selected="false"><img src="assets/apps/excel.png" alt="">Excel <span class="tag new" data-i18n="xl.new">Yangi</span><i class="bar"></i></button>
-        <button type="button" role="tab" data-app="ppt" aria-selected="false"><img src="assets/apps/powerpoint.png" alt="">PowerPoint <span class="tag" data-i18n="soon">Tez orada</span><i class="bar"></i></button>
-      </div>
-    </div>
-    </div>
-
-    <div class="bento">
-      <!-- 1. A real Kirill ↔ Lotin converter (the add-in's own rules). -->
-      <article class="bc dark reveal">
-        <span class="bc-tag" data-i18n="bc.1.tag">Internetsiz</span>
-        <h3>Kirill ↔ Lotin</h3>
-        <p data-i18n="bc.1.p">Yozing — darhol oʻgʻiradi. Sinab koʻring:</p>
-        <div class="conv">
-          <textarea id="try-input" rows="2" spellcheck="false" aria-label="Matn / Text">Ўзбекистон — гўзал юрт</textarea>
-          <div class="conv-out"><span class="conv-arrow">↓</span><p id="try-output" aria-live="polite"></p></div>
-          <div class="try-to" role="group" aria-label="Alifbo / Script">
-            <button type="button" data-to="old" aria-pressed="true" data-i18n="try.old">Lotin</button>
-            <button type="button" data-to="new" aria-pressed="false" data-i18n="try.new">Yangi lotin</button>
-            <button type="button" data-to="cyr" aria-pressed="false" data-i18n="try.cyr">Kirill</button>
-          </div>
-        </div>
-      </article>
-
-      <!-- 2. The AI actions. -->
-      <article class="bc grey reveal">
-        <div class="ill-ai" aria-hidden="true">
-          <div class="sheet-ill"><i></i><i class="hl"></i><i></i><i class="short"></i></div>
-          <span class="chip-3d c1" data-i18n="bc.2.c1">Akademik</span>
-          <span class="chip-3d c2" data-i18n="bc.2.c2">Tarjima → EN</span>
-          <span class="chip-3d c3" data-i18n="bc.2.c3">Qisqartirish</span>
-        </div>
-        <span class="bc-tag" data-i18n="bc.2.tag">AI yozuvchi</span>
-        <h3 data-i18n="bc.2.h">Belgilang — qayta yozadi</h3>
-        <p data-i18n="bc.2.p">12 ta amal: tarjima, tahrir, xulosa, imlo. Natija avval koʻrinadi.</p>
-      </article>
-
-      <!-- 3. Install, for the visitor's system. -->
-      <article class="bc lime reveal">
-        <span class="bc-tag" data-i18n="bc.3.tag">1 daqiqa</span>
-        <h3 data-i18n="bc.3.h">Word va Excel'ga qoʻshing</h3>
-        <p data-i18n="bc.3.p">Qurilmangizni tanlang — uch qadamda tayyor.</p>
-        <div class="os-pills">
-          <a class="os-pill" data-get data-os-link="win" href="#ornatis"><svg viewBox="0 0 24 24"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</a>
-          <a class="os-pill" data-get data-os-link="mac" href="#ornatis"><svg viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>macOS</a>
-          <a class="os-pill" data-get data-os-link="web" href="#ornatis"><svg><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></a>
-        </div>
-        <div class="box-3d" aria-hidden="true"><span class="lid-3d"></span><span class="face"><img src="assets/apps/excel.png" alt=""></span><span class="side"></span></div>
-      </article>
+    <!-- What qalamly does in each file. The pen flies in from the pane (doc.js). -->
+    <div class="d-scenes" aria-hidden="true">
+      <div class="d-scene s-word" data-app="word"><h3 id="s-h">КИРИШ</h3><p id="s-p">Бугунги кунда рақамли технологиялар таълим тизимининг ажралмас қисмига айланди. Ўқитувчилар дарсларни янги усулларда ташкил қилмоқда, ўқувчилар эса мустақил изланмоқда. Шу сабабли ўқув жараёнини ташкил этишда янги воситаларга эҳтиёж ортиб бормоқда. Ушбу ишда уларнинг имкониятлари ва амалий аҳамияти кўриб чиқилади.</p></div>
+      <div class="d-scene s-excel" data-app="excel"><div class="s-fx"><b>B5</b><i>fx</i><span id="s-fx"></span></div><div class="s-cells"><span>1</span><span class="h" data-i18n="d.c.name">Nomi</span><span class="h" data-i18n="d.c.sum">Summa</span><span>2</span><span class="" data-i18n="d.c.1">Daftar</span><span class="">600 000</span><span>3</span><span class="" data-i18n="d.c.2">Ruchka</span><span class="">900 000</span><span>4</span><span class="" data-i18n="d.c.3">Qogʻoz</span><span class="">2 250 000</span><span>5</span><span class="sum" data-i18n="d.c.all">Jami</span><b class="sum" id="s-sum"></b></div><div class="s-chart"><span style="--h:38%;--n:0"><i></i><b data-i18n="d.c.1">Daftar</b></span><span style="--h:54%;--n:1"><i></i><b data-i18n="d.c.2">Ruchka</b></span><span style="--h:92%;--n:2"><i></i><b data-i18n="d.c.3">Qogʻoz</b></span></div></div>
+      <div class="d-scene s-ppt" data-app="ppt"><div class="s-th"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></div><div class="s-slide"><div><p data-i18n="d.s.t">Suvning tabiatda aylanishi</p><small data-i18n="d.s.p">Tabiatshunoslik, 5-sinf</small></div><div class="nice"><p data-i18n="d.s.t">Suvning tabiatda aylanishi</p><small data-i18n="d.s.p">Tabiatshunoslik, 5-sinf</small></div></div></div>
     </div>
   </section>
 
-</div>
+  <div class="d-slot" id="foydalanish"><section class="d-sheet d-use">
+    <h2 class="d-h2" data-i18n="d.use.t">Qanday ishlatiladi?</h2>
+    <p class="d-p" data-i18n="d.use.p">Oʻrganish shart emas: <mark style="--i:0">yozishni bilsangiz, yetadi</mark>.</p>
+    <ol>
+      <li><div class="u-ill one" aria-hidden="true"><div class="gi-rib"><div class="gi-top"><span class="dots"><i></i><i></i><i></i></span>Word</div><div class="gi-row"><i></i><i></i><span class="gi-q"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div></div><h3 data-i18n="d.use.1t">1. Tugmani bosing</h3><p data-i18n="d.use.1p">Word yoki Excel'dagi qalamly tugmasi yordamchini ochadi.</p></li>
+      <li><div class="u-ill two" aria-hidden="true"><div class="u-ask"><p id="u-ask" data-i18n="d.use.ask">Matnni lotinga oʻgir</p><b><svg><use href="#i-send"/></svg></b></div></div><h3 data-i18n="d.use.2t">2. Oddiy soʻz bilan yozing</h3><p data-i18n="d.use.2p">Hamkasbingizga aytgandek yozasiz, maxsus buyruq kerak emas.</p></li>
+      <li><div class="u-ill three" aria-hidden="true"><div class="u-doc"><i style="--w:62%;--n:0"></i><i style="--w:100%;--n:1"></i><i style="--w:92%;--n:2"></i><i style="--w:97%;--n:3"></i><i style="--w:58%;--n:4"></i><svg><use href="#i-check"/></svg></div></div><h3 data-i18n="d.use.3t">3. Natija faylda tayyor</h3><p data-i18n="d.use.3p">Koʻchirib qoʻyish shart emas. Yoqmasa, ortga qaytarasiz.</p></li>
+    </ol>
+  </section></div>
 
-<!-- In numbers -->
-<section class="section get" id="ornatis">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="pill-label" data-i18n="inst.eyebrow">Oʻrnatish</span>
-      <div data-beta><h2 class="h2" data-i18n="gt.title">Uch qadam — <em>va tayyor</em></h2>
-      <p class="lead" data-i18n="gt.lead">Bir marta oʻrnatasiz, keyin qalamly Word va Excel ichida turadi.</p></div>
-      <div data-store hidden><h2 class="h2" data-i18n="inst.title">Yuklab olish <em>shart emas</em> — Word va Excel'ning oʻz ichidan qoʻshiladi</h2>
-      <p class="lead" data-i18n="inst.lead">Plagin Microsoft'ning qoʻshimchalar doʻkoni orqali oʻrnatiladi va avtomatik yangilanadi.</p></div>
+  <div class="d-slot" id="imkoniyatlar"><section class="d-sheet d-book">
+    <header><h2 class="d-h2" data-i18n="d.can.t">Nimalar qiladi?</h2><p class="d-p" data-i18n="d.can.p">Qatorni tanlang, yuqorida izohi chiqadi.</p></header>
+    <div class="d-fx"><b id="d-cell" class="d-abc">A2</b><i aria-hidden="true" class="d-abc">fx</i><p id="d-tell" aria-live="polite" data-i18n="d.r1.d">Matn yoki kataklarni 7 til orasida tarjima qiladi.</p></div>
+    <div class="d-grid">
+      <table>
+        <thead>
+          <tr class="abc d-abc" aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th></tr>
+          <tr class="top"><th>1</th><td data-i18n="d.can.task">Vazifa</td><td><img src="assets/apps/word.png" alt="">Word</td><td><img src="assets/apps/excel.png" alt="">Excel</td></tr>
+        </thead>
+        <tbody>
+          <tr><th>2</th><td><button type="button" data-tell="Matn yoki kataklarni 7 til orasida tarjima qiladi." data-i18n-attr="data-tell:d.r1.d" data-i18n="d.r1">Tarjima</button></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+          <tr><th>3</th><td><button type="button" data-tell="Matnni kirilldan lotinga va lotindan kirillga oʻgiradi. Doim bepul." data-i18n-attr="data-tell:d.r2.d" data-i18n="d.r2">Kirill ↔ Lotin</button></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+          <tr><th>4</th><td><button type="button" data-tell="Xatolarni topadi va tuzatib beradi." data-i18n-attr="data-tell:d.r3.d" data-i18n="d.r3">Imlo</button></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+          <tr><th>5</th><td><button type="button" data-tell="Hujjat yoki jadvalni bir bosishda tartibga keltiradi. Doim bepul." data-i18n-attr="data-tell:d.r4.d" data-i18n="d.r4">Formatlash</button></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+          <tr><th>6</th><td><button type="button" data-tell="Xat, shartnoma, kurs ishi yoki jadval. Mavzuni aytasiz, tayyorlab beradi." data-i18n-attr="data-tell:d.r5.d" data-i18n="d.r5">Tayyor shablonlar</button></td><td data-i18n="d.n19">19 ta</td><td data-i18n="d.n8">8 ta</td></tr>
+          <tr><th>7</th><td><button type="button" data-tell="Matnni davom ettiradi, qisqartiradi yoki rasmiy uslubga oʻtkazadi." data-i18n-attr="data-tell:d.r6.d" data-i18n="d.r6">Matn yozish</button></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td><td><span class="none" data-i18n="d.no">yoʻq</span></td></tr>
+          <tr><th>8</th><td><button type="button" data-tell="Nimani hisoblashni soʻz bilan aytasiz, formulani oʻzi qoʻyadi." data-i18n-attr="data-tell:d.r7.d" data-i18n="d.r7">Formulalar</button></td><td><span class="none" data-i18n="d.no">yoʻq</span></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+          <tr><th>9</th><td><button type="button" data-tell="Jadvalingizdan diagramma chizib beradi." data-i18n-attr="data-tell:d.r8.d" data-i18n="d.r8">Diagrammalar</button></td><td><span class="none" data-i18n="d.no">yoʻq</span></td><td><svg role="img" aria-label="Bor" data-i18n-attr="aria-label:d.a.yes"><use href="#i-check"/></svg></td></tr>
+        </tbody>
+      </table>
+      <div class="d-pick" aria-hidden="true"></div>
     </div>
-    <div class="install">
-      <!-- Until the add-in is in Microsoft's store: three drawn steps for each system. -->
-      <div class="gt reveal" id="beta" data-beta>
-        <div data-dev="win mac other">
-          <div class="gt-head"><div class="tabs" id="get-tabs" role="tablist" aria-label="Platforma">
-            <button type="button" role="tab" aria-selected="true" data-os="win" id="get-win" aria-controls="get-steps-win"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</button>
-            <button type="button" role="tab" aria-selected="false" data-os="mac" id="get-mac" aria-controls="get-steps-mac"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>Mac</button>
-            <button type="button" role="tab" aria-selected="false" data-os="web" id="get-web" aria-controls="get-steps-web"><svg aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></button>
-          </div></div>
-          <p class="gt-started" id="get-started" role="status" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="gt.started">1-qadam bajarildi: fayl yuklanmoqda. Endi 2-qadamga oʻting.</span></p>
-          <ol class="gt-steps" id="get-steps-win" role="tabpanel" aria-labelledby="get-win">
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly-windows.cmd</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
-              <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.w1.t">Faylni yuklab oling</h3></div>
-              <p data-i18n="gt.w1.d">Bitta fayl — Word va Excel uchun birdaniga. Brauzer soʻrasa, <b>Saqlash</b> (Сохранить / Keep) ni bosing.</p>
-              <a class="btn btn-brand" href="qalamly-windows.cmd" download data-win-file><svg aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="gt.w1.btn">Faylni yuklab olish</span></a>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-ss" aria-hidden="true"><b data-i18n="gi.ss.t">Система Windows защитила ваш компьютер</b><u data-i18n="gi.ss.more">Подробнее</u><span><em data-i18n="gi.ss.run">Выполнить в любом случае</em></span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div>
-              <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.w2.t">Faylni iki marta bosing</h3></div>
-              <p data-i18n="gt.w2.d">Windows ogohlantirsa: <b>Подробнее</b> (More info) → <b>Выполнить в любом случае</b> (Run anyway). Oynada „Tayyor!” yozuvi chiqadi.</p>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-rib" aria-hidden="true"><div class="gi-top"><span class="dots"><i></i><i></i><i></i></span>Word</div><div class="gi-tabs"><span data-i18n="gi.file">Файл</span><span class="on" data-i18n="gi.home">Главная</span></div><div class="gi-row"><i></i><i></i><i></i><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div></div>
-              <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.w3.t">Word yoki Excel'ni qayta oching</h3></div>
-              <p data-i18n="gt.w3.d">Ularni toʻliq yopib, qayta oching. <b>Главная</b> (Home) boʻlimida <b>qalamly</b> tugmasi turadi.</p>
-            </li>
-          </ol>
-          <ol class="gt-steps" id="get-steps-mac" role="tabpanel" aria-labelledby="get-mac" hidden>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly.xml</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
-              <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.m1.t">Faylni yuklab oling</h3></div>
-              <p data-i18n="gt.m1.d">Word va Excel uchun fayllar alohida. Keragini tanlang.</p>
-              <div class="gt-two"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl="word"><img src="assets/apps/word.png" alt=""><span data-i18n="gt.forWord">Word uchun</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" data-app-dl="excel"><img src="assets/apps/excel.png" alt=""><span data-i18n="gt.forExcel">Excel uchun</span><svg><use href="#i-down"/></svg></a></div>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-find" aria-hidden="true"><span class="gi-keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd></span><div class="gi-fold"><svg viewBox="0 0 48 38"><path d="M3 7a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5fb7f5"/><path d="M3 14h42v17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#8fd0fb"/></svg>wef</div><span class="gi-drop"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly.xml</span></div></div>
-              <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.m2.t">Faylni papkaga qoʻying</h3></div>
-              <p data-i18n="gt.m2.d">Finder'da <b>⌘ ⇧ G</b> ni bosing va manzilni qoʻying. Ochilgan joydagi <b>wef</b> papkasiga faylni tashlang. Papka boʻlmasa, yarating.</p>
-              <div class="gt-path"><div class="gt-seg" role="group" aria-label="Word / Excel"><button type="button" data-path="Word" aria-pressed="true">Word</button><button type="button" data-path="Excel" aria-pressed="false">Excel</button></div><code id="gt-path">~/Library/Containers/com.microsoft.Word/Data/Documents</code><button type="button" class="gt-copy" id="gt-copy"><span data-i18n="gt.copy">Manzilni nusxalash</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-rib" aria-hidden="true"><div class="gi-top"><span class="dots"><i></i><i></i><i></i></span>Word</div><div class="gi-tabs"><span data-i18n="gi.mfile">File</span><span class="on" data-i18n="gi.ins">Insert</span></div><div class="gi-row"><i></i><i></i><i></i><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div></div>
-              <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.m3.t">Word yoki Excel'ni qayta oching</h3></div>
-              <p data-i18n="gt.m3.d">Menyuda <b>Insert</b> → <b>Add-ins</b> → <b>My Add-ins</b> ni ochib, <b>qalamly</b> ni tanlang.</p>
-            </li>
-          </ol>
-          <ol class="gt-steps" id="get-steps-web" role="tabpanel" aria-labelledby="get-web" hidden>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly.xml</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
-              <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.b1.t">Faylni yuklab oling</h3></div>
-              <p data-i18n="gt.b1.d">Word va Excel uchun fayllar alohida. Keragini tanlang.</p>
-              <div class="gt-two"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl="word"><img src="assets/apps/word.png" alt=""><span data-i18n="gt.forWord">Word uchun</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" data-app-dl="excel"><img src="assets/apps/excel.png" alt=""><span data-i18n="gt.forExcel">Excel uchun</span><svg><use href="#i-down"/></svg></a></div>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-web" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>word.new</span></div><div class="gi-menu"><span>Add-ins</span><span>More Add-ins</span><span class="on">My Add-ins</span></div></div></div>
-              <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.b2.t">Brauzerda Word yoki Excel'ni oching</h3></div>
-              <p data-i18n="gt.b2.d"><b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>My Add-ins</b> ni bosing.</p>
-              <div class="gt-two"><a class="btn btn-soft" href="https://word.new" target="_blank" rel="noopener"><img src="assets/apps/word.png" alt="">word.new</a><a class="btn btn-soft" href="https://excel.new" target="_blank" rel="noopener"><img src="assets/apps/excel.png" alt="">excel.new</a></div>
-            </li>
-            <li class="gt-card">
-              <div class="gt-ill"><div class="gi-up" aria-hidden="true"><b>Upload Add-in</b><div><span>qalamly.xml</span><em>Browse…</em></div><span class="go">Upload</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div>
-              <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.b3.t">Faylni tanlang</h3></div>
-              <p data-i18n="gt.b3.d"><b>Manage My Add-ins</b> → <b>Upload My Add-in</b> ni bosing, yuklab olingan faylni tanlang va <b>Upload</b> ni bosing.</p>
-            </li>
-          </ol>
-          <div class="gt-foot">
-            <ul>
-              <li><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="gt.f1">Administrator huquqi kerak emas</span></li>
-              <li id="get-plain"><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="gt.f2">Fayl oddiy matn: Bloknot'da ochib koʻrsa boʻladi</span></li>
-            </ul>
-            <div><a href="support.html#manifest" data-i18n="gt.guide">Batafsil va video qoʻllanma</a><a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" data-i18n="gt.help">Yordam: Telegram</a></div>
-          </div>
-        </div>
-        <div class="gt-phone" data-dev="phone" hidden>
-          <div class="gi-send" aria-hidden="true"><span class="ph"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><i></i><i></i><i></i><span class="pc"><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span></span></div>
-          <h3 data-i18n="gt.phone.t">Oʻrnatishni kompyuterda davom ettiring</h3>
-          <p data-i18n="beta.phone">Qalamly kompyuterdagi Word va Excel ichida ishlaydi, telefonga oʻrnatilmaydi. Havolani oʻzingizga yuboring va kompyuterda oching — oʻrnatish shu yerdan davom etadi.</p>
-          <div class="gt-two"><a class="btn btn-brand" id="beta-tg" href="https://t.me/share/url?url=https%3A%2F%2Fqalamly.uz%2F%23beta" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="beta.toTg">Telegram orqali yuborish</span></a><button class="btn btn-soft" id="beta-copy" type="button"><svg><use href="#i-file"/></svg><span data-i18n="beta.copy">Havolani nusxalash</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
-        </div>
-      </div>
+    <div class="d-tabs"><span data-i18n="nav.features">Imkoniyatlar</span><em><img src="assets/apps/powerpoint.png" alt=""><span data-i18n="d.ppt">PowerPoint tez orada</span></em></div>
+  </section></div>
 
-      <!-- Once it is there (STORE_URL in site.js): the steps inside Word and Excel. -->
-      <div class="panel reveal install-main" data-store hidden>
-        <div class="install-steps">
-        <div class="tabs" role="tablist" aria-label="Platforma">
-          <button type="button" role="tab" aria-selected="true" data-os="win" id="os-win" aria-controls="steps-win">Windows</button>
-          <button type="button" role="tab" aria-selected="false" data-os="mac" id="os-mac" aria-controls="steps-mac">Mac</button>
-          <button type="button" role="tab" aria-selected="false" data-os="web" id="os-web" aria-controls="steps-web" data-i18n="inst.web">Brauzer</button>
-        </div>
-        <ol class="olist" id="steps-win" role="tabpanel" aria-labelledby="os-win">
-          <li><span data-i18n="inst.win.1">Microsoft Word yoki Excel'ni oching va istalgan fayl yarating.</span></li>
-          <li><span data-i18n="inst.win.2"><b>Bosh sahifa</b> (Home) → <b>Qoʻshimchalar</b> (Add-ins) tugmasini bosing. Eski versiyalarda: <b>Qoʻshish</b> (Insert) → <b>Qoʻshimchalarni olish</b> (Get Add-ins).</span></li>
-          <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
-          <li><span data-i18n="inst.win.4"><b>Qoʻshish</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo boʻladi.</span></li>
+  <div class="d-slot" id="misol"><section class="d-sheet">
+    <h2 class="d-h2" data-i18n="d.ba.t">Oldin va keyin</h2>
+    <p class="d-p" data-i18n="d.ba.p">Chiziqni suring: oʻsha hujjat, qalamly tartibga keltirgan.</p>
+    <div class="d-cmp">
+      <div class="d-old" aria-hidden="true" data-i18n="d.ba.old"><b>хисобот</b><p>2026 йил <u>январ</u> ойида савдо ошди.Янги <u>филял</u> очилди,мижозлар сони <u>купайди</u></p><p>дафтар 600000 ручка 900000 <u>коғоз</u> 2250000</p><p>жами хисобланмаган</p></div>
+      <div class="d-new" data-i18n="d.ba.new"><b>HISOBOT</b><p>2026-yil yanvar oyida savdo oshdi. Yangi filial ochildi, mijozlar soni koʻpaydi.</p><table><tr><td>Daftar</td><td>600 000</td></tr><tr><td>Ruchka</td><td>900 000</td></tr><tr><td>Qogʻoz</td><td>2 250 000</td></tr><tr><td>Jami</td><td>3 750 000</td></tr></table></div>
+      <div class="d-line" aria-hidden="true"><svg><use href="#d-drag"/></svg></div>
+      <input type="range" min="0" max="100" value="42" aria-label="Oldingi va keyingi holatni solishtirish" data-i18n-attr="aria-label:d.a.cmp">
+    </div>
+    <div class="d-ends"><span data-i18n="d.ba.a">Oldin</span><span data-i18n="d.ba.b">Keyin</span></div>
+  </section></div>
+
+  <div class="d-slot" id="ornatis"><section class="d-sheet get">
+    <div data-beta><h2 class="d-h2" data-i18n="d.in.t">Uch qadamda oʻrnating</h2><p class="d-p" data-i18n="d.in.p"><mark style="--i:0">Bir marta oʻrnatasiz</mark>, keyin qalamly Word va Excel ichida turadi.</p></div>
+    <div data-store hidden><h2 class="d-h2" data-i18n="d.st.t">Bir bosishda qoʻshing</h2><p class="d-p" data-i18n="d.st.p">qalamly Microsoft doʻkonidan oʻrnatiladi va oʻzi yangilanadi.</p><div class="d-get"><a class="d-cta" data-get href="#ornatis"><svg aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="hero.cta">Word va Excel'ga qoʻshish</span></a></div></div>
+    <div class="gt" id="beta" data-beta>
+      <div data-dev="win mac other">
+        <div class="gt-head"><div class="tabs" id="get-tabs" role="tablist" aria-label="Platforma" data-i18n-attr="aria-label:d.a.os">
+          <button type="button" role="tab" aria-selected="true" data-os="win" id="get-win" aria-controls="get-steps-win"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</button>
+          <button type="button" role="tab" aria-selected="false" data-os="mac" id="get-mac" aria-controls="get-steps-mac"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>Mac</button>
+          <button type="button" role="tab" aria-selected="false" data-os="web" id="get-web" aria-controls="get-steps-web"><svg aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></button>
+        </div></div>
+        <p class="gt-started" id="get-started" role="status" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="gt.started">1-qadam bajarildi: fayl yuklanmoqda. Endi 2-qadamga oʻting.</span></p>
+        <ol class="gt-steps" id="get-steps-win" role="tabpanel" aria-labelledby="get-win">
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly-windows.cmd</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
+            <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.w1.t">Faylni yuklab oling</h3></div>
+            <p data-i18n="gt.w1.d">Bitta fayl — Word va Excel uchun birdaniga. Brauzer soʻrasa, <b>Saqlash</b> (Сохранить / Keep) ni bosing.</p>
+            <a class="btn btn-brand" href="qalamly-windows.cmd" download data-win-file><svg aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="gt.w1.btn">Faylni yuklab olish</span></a>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-ss" aria-hidden="true"><b data-i18n="gi.ss.t">Система Windows защитила ваш компьютер</b><u data-i18n="gi.ss.more">Подробнее</u><span><em data-i18n="gi.ss.run">Выполнить в любом случае</em></span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div>
+            <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.w2.t">Faylni iki marta bosing</h3></div>
+            <p data-i18n="gt.w2.d">Windows ogohlantirsa: <b>Подробнее</b> (More info) → <b>Выполнить в любом случае</b> (Run anyway). Oynada „Tayyor!” yozuvi chiqadi.</p>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-rib" aria-hidden="true"><div class="gi-top"><span class="dots"><i></i><i></i><i></i></span>Word</div><div class="gi-tabs"><span data-i18n="gi.file">Файл</span><span class="on" data-i18n="gi.home">Главная</span></div><div class="gi-row"><i></i><i></i><i></i><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div></div>
+            <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.w3.t">Word yoki Excel'ni qayta oching</h3></div>
+            <p data-i18n="gt.w3.d">Ularni toʻliq yopib, qayta oching. <b>Главная</b> (Home) boʻlimida <b>qalamly</b> tugmasi turadi.</p>
+          </li>
         </ol>
-        <ol class="olist" id="steps-mac" role="tabpanel" aria-labelledby="os-mac" hidden>
-          <li><span data-i18n="inst.mac.1">Mac'da Word yoki Excel'ni oching va fayl yarating.</span></li>
-          <li><span data-i18n="inst.mac.2">Menyudan <b>Qoʻshish</b> (Insert) → <b>Qoʻshimchalar</b> (Add-ins) → <b>Qoʻshimchalarni olish</b> (Get Add-ins).</span></li>
-          <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
-          <li><span data-i18n="inst.win.4"><b>Qoʻshish</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo boʻladi.</span></li>
+        <ol class="gt-steps" id="get-steps-mac" role="tabpanel" aria-labelledby="get-mac" hidden>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly.xml</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
+            <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.m1.t">Faylni yuklab oling</h3></div>
+            <p data-i18n="gt.m1.d">Word va Excel uchun fayllar alohida. Keragini tanlang.</p>
+            <div class="gt-two"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl="word"><img src="assets/apps/word.png" alt=""><span data-i18n="gt.forWord">Word uchun</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" data-app-dl="excel"><img src="assets/apps/excel.png" alt=""><span data-i18n="gt.forExcel">Excel uchun</span><svg><use href="#i-down"/></svg></a></div>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-find" aria-hidden="true"><span class="gi-keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd></span><div class="gi-fold"><svg viewBox="0 0 48 38"><path d="M3 7a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5fb7f5"/><path d="M3 14h42v17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#8fd0fb"/></svg>wef</div><span class="gi-drop"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly.xml</span></div></div>
+            <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.m2.t">Faylni papkaga qoʻying</h3></div>
+            <p data-i18n="gt.m2.d">Finder'da <b>⌘ ⇧ G</b> ni bosing va manzilni qoʻying. Ochilgan joydagi <b>wef</b> papkasiga faylni tashlang. Papka boʻlmasa, yarating.</p>
+            <div class="gt-path"><div class="gt-seg" role="group" aria-label="Word / Excel"><button type="button" data-path="Word" aria-pressed="true">Word</button><button type="button" data-path="Excel" aria-pressed="false">Excel</button></div><code id="gt-path">~/Library/Containers/com.microsoft.Word/Data/Documents</code><button type="button" class="gt-copy" id="gt-copy"><span data-i18n="gt.copy">Manzilni nusxalash</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-rib" aria-hidden="true"><div class="gi-top"><span class="dots"><i></i><i></i><i></i></span>Word</div><div class="gi-tabs"><span data-i18n="gi.mfile">File</span><span class="on" data-i18n="gi.ins">Insert</span></div><div class="gi-row"><i></i><i></i><i></i><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div></div>
+            <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.m3.t">Word yoki Excel'ni qayta oching</h3></div>
+            <p data-i18n="gt.m3.d">Menyuda <b>Insert</b> → <b>Add-ins</b> → <b>My Add-ins</b> ni ochib, <b>qalamly</b> ni tanlang.</p>
+          </li>
         </ol>
-        <ol class="olist" id="steps-web" role="tabpanel" aria-labelledby="os-web" hidden>
-          <li><span data-i18n="inst.web.1"><b>office.com</b> saytida Word yoki Excel'ni oching (Microsoft hisobi bilan).</span></li>
-          <li><span data-i18n="inst.web.2"><b>Bosh sahifa</b> → <b>Qoʻshimchalar</b> (Add-ins) tugmasini bosing.</span></li>
-          <li><span data-i18n="inst.win.3">Qidiruvga <kbd>qalamly</kbd> deb yozing.</span></li>
-          <li><span data-i18n="inst.win.4"><b>Qoʻshish</b> (Add) tugmasini bosing — lentada <b>qalamly</b> tugmasi paydo boʻladi.</span></li>
+        <ol class="gt-steps" id="get-steps-web" role="tabpanel" aria-labelledby="get-web" hidden>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-dl" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>qalamly.uz</span><b><svg><use href="#i-down"/></svg></b></div><div class="gi-pop"><span class="gi-file"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><span><b>qalamly.xml</b><em><i></i></em></span><svg class="ok"><use href="#i-check"/></svg></div></div></div>
+            <div class="gt-tx"><span class="gt-n">1</span><h3 data-i18n="gt.b1.t">Faylni yuklab oling</h3></div>
+            <p data-i18n="gt.b1.d">Word va Excel uchun fayllar alohida. Keragini tanlang.</p>
+            <div class="gt-two"><a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl="word"><img src="assets/apps/word.png" alt=""><span data-i18n="gt.forWord">Word uchun</span><svg><use href="#i-down"/></svg></a><a class="btn btn-brand" href="manifest-excel.xml" download="qalamly-excel.xml" data-app-dl="excel"><img src="assets/apps/excel.png" alt=""><span data-i18n="gt.forExcel">Excel uchun</span><svg><use href="#i-down"/></svg></a></div>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-web" aria-hidden="true"><div class="gi-bar"><i></i><i></i><i></i><span>word.new</span></div><div class="gi-menu"><span>Add-ins</span><span>More Add-ins</span><span class="on">My Add-ins</span></div></div></div>
+            <div class="gt-tx"><span class="gt-n">2</span><h3 data-i18n="gt.b2.t">Brauzerda Word yoki Excel'ni oching</h3></div>
+            <p data-i18n="gt.b2.d"><b>Home</b> → <b>Add-ins</b> → <b>More Add-ins</b> → <b>My Add-ins</b> ni bosing.</p>
+            <div class="gt-two"><a class="btn btn-soft" href="https://word.new" target="_blank" rel="noopener"><img src="assets/apps/word.png" alt="">word.new</a><a class="btn btn-soft" href="https://excel.new" target="_blank" rel="noopener"><img src="assets/apps/excel.png" alt="">excel.new</a></div>
+          </li>
+          <li class="gt-card">
+            <div class="gt-ill"><div class="gi-up" aria-hidden="true"><b>Upload Add-in</b><div><span>qalamly.xml</span><em>Browse…</em></div><span class="go">Upload</span><svg class="gi-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg></div></div>
+            <div class="gt-tx"><span class="gt-n">3</span><h3 data-i18n="gt.b3.t">Faylni tanlang</h3></div>
+            <p data-i18n="gt.b3.d"><b>Manage My Add-ins</b> → <b>Upload My Add-in</b> ni bosing, yuklab olingan faylni tanlang va <b>Upload</b> ni bosing.</p>
+          </li>
         </ol>
-        <ul class="req">
-          <li data-i18n="inst.req1">Microsoft 365 (Windows, Mac yoki brauzer)</li>
-          <li data-i18n="inst.req2">Word yoki Excel 2016 va undan yangi, Microsoft 365</li>
-          <li data-i18n="inst.req3">Internet aloqasi</li>
-        </ul>
-        </div>
-
-        <!-- A drawn Word window: the cursor shows where each step clicks (site.js, "install walkthrough"). -->
-        <div class="ws" id="ws" data-os="win" aria-hidden="true">
-          <div class="ws-win">
-            <div class="ws-bar">
-              <span class="ws-lights"><i></i><i></i><i></i></span>
-              <span class="ws-w">W</span>
-              <span class="ws-name"><span data-i18n="ws.doc">Hujjat1</span> — Word</span>
-              <span class="ws-url"><svg><use href="#i-lock"/></svg>word.cloud.microsoft</span>
-              <span class="ws-ctl"><i></i><i></i><i></i></span>
-            </div>
-            <div class="ws-tabs">
-              <span data-i18n="ws.file">Fayl</span>
-              <span class="ws-tab" data-tab="home" data-i18n="ws.home">Bosh sahifa</span>
-              <span class="ws-tab" data-tab="ins" data-i18n="ws.insert">Qoʻshish</span>
-              <span data-i18n="ws.design">Dizayn</span>
-              <span class="ws-x" data-i18n="ws.layout">Maket</span>
-              <span class="ws-x" data-i18n="ws.review">Taqriz</span>
-            </div>
-            <div class="ws-ribbon">
-              <div class="rb rb-home">
-                <span class="rg big"><i class="ri ri-paste"></i><small data-i18n="ws.paste">Qoʻyish</small></span>
-                <span class="rg font"><span class="row"><span class="fbox">Calibri</span><span class="fbox s">11</span></span><span class="row"><b>B</b><i>I</i><u>U</u><span class="hl">A</span></span></span>
-                <span class="rg para"><i></i><i></i><i></i></span>
-                <span class="rg styles ws-x"><span>AaBbCc</span><span class="h">AaBb</span></span>
-              </div>
-              <div class="rb rb-ins">
-                <span class="rg big"><i class="ri ri-table"></i><small data-i18n="ws.table">Jadval</small></span>
-                <span class="rg big"><i class="ri ri-pic"></i><small data-i18n="ws.pics">Rasmlar</small></span>
-                <span class="rg big ws-x"><i class="ri ri-shape"></i><small data-i18n="ws.shapes">Shakllar</small></span>
-              </div>
-              <span class="ws-sp"></span>
-              <span class="rg big ws-addins" data-t="addins"><i class="ri ri-addins"><i></i><i></i><i></i><i></i></i><small data-i18n="ws.addins">Qoʻshimchalar</small></span>
-              <span class="rg big ws-qbtn" data-t="qbtn"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><small>qalamly</small></span>
-            </div>
-            <div class="ws-body">
-              <div class="ws-doc"><div class="ws-page"><i class="ws-caret"></i><p></p><p></p><p class="s"></p><p></p><p class="s"></p></div></div>
-              <aside class="ws-pane">
-                <div class="ws-ph"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg><b>qalamly</b><span class="x"></span></div>
-                <div class="ws-bub" data-i18n="ws.hi">Salom! Bugun nima yozamiz?</div>
-                <div class="ws-chips"><span data-i18n="ws.c1">Tarjima</span><span data-i18n="ws.c2">Kirill → Lotin</span><span data-i18n="ws.c3">Xat yoz</span></div>
-                <div class="ws-in"></div>
-              </aside>
-            </div>
-            <div class="ws-start">
-              <b data-i18n="ws.hello">Xayrli kun</b>
-              <small data-i18n="ws.new">Yangi</small>
-              <div class="ws-tiles">
-                <span class="ws-tile ws-blank" data-t="blank"><i></i><small data-i18n="ws.blank">Bosh hujjat</small></span>
-                <span class="ws-tile t2"><i></i><small data-i18n="ws.tpl1">Xat</small></span>
-                <span class="ws-tile t3 ws-x"><i></i><small data-i18n="ws.tpl2">Rezyume</small></span>
-              </div>
-            </div>
-            <div class="ws-store">
-              <div class="ws-dlg">
-                <div class="ws-dh"><b data-i18n="ws.store">Qoʻshimchalar</b><span class="x"></span></div>
-                <div class="ws-search" data-t="search"><svg><use href="#i-search"/></svg><span class="ws-q" id="ws-q"></span><i class="ws-caret"></i><span class="ph" data-i18n="ws.find">Qoʻshimchalarni qidirish</span></div>
-                <div class="ws-res">
-                  <div class="ws-card ws-qcard"><span class="ws-logo"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></span><span class="ws-ct"><b>qalamly</b><small data-i18n="ws.desc">Tarjima · Kirill ↔ Lotin · AI</small><span class="ws-stars">★★★★★</span></span><span class="ws-add" data-t="add"><span data-i18n="ws.add">Qoʻshish</span><svg><use href="#i-check"/></svg></span></div>
-                  <div class="ws-card ghost"><span class="ws-logo"></span><span class="ws-ct"><i></i><i class="s"></i></span></div>
-                  <div class="ws-card ghost"><span class="ws-logo"></span><span class="ws-ct"><i></i><i class="s"></i></span></div>
-                </div>
-              </div>
-            </div>
-            <div class="ws-ring"><span class="ws-num">01</span></div>
-            <svg class="ws-cur" viewBox="0 0 24 24"><use href="#i-pointer"/></svg>
-            <div class="ws-toast"><svg><use href="#i-check"/></svg><span data-i18n="ws.done">Tayyor! qalamly lentada</span></div>
-          </div>
+        <div class="gt-foot">
+          <ul>
+            <li><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="gt.f1">Administrator huquqi kerak emas</span></li>
+            <li id="get-plain"><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="gt.f2">Fayl oddiy matn: Bloknot'da ochib koʻrsa boʻladi</span></li>
+          </ul>
+          <div><a href="support.html#manifest" data-i18n="gt.guide">Batafsil va video qoʻllanma</a><a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" data-i18n="gt.help">Yordam: Telegram</a></div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="raqamlar">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="pill-label" data-i18n="st.label">Raqamlarda</span>
-      <h2 class="h2" data-i18n="st.title">Qalamly <em>raqamlarda</em></h2>
-    </div>
-    <div class="stats">
-      <article class="stat dark reveal">
-        <span class="live"><i></i><span data-i18n="st.live">AI yozuvchi</span></span>
-        <div class="viz"><div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:56%;animation-delay:.05s"></i><i style="height:44%;animation-delay:.1s"></i><i style="height:72%;animation-delay:.15s"></i><i style="height:60%;animation-delay:.2s"></i><i style="height:88%;animation-delay:.25s"></i><i style="height:70%;animation-delay:.3s"></i><i style="height:100%;animation-delay:.35s"></i></div></div>
-        <div class="big">12</div>
-        <b data-i18n="st.1.b">AI yozuvchi amallari</b>
-        <small data-i18n="st.1.s">Yaratish, tahrir va tuzatish</small>
-      </article>
-      <article class="stat reveal">
-        <div class="viz"><div class="langs" aria-hidden="true"><span class="on">UZ</span><span>RU</span><span class="on">EN</span><span>TR</span><span>DE</span><span class="on">IT</span><span>FR</span></div></div>
-        <div class="big">7 <em data-i18n="st.2.em">til</em></div>
-        <b data-i18n="st.2.b">Tarjima tillari</b>
-        <small data-i18n="st.2.s">Natija avval panelda koʻrinadi</small>
-      </article>
-      <article class="stat reveal">
-        <span class="live light"><i></i><span data-i18n="st.3.live">Hammasi ishlaydi</span></span>
-        <div class="viz"><div class="plat" aria-hidden="true"><div>Windows<i></i><span>✓</span></div><div>macOS<i></i><span>✓</span></div><div><span data-i18n="st.3.web" style="color:inherit;font-size:inherit">Brauzer</span><i></i><span>✓</span></div></div></div>
-        <div class="big">3 <em data-i18n="st.3.em">platforma</em></div>
-        <b data-i18n="st.3.b">Bitta plagin — hamma joyda</b>
-        <small data-i18n="st.3.s">Word va Excel — Windows, Mac va office.com</small>
-      </article>
-      <article class="stat reveal">
-        <div class="viz"><div class="pages" aria-hidden="true"><i></i><i></i><i></i></div></div>
-        <div class="big">27</div>
-        <b data-i18n="st.4.b">Tayyor shablon</b>
-        <small data-i18n="st.4.s">19 ta Word hujjati va 8 ta Excel jadvali</small>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- Features: tool shelf + carousel -->
-<!-- Word: the same dark stage as Excel, in Word blue. stage.js plays the demo. -->
-<section class="xl wd" id="word">
-  <div class="xl-bg" aria-hidden="true"><span class="xl-orb o1"></span><span class="xl-orb o2"></span><span class="xl-orb o3"></span><div class="xl-grid"></div></div>
-  <div class="wrap">
-    <div class="xl-head reveal">
-      <span class="xl-badge"><img src="assets/apps/word.png" alt=""><span data-i18n="wl.badge">qalamly for Word</span></span>
-      <h2 class="xl-h2" data-i18n="wl.title">Word'ga <em>ayting</em> — hujjat oʻzi tayyor boʻladi</h2>
-      <p class="xl-lead" data-i18n="wl.lead">Formatlash, mundarija, jadvallar, izohlar va yangi boʻlimlar — oddiy soʻz bilan. Qalamly hujjatingizni oʻqiydi, oʻzgarishni toʻgʻridan-toʻgʻri kiritadi, istalgan payt Ctrl+Z bilan qaytarasiz.</p>
-    </div>
-
-    <div class="xd reveal" data-step="0">
-      <div class="xd-win">
-        <div class="xd-top">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="xd-title"><img src="assets/apps/word.png" alt=""><span data-i18n="wd.file">Kurs ishi.docx — Word</span></span>
-          <span class="xd-live"><i></i><span data-i18n="xd.live">Jonli namoyish</span></span>
-        </div>
-        <div class="xd-ribbon" aria-hidden="true"><span data-i18n="xd.r.home">Asosiy</span><span data-i18n="xd.r.insert">Qoʻshish</span><span data-i18n="wd.r.layout">Maket</span><span data-i18n="wd.r.refs">Havolalar</span><span class="q"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span></div>
-        <div class="xd-body">
-          <div class="wd-canvas" aria-hidden="true">
-            <div class="wd-ruler"><i></i></div>
-            <div class="wd-desk">
-              <div class="wd-page">
-                <div class="wd-fold wd-toc"><div>
-                  <b data-i18n="wd.toc">MUNDARIJA</b>
-                  <span><i data-i18n="wd.h1">Kirish</i><em>3</em></span>
-                  <span><i data-i18n="wd.h2">1. Raqamli taʼlim</i><em>5</em></span>
-                  <span><i data-i18n="wd.h3">2. Sunʼiy intellekt darsda</i><em>8</em></span>
-                  <span><i data-i18n="wd.h4">Xulosa</i><em>11</em></span>
-                </div></div>
-                <h4 class="wd-h" data-i18n="wd.h1">Kirish</h4>
-                <p class="wd-p" data-i18n="wd.p1">Bugungi kunda raqamli texnologiyalar taʼlim tizimining ajralmas qismiga aylandi. Oʻqituvchilar darslarni yangi usullarda tashkil qilmoqda.</p>
-                <h4 class="wd-h" data-i18n="wd.h2">1. Raqamli taʼlim</h4>
-                <p class="wd-p" data-i18n="wd.p2">Onlayn platformalar talabalarga materiallarni istalgan vaqtda oʻqish, mustaqil ishlash va natijalarini kuzatish imkonini beradi.</p>
-                <div class="wd-fold wd-new"><div>
-                  <h4 class="wd-h" data-i18n="wd.h4">Xulosa</h4>
-                  <p class="wd-p" data-i18n="wd.p3">Raqamli vositalar darsni qiziqarli qiladi, ammo ulardan foydalanish oʻqituvchining aniq maqsadi va reja bilan uygʻun boʻlishi kerak.</p>
-                </div></div>
-                <span class="wd-pn">3</span>
-              </div>
-            </div>
-            <div class="wd-status"><span data-i18n="wd.st.page">Sahifa 3 / 14</span><span data-i18n="wd.st.words">3 286 soʻz</span><span class="wd-font"><b class="f0">Calibri · 11</b><b class="f1">Times New Roman · 14</b></span></div>
-          </div>
-
-          <aside class="xd-pane">
-            <div class="xd-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="xd-prog" aria-hidden="true"><i></i><i></i><i></i></span></div>
-            <div class="xd-turns">
-              <div class="xd-turn" data-k="1">
-                <div class="xd-me" data-i18n="wd.1.ask">Hujjatni akademik talablar boʻyicha formatla</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="wd.1.ans">Tayyor — 3 ta oʻzgarish kiritildi:</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="wd.1.a1">Times New Roman, 14 pt, 1,5 interval</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="wd.1.a2">Sarlavhalar — «Heading 1» uslubi</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="wd.1.a3">Xatboshi 1,25 sm, ikki tomonga tekislash</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="wd.undo">Ctrl+Z — qaytarish</span></span>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="2">
-                <div class="xd-me" data-i18n="wd.2.ask">Boshiga mundarija, pastiga sahifa raqamlarini qoʻsh</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="wd.2.ans">Mundarija va sahifa raqamlari qoʻshildi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="wd.2.a1">Mundarija — barcha sarlavhalardan</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="wd.2.a2">Pastki kolontitul — markazda raqam</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="wd.undo">Ctrl+Z — qaytarish</span></span>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="3">
-                <div class="xd-me" data-i18n="wd.3.ask">Oxiriga qisqa xulosa yozib ber</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="wd.3.ans">«Xulosa» boʻlimi hujjat oxiriga qoʻshildi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="wd.3.a1">Hujjat mazmuni asosida yozildi</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="wd.3.a2">Sarlavha mundarijaga ham tushdi</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="wd.undo">Ctrl+Z — qaytarish</span></span>
-                </div>
-              </div>
-            </div>
-            <div class="xd-input"><span data-i18n="wd.placeholder">Word'ga nima qilishni ayting…</span><b><svg><use href="#i-send"/></svg></b></div>
-          </aside>
-        </div>
-      </div>
-      <div class="xd-steps" role="group" aria-label="Demo">
-        <button type="button" data-go="1"><b>01</b><span data-i18n="wd.s1">Formatlash</span></button>
-        <button type="button" data-go="2"><b>02</b><span data-i18n="wd.s2">Mundarija</span></button>
-        <button type="button" data-go="3"><b>03</b><span data-i18n="wd.s3">Xulosa</span></button>
+      <div class="gt-phone" data-dev="phone" hidden>
+        <div class="gi-send" aria-hidden="true"><span class="ph"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg></span><i></i><i></i><i></i><span class="pc"><span class="gi-q"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg>qalamly</span></span></div>
+        <h3 data-i18n="gt.phone.t">Oʻrnatishni kompyuterda davom ettiring</h3>
+        <p data-i18n="beta.phone">Qalamly kompyuterdagi Word va Excel ichida ishlaydi, telefonga oʻrnatilmaydi. Havolani oʻzingizga yuboring va kompyuterda oching — oʻrnatish shu yerdan davom etadi.</p>
+        <div class="gt-two"><a class="btn btn-brand" id="beta-tg" href="https://t.me/share/url?url=https%3A%2F%2Fqalamly.uz%2F%23beta" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="beta.toTg">Telegram orqali yuborish</span></a><button class="btn btn-soft" id="beta-copy" type="button"><svg><use href="#i-file"/></svg><span data-i18n="beta.copy">Havolani nusxalash</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
       </div>
     </div>
+  </section></div>
 
-    <div class="xk">
-      <article class="xk-c xk-chat reveal">
-        <span class="xk-k"><svg><use href="#i-chat"/></svg>AI Chat</span>
-        <div class="xk-big">30</div>
-        <h3 data-i18n="wk.chat.h">Amal — oddiy soʻz bilan</h3>
-        <p data-i18n="wk.chat.p">Chat hujjatingizni oʻqib, oʻzgarishni toʻgʻridan-toʻgʻri kiritadi: matn, uslublar, jadvallar, mundarija, izohlar, rasmlar va boshqalar.</p>
-        <div class="xk-cloud" aria-hidden="true"><span data-i18n="wk.t.style">Uslublar</span><span data-i18n="wk.t.table">Jadvallar</span><span data-i18n="wk.t.toc">Mundarija</span><span data-i18n="wk.t.pn">Sahifa raqamlari</span><span data-i18n="wk.t.comment">Izohlar</span><span data-i18n="wk.t.foot">Sahifa osti izohi</span><span data-i18n="wk.t.img">Rasmlar</span><span data-i18n="wk.t.link">Havolalar</span><span data-i18n="wk.t.cols">Ustunlar</span><span data-i18n="wk.t.track">Tahrirlarni kuzatish</span></div>
-      </article>
-
-      <article class="xk-c xk-fx reveal">
-        <span class="xk-k"><svg><use href="#i-pen"/></svg><span data-i18n="feat.wr.t">AI yozuvchi</span></span>
-        <div class="xk-big">12</div>
-        <h3 data-i18n="wk.wr.h">Amal — belgilang va tanlang</h3>
-        <p data-i18n="wk.wr.p">Davom ettirish, kengaytirish, qisqartirish, akademik uslub, imlo, kirish, xulosa va annotatsiya. Natija avval panelda koʻrinadi.</p>
-        <div class="xk-formula wk-acts" aria-hidden="true"><span class="arg" data-i18n="wk.a.short">Qisqartirish</span><span class="arg on" data-i18n="wk.a.acad">Akademik uslub</span><span class="arg" data-i18n="wk.a.spell">Imlo</span><span class="arg" data-i18n="wk.a.more">Kengaytirish</span></div>
-      </article>
-
-      <article class="xk-c xk-tpl reveal">
-        <span class="xk-k"><svg><use href="#i-file"/></svg><span data-i18n="feat.tp.n">Shablonlar</span></span>
-        <h3 data-i18n="wk.tpl.h">19 ta hujjat turi — reja bilan</h3>
-        <p data-i18n="wk.tpl.p">Mavzuni yozing — Qalamly reja tuzadi, har bir boʻlimni alohida yozadi va hujjatni sarlavhalar hamda mundarija bilan ochadi.</p>
-        <div class="xk-tiles" aria-hidden="true">
-          <span style="--c:#2bb59a"><i></i><span data-i18n="tp.2">Kurs ishi</span></span>
-          <span style="--c:#185abd"><i></i><span data-i18n="tp.1">Mustaqil ish</span></span>
-          <span style="--c:#8b7cf6"><i></i><span data-i18n="tp.3">Bitiruv malakaviy ishi</span></span>
-          <span style="--c:#f38a6c"><i></i><span data-i18n="tp.5">Ilmiy maqola</span></span>
-          <span style="--c:#9cc0ff"><i></i><span data-i18n="tp.8">Rasmiy xat</span></span>
-          <span style="--c:#c6f432"><i></i><span data-i18n="tp.11">Shartnoma</span></span>
-          <span style="--c:#2b7cd3"><i></i><span data-i18n="tp.12">Rezyume</span></span>
-          <span style="--c:#e2603a"><i></i><span data-i18n="tp.10">Hisobot</span></span>
-        </div>
-      </article>
-
-      <article class="xk-c xk-tr reveal">
-        <span class="xk-k"><svg><use href="#i-translate"/></svg><span data-i18n="mock.n.tr">Tarjima</span></span>
-        <h3 data-i18n="wk.tr.h">7 til orasida tarjima</h3>
-        <p data-i18n="wk.tr.p">Belgilangan qism yoki butun hujjat. Tarjima avval koʻrsatiladi, keyin bir tugma bilan joyiga qoʻyiladi.</p>
-        <div class="xk-cells" aria-hidden="true"><span>Taʼlim</span><svg><use href="#i-arrow"/></svg><span class="on">Education</span><span>Xulosa</span><svg><use href="#i-arrow"/></svg><span class="on">Conclusion</span></div>
-      </article>
-
-      <article class="xk-c xk-rv reveal">
-        <span class="xk-k"><svg><use href="#i-swap"/></svg><span data-i18n="feat.tl.s">Internetsiz, hisobsiz</span></span>
-        <h3>Kirill ↔ Lotin</h3>
-        <p data-i18n="wk.tl.p">Belgilangan qism, butun hujjat yoki yozayotgan paytingizda avtomatik — qoidalar asosida.</p>
-        <div class="xk-rows" aria-hidden="true"><span><s>Самарқанд</s><b>Samarqand</b></span><span><s>Ўзбекистон</s><b>Oʻzbekiston</b></span></div>
-      </article>
-
-      <article class="xk-c xk-cl reveal">
-        <span class="xk-k"><svg><use href="#i-format"/></svg><span data-i18n="feat.fm.t">Akademik formatlash</span></span>
-        <h3 data-i18n="wk.fm.h">Talablarga bir bosishda</h3>
-        <p data-i18n="wk.fm.p">Shrift, interval, xatboshi va sahifa hoshiyalari. Qiymatlarni oʻzingiz ham tanlaysiz.</p>
-        <div class="xk-ba" aria-hidden="true"><span class="b">Calibri 11 · 1,0</span><svg><use href="#i-arrow"/></svg><span class="a">Times 14 · 1,5</span></div>
-      </article>
+  <div class="d-slot" id="narxlar"><section class="d-sheet d-cost">
+    <h2 class="d-h2" data-i18n="d.pr.t">Bepul boshlang</h2>
+    <p class="d-p" data-i18n="d.pr.p">AI koʻproq kerak boʻlsa, obuna olasiz. Kirill ↔ Lotin va formatlash <mark style="--i:0">doim bepul</mark>.</p>
+    <div class="tabs" role="tablist" aria-label="Ilova" data-i18n-attr="aria-label:d.a.app">
+      <button type="button" role="tab" aria-selected="true" data-pr-app="word"><img src="assets/apps/word.png" alt="">Word</button>
+      <button type="button" role="tab" aria-selected="false" data-pr-app="excel"><img src="assets/apps/excel.png" alt="">Excel</button>
     </div>
+    <table>
+      <tbody>
+        <tr><th data-i18n="pr.free.t">Bepul</th><td><b>0</b> <span data-i18n="pr.sum">soʻm</span></td><td data-i18n="d.pr.free">Kuniga <b data-pr-free>5</b> ta, oyiga 20 tagacha tarjima</td></tr>
+        <tr><th data-i18n="pr.basic.t">Boshlangʻich</th><td><b data-pr-price="basic">49 000</b> <span data-i18n="pr.month">soʻm / oy</span></td><td data-i18n="d.pr.basic">Oyiga taxminan <b data-pr-tr="basic">80</b> ta tarjima yoki <b data-pr-chat="basic">40</b> ta chat savoli</td></tr>
+        <tr class="best"><th data-i18n="pr.standard.t">Standart</th><td><b data-pr-price="standard">99 000</b> <span data-i18n="pr.month">soʻm / oy</span></td><td data-i18n="d.pr.standard">Oyiga taxminan <b data-pr-tr="standard">170</b> ta tarjima yoki <b data-pr-chat="standard">85</b> ta chat savoli</td></tr>
+        <tr><th>Pro</th><td><b data-pr-price="pro">199 000</b> <span data-i18n="pr.month">soʻm / oy</span></td><td data-i18n="d.pr.pro">Oyiga taxminan <b data-pr-tr="pro">360</b> ta tarjima yoki <b data-pr-chat="pro">180</b> ta chat savoli</td></tr>
+      </tbody>
+    </table>
+    <p class="d-p" data-i18n="d.pr.note">Word va Excel obunasi alohida toʻlanadi. Hamma tarifda barcha imkoniyatlar ochiq, farqi faqat miqdorda. Obunani plagin ichida, <b>Hisob → Obunalar</b> boʻlimida olasiz.</p>
+  </section></div>
 
-    <div class="xl-foot reveal">
-      <span class="xl-undo"><svg><use href="#i-undo"/></svg><span data-i18n="wl.undo">Hujjat faqat siz soragan joyda oʻzgaradi — istalgan payt <b>Ctrl+Z</b> bilan qaytarasiz</span></span>
-      <a class="btn btn-brand lg" data-get href="#ornatis"><img src="assets/apps/word.png" alt="" class="btn-app"><span data-i18n="wl.cta">Word'ga bepul qoʻshish</span><svg><use href="#i-arrow"/></svg></a>
+  <div class="d-slot" id="savollar"><section class="d-sheet d-faq">
+    <h2 class="d-h2" data-i18n="nav.faq">Savollar</h2>
+    <div class="list">
+      <details><summary><span data-i18n="d.q1">Qaysi Word va Excel'da ishlaydi?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a1">Word va Excel 2016, 2019, 2021, 2024 va Microsoft 365'da. Windows, Mac va brauzerda ishlaydi. Telefon va planshetda hozircha ishlamaydi.</p></details>
+      <details><summary><span data-i18n="d.q2">Yuklab olinadigan fayl xavfsizmi?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a2">Ha. Bu dastur emas, kichik fayl: u Word va Excel'ga qalamly tugmasini qoʻshadi. <mark style="--i:0">Administrator huquqi kerak emas</mark>.</p></details>
+      <details><summary><span data-i18n="d.q3">Hujjatlarim boshqalarga koʻrinmaydimi?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a3">Yoʻq. Serverga faqat siz tanlagan matn, faqat amal bajarilganda yuboriladi. Hujjatning oʻzi serverda saqlanmaydi. Batafsil: <a href="privacy.html">maxfiylik siyosati</a>.</p></details>
+      <details><summary><span data-i18n="d.q4">Natija yoqmasa, qaytarsa boʻladimi?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a4">Ha. Word'da <kbd>Ctrl</kbd> + <kbd>Z</kbd> (Mac'da <kbd>⌘</kbd> + <kbd>Z</kbd>) bosasiz. Excel'da har bir amal yonida «Bekor qilish» tugmasi bor.</p></details>
+      <details><summary><span data-i18n="d.q5">Obuna uchun qanday toʻlayman?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a5">Plagin ichida: <b>Hisob → Obunalar</b>. Kartaga oʻtkazasiz va chekni yuborasiz. Toʻlov tekshirilgach, odatda bir necha soatda, obuna yoqiladi.</p></details>
+      <details><summary><span data-i18n="d.q6">Pulni qaytarib olsa boʻladimi?</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="d.a6">Ha. Obuna boshlanganidan keyin <mark style="--i:0">3 kun ichida</mark> soʻrasangiz va AI birliklarining 10 foizidan kamini ishlatgan boʻlsangiz, pul toʻliq qaytariladi. Batafsil: <a href="terms.html">foydalanish shartlari</a>.</p></details>
     </div>
-  </div>
-</section>
+    <p class="d-tg" data-i18n="d.q.more">Boshqa savolingiz boʻlsa, <a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener">Telegram orqali yozing</a>.</p>
+  </section></div>
 
-<section class="section" id="imkoniyatlar">
-  <div class="wrap features">
-    <div class="shelf reveal" id="shelf">
-      <button type="button" class="tool on" data-tool="0" style="--bg-ic:#f4fcdb;--fg-ic:#4f6b00"><span class="ic"><svg><use href="#i-chat"/></svg></span><span><b>AI Chat</b><small data-i18n="feat.chat.s">Hujjat bilan suhbat</small></span><p hidden data-i18n="feat.chat.d">Belgilangan matn yoki butun hujjat asosida savol bering: qisqa mazmun, tushuntirish, gʻoyalar. Rasm, PDF, Word, Excel va PowerPoint fayllarini ham biriktirish mumkin.</p></button>
-      <button type="button" class="tool" data-tool="1" style="--bg-ic:#e8f0ff;--fg-ic:#185abd"><span class="ic"><svg><use href="#i-translate"/></svg></span><span><b data-i18n="feat.tr.t">Tarjima</b><small data-i18n="feat.tr.s">7 til orasida</small></span><p hidden data-i18n="feat.tr.d">Oʻzbek, rus, ingliz, turk, nemis, italyan va fransuz tillari. Tarjima avval koʻrsatiladi, keyin bir tugma bilan joyiga qoʻyiladi.</p></button>
-      <button type="button" class="tool" data-tool="2" style="--bg-ic:#efeaff;--fg-ic:#6d5cf0"><span class="ic"><svg><use href="#i-swap"/></svg></span><span><b>Kirill ↔ Lotin</b><small data-i18n="feat.tl.s">Internetsiz, hisobsiz</small></span><p hidden data-i18n="feat.tl.d">Belgilangan qism, butun hujjat yoki yozayotgan paytingizda avtomatik. Qoidalar asosida, internetsiz va hisobsiz ishlaydi.</p></button>
-      <button type="button" class="tool" data-tool="3" style="--bg-ic:#fff1e8;--fg-ic:#d9602b"><span class="ic"><svg><use href="#i-pen"/></svg></span><span><b data-i18n="feat.wr.t">AI yozuvchi</b><small data-i18n="feat.wr.s">12 ta amal</small></span><p hidden data-i18n="feat.wr.d">Davom ettirish, kengaytirish, qisqartirish, akademik uslub, imlo va grammatika, kirish, xulosa, annotatsiya va sarlavhalar.</p></button>
-      <button type="button" class="tool" data-tool="4" style="--bg-ic:#e6f7ef;--fg-ic:#107c41"><span class="ic"><svg><use href="#i-file"/></svg></span><span><b data-i18n="feat.tp.n">Shablonlar</b><small data-i18n="feat.tp.s">19 ta hujjat turi</small></span><p hidden data-i18n="feat.tp.d">Mavzuni yozing — Qalamly avval reja tuzadi, keyin har bir boʻlimni alohida yozadi. Tayyor hujjat sarlavhalar va mundarija bilan toʻgʻridan-toʻgʻri Word'da ochiladi.</p></button>
-      <button type="button" class="tool" data-tool="5" style="--bg-ic:#f2f4f6;--fg-ic:#0b0b0d"><span class="ic"><svg><use href="#i-format"/></svg></span><span><b data-i18n="feat.fm.t">Akademik formatlash</b><small data-i18n="feat.fm.s">Bir bosishda</small></span><p hidden data-i18n="feat.fm.d">Bir bosishda: Times New Roman, 14 pt, 1,5 interval, xatboshi va sahifa hoshiyalari. Qiymatlarni oʻzingiz ham tanlaysiz.</p></button>
-      <span class="tag" aria-hidden="true"><span class="wordmark" style="font-size:20px"><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span></span>
+  <section class="d-sheet d-end">
+    <div class="d-logos" aria-hidden="true"><img style="--n:0" src="assets/apps/word.png" alt=""><img style="--n:1" src="assets/apps/excel.png" alt=""><img style="--n:2" src="assets/apps/powerpoint.png" alt=""></div>
+    <h2 class="d-h2" data-i18n="d.end">Yozing.<br>Qolgani qalamly'da.</h2>
+    <div class="d-sign">
+      <a class="d-cta" data-get data-dl href="#ornatis"><svg aria-hidden="true" data-dev="win mac other"><use href="#i-down"/></svg><svg aria-hidden="true" data-dev="phone" hidden><use href="#i-tg"/></svg><span data-dev="win" data-i18n="dl.win" hidden>Windows uchun yuklab olish</span><span data-dev="mac" data-i18n="dl.mac" hidden>Mac'ga oʻrnatish</span><span data-dev="other" data-i18n="dl.other">Word va Excel'ga oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="hero.cta" hidden>Word va Excel'ga qoʻshish</span></a>
+      <div class="d-sig" aria-hidden="true"><span>qalamly</span><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></div>
     </div>
-
-    <div class="feat-side reveal">
-      <div>
-        <a class="chip-label" href="#qanday"><span data-i18n="feat.chip">Word imkoniyatlari</span><svg><use href="#i-arrow"/></svg></a>
-        <h2 class="h2" data-i18n="feat.title">Hujjat ustidagi har bir ish <span class="grey">— bitta panelda</span></h2>
-        <p class="feat-desc" id="feat-desc"></p>
-        <a class="link-arrow" data-get href="#ornatis"><span data-i18n="cta.try">Bepul sinab koʻring</span><svg><use href="#i-arrow"/></svg></a>
-      </div>
-      <div class="feat-card" style="margin-top:34px">
-        <span class="ic" id="feat-ic"><svg><use href="#i-chat"/></svg></span>
-        <div class="txt"><b id="feat-name">AI Chat</b><span id="feat-sub"></span></div>
-        <span class="count"><span id="feat-n">01</span><span>/06</span></span>
-        <button class="round dark" type="button" id="feat-next" aria-label="Keyingi / Next"><svg><use href="#i-arrow"/></svg></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Excel: a dark stage with a live demo (excel.js plays it) and the Excel tools. -->
-<section class="xl" id="excel">
-  <div class="xl-bg" aria-hidden="true"><span class="xl-orb o1"></span><span class="xl-orb o2"></span><span class="xl-orb o3"></span><div class="xl-grid"></div></div>
-  <div class="wrap">
-    <div class="xl-head reveal">
-      <span class="xl-badge"><img src="assets/apps/excel.png" alt=""><span data-i18n="xl.badge">qalamly for Excel</span><b data-i18n="xl.new">Yangi</b></span>
-      <h2 class="xl-h2" data-i18n="xl.title">Excel'ga <em>ayting</em> — u oʻzi bajaradi</h2>
-      <p class="xl-lead" data-i18n="xl.lead">Formulalar, diagrammalar, saralash, shartli formatlash va pivot jadvallar — oddiy soʻz bilan. Qalamly kitobingizni oʻqiydi, oʻzgarishni darhol kiritadi va har birini bir tugma bilan qaytaradi.</p>
-    </div>
-
-    <div class="xd reveal" data-step="0">
-      <div class="xd-win">
-        <div class="xd-top">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="xd-title"><img src="assets/apps/excel.png" alt=""><span data-i18n="xd.file">Savdo 2026.xlsx — Excel</span></span>
-          <span class="xd-live"><i></i><span data-i18n="xd.live">Jonli namoyish</span></span>
-        </div>
-        <div class="xd-ribbon" aria-hidden="true"><span data-i18n="xd.r.home">Asosiy</span><span data-i18n="xd.r.insert">Qoʻshish</span><span data-i18n="xd.r.formulas">Formulalar</span><span data-i18n="xd.r.data">Maʼlumotlar</span><span class="q"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span></div>
-        <div class="xd-body">
-          <div class="xd-sheet" aria-hidden="true">
-            <div class="xd-fx"><b id="xd-cell">E2</b><i>fx</i><span class="xd-f f0"></span><span class="xd-f f1">=SUM(B2:D2)</span><span class="xd-f f2">=SUM(E2:E6)</span><span class="xd-f f3">=RANK(E2;$E$2:$E$6)&lt;=3</span></div>
-            <div class="xd-grid">
-              <span class="hd"></span><span class="hd">A</span><span class="hd">B</span><span class="hd">C</span><span class="hd">D</span><span class="hd">E</span>
-              <span class="rn">1</span><span class="c th" data-i18n="xd.h.region">Hudud</span><span class="c th n" data-i18n="mock.x.m1">Yanvar</span><span class="c th n" data-i18n="mock.x.m2">Fevral</span><span class="c th n" data-i18n="mock.x.m3">Mart</span><span class="c th n tot" data-i18n="xd.h.total">Jami</span>
-              <span class="rn">2</span><span class="c">Toshkent</span><span class="c n">184,2</span><span class="c n">201,7</span><span class="c n">188,0</span><span class="c n tot top" style="--b:1;--i:0">573,9</span>
-              <span class="rn">3</span><span class="c">Samarqand</span><span class="c n">96,5</span><span class="c n">104,3</span><span class="c n">110,8</span><span class="c n tot top" style="--b:.54;--i:1">311,6</span>
-              <span class="rn">4</span><span class="c">Buxoro</span><span class="c n">72,1</span><span class="c n">79,4</span><span class="c n">85,6</span><span class="c n tot" style="--b:.41;--i:2">237,1</span>
-              <span class="rn">5</span><span class="c">Fargʻona</span><span class="c n">88,0</span><span class="c n">91,2</span><span class="c n">97,5</span><span class="c n tot top" style="--b:.48;--i:3">276,7</span>
-              <span class="rn">6</span><span class="c">Namangan</span><span class="c n">64,3</span><span class="c n">70,8</span><span class="c n">76,1</span><span class="c n tot" style="--b:.37;--i:4">211,2</span>
-              <span class="rn">7</span><span class="c sum" data-i18n="xd.h.total">Jami</span><span class="c n sum">505,1</span><span class="c n sum">547,4</span><span class="c n sum">558,0</span><span class="c n sum tot">1 610,5</span>
-              <span class="rn">8</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-              <span class="rn">9</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-              <span class="rn">10</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-              <span class="rn">11</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-              <span class="rn">12</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-              <span class="rn">13</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-            </div>
-            <div class="xd-chart">
-              <b data-i18n="xd.chart">Jami savdo, mln soʻm</b>
-              <div class="bars"><i style="--h:100%"><em>573,9</em></i><i style="--h:54%"><em>311,6</em></i><i style="--h:41%"><em>237,1</em></i><i style="--h:48%"><em>276,7</em></i><i style="--h:37%"><em>211,2</em></i></div>
-              <div class="lbl"><span>TSH</span><span>SAM</span><span>BUX</span><span>FAR</span><span>NAM</span></div>
-            </div>
-            <div class="xd-tabs"><span class="on" data-i18n="xd.sheet">Savdo</span><span data-i18n="xd.sheet2">Xarajatlar</span><span>+</span></div>
-          </div>
-
-          <aside class="xd-pane">
-            <div class="xd-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="xd-prog" aria-hidden="true"><i></i><i></i><i></i></span></div>
-            <div class="xd-turns">
-              <div class="xd-turn" data-k="1">
-                <div class="xd-me" data-i18n="xd.1.ask">Jami ustuni va qatorini qoʻsh, jadvalni chiroyli qil</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="xd.1.ans">Tayyor — 3 ta oʻzgarish kiritildi:</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a1">E2:E6 — <code>=SUM</code> formulasi</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a2">7-qator — umumiy jami</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.1.a3">Sarlavha, ranglar va son formati</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Bekor qilish</span></span>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="2">
-                <div class="xd-me" data-i18n="xd.2.ask">Hududlar boʻyicha diagramma yasa</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="xd.2.ans">Ustunli diagramma qoʻshildi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.2.a1">Manba: A2:A6 va E2:E6</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.2.a2">Sarlavha va qiymat belgilari</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Bekor qilish</span></span>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="3">
-                <div class="xd-me" data-i18n="xd.3.ask">Eng yaxshi 3 ta hududni belgilab ber</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="xd.3.ans">Toshkent, Samarqand va Fargʻona yashil bilan belgilandi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="xd.3.a1">Shartli formatlash: Top 3</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="xd.3.a2">E ustunida maʼlumot chiziqlari</span></li></ul>
-                  <span class="xd-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xd.undo">Bekor qilish</span></span>
-                </div>
-              </div>
-            </div>
-            <div class="xd-input"><span data-i18n="xd.placeholder">Excel'ga nima qilishni ayting…</span><b><svg><use href="#i-send"/></svg></b></div>
-          </aside>
-        </div>
-      </div>
-      <div class="xd-steps" role="group" aria-label="Demo">
-        <button type="button" data-go="1"><b>01</b><span data-i18n="xd.s1">Hisob va bezak</span></button>
-        <button type="button" data-go="2"><b>02</b><span data-i18n="xd.s2">Diagramma</span></button>
-        <button type="button" data-go="3"><b>03</b><span data-i18n="xd.s3">Tahlil</span></button>
-      </div>
-    </div>
-
-    <div class="xk">
-      <article class="xk-c xk-chat reveal">
-        <span class="xk-k"><svg><use href="#i-chat"/></svg>AI Chat</span>
-        <div class="xk-big">35<em>+</em></div>
-        <h3 data-i18n="xk.chat.h">Amal — oddiy soʻz bilan</h3>
-        <p data-i18n="xk.chat.p">Chat kitobingizni koʻrib, oʻzgarishni toʻgʻridan-toʻgʻri kiritadi: formula, saralash, filtr, jadval, diagramma, pivot, varaqlar va boshqalar.</p>
-        <div class="xk-cloud" aria-hidden="true"><span data-i18n="xk.t.sort">Saralash</span><span data-i18n="xk.t.filter">Filtr</span><span data-i18n="xk.t.pivot">Pivot jadval</span><span data-i18n="xk.t.cf">Shartli format</span><span data-i18n="xk.t.chart">Diagramma</span><span data-i18n="xk.t.dup">Dublikatlar</span><span data-i18n="xk.t.dv">Roʻyxat (validatsiya)</span><span data-i18n="xk.t.freeze">Qatorni qotirish</span><span data-i18n="xk.t.sheets">Varaqlar</span><span data-i18n="xk.t.protect">Himoya</span></div>
-      </article>
-
-      <article class="xk-c xk-fx reveal">
-        <span class="xk-k"><svg><use href="#i-pen"/></svg><span data-i18n="xk.fx.k">Formulalar</span></span>
-        <div class="xk-big">105</div>
-        <h3 data-i18n="xk.fx.h">Funksiya — tushuntirish bilan</h3>
-        <p data-i18n="xk.fx.p">Maydonlarni toʻldiring — formula katakda ishlaydi. Yoki soʻz bilan ayting: AI yozib beradi yoki mavjudini tushuntiradi.</p>
-        <div class="xk-formula" aria-hidden="true"><span class="fn">XLOOKUP</span><span class="arg">A2</span><span class="arg">Narxlar!A:A</span><span class="arg on">Narxlar!C:C</span></div>
-      </article>
-
-      <article class="xk-c xk-tpl reveal">
-        <span class="xk-k"><svg><use href="#i-file"/></svg><span data-i18n="xk.tpl.k">Shablonlar</span></span>
-        <h3 data-i18n="xk.tpl.h">8 ta tayyor jadval — bir bosishda</h3>
-        <p data-i18n="xk.tpl.p">Formulalar, formatlar va diagrammalar tayyor — faqat oʻz raqamlaringizni yozasiz.</p>
-        <div class="xk-tiles" aria-hidden="true">
-          <span style="--c:#21a366"><i></i><span data-i18n="xk.tpl.1">Oylik budjet</span></span>
-          <span style="--c:#185abd"><i></i><span data-i18n="xk.tpl.2">Hisob-faktura</span></span>
-          <span style="--c:#8b7cf6"><i></i><span data-i18n="xk.tpl.3">Ish haqi vedomosti</span></span>
-          <span style="--c:#f38a6c"><i></i><span data-i18n="xk.tpl.4">Ombor hisobi</span></span>
-          <span style="--c:#2bb59a"><i></i><span data-i18n="xk.tpl.5">Davomat tabeli</span></span>
-          <span style="--c:#c6f432"><i></i><span data-i18n="xk.tpl.6">Kredit kalkulyatori</span></span>
-          <span style="--c:#9cc0ff"><i></i><span data-i18n="xk.tpl.7">Vazifalar nazorati</span></span>
-          <span style="--c:#107c41"><i></i><span data-i18n="xk.tpl.8">Savdo hisoboti</span></span>
-        </div>
-      </article>
-
-      <article class="xk-c xk-tr reveal">
-        <span class="xk-k"><svg><use href="#i-translate"/></svg><span data-i18n="mock.n.tr">Tarjima</span></span>
-        <h3 data-i18n="xk.tr.h">Kataklarni tarjima qiling</h3>
-        <p data-i18n="xk.tr.p">Matnli kataklar 7 tilga oʻgʻiriladi — formulalar, sonlar va sanalarga tegilmaydi.</p>
-        <div class="xk-cells" aria-hidden="true"><span>Mahsulot</span><svg><use href="#i-arrow"/></svg><span class="on">Product</span><span>Narxi</span><svg><use href="#i-arrow"/></svg><span class="on">Price</span></div>
-      </article>
-
-      <article class="xk-c xk-rv reveal">
-        <span class="xk-k"><svg><use href="#i-check"/></svg><span data-i18n="xk.rv.k">Tekshiruv</span></span>
-        <h3 data-i18n="xk.rv.h">Imlo, Kirill ↔ Lotin, solishtirish</h3>
-        <p data-i18n="xk.rv.p">Kataklardagi xatolarni topadi, alifboni oʻgʻiradi va ikki varaq orasidagi farqni koʻrsatadi.</p>
-        <div class="xk-rows" aria-hidden="true"><span><s>Toshkenet</s><b>Toshkent</b></span><span><s>Самарқанд</s><b>Samarqand</b></span></div>
-      </article>
-
-      <article class="xk-c xk-cl reveal">
-        <span class="xk-k"><svg><use href="#i-format"/></svg><span data-i18n="xk.cl.k">Formatlash va tozalash</span></span>
-        <h3 data-i18n="xk.cl.h">Tartibsiz jadval — bir bosishda toza</h3>
-        <p data-i18n="xk.cl.p">Soʻm formati, chiroyli jadval, ortiqcha boʻshliqlar va matn koʻrinishidagi sonlar.</p>
-        <div class="xk-ba" aria-hidden="true"><span class="b">"  1250000 "</span><svg><use href="#i-arrow"/></svg><span class="a">1 250 000 soʻm</span></div>
-      </article>
-    </div>
-
-    <div class="xl-foot reveal">
-      <span class="xl-undo"><svg><use href="#i-undo"/></svg><span data-i18n="xl.undo">Har bir oʻzgarish — bitta <b>«Bekor qilish»</b> tugmasi bilan qaytariladi</span></span>
-      <a class="btn btn-brand lg" data-get data-app-link="excel" href="#ornatis"><img src="assets/apps/excel.png" alt="" class="btn-app"><span data-i18n="xl.cta">Excel'ga bepul qoʻshish</span><svg><use href="#i-arrow"/></svg></a>
-    </div>
-  </div>
-</section>
-
-<!-- How it works -->
-<section class="section" id="qanday">
-  <div class="wrap how-head reveal">
-    <div>
-      <span class="pill-label" data-i18n="how.label">Qanday ishlaydi</span>
-      <h2 class="h2" data-i18n="how.title">Toʻrt qadam — <br><span class="grey">va hujjatingiz tayyor</span></h2>
-    </div>
-    <div class="arrows">
-      <button class="round" type="button" id="how-prev" aria-label="Oldingi / Previous"><svg><use href="#i-back"/></svg></button>
-      <button class="round dark" type="button" id="how-next" aria-label="Keyingi / Next"><svg><use href="#i-arrow"/></svg></button>
-    </div>
-  </div>
-  <div class="track reveal" id="how-track">
-    <article class="hcard on">
-      <h3 data-i18n="how.1.t">Oʻrnating</h3>
-      <p data-i18n="how.1.d">Qurilmangizga mos faylni yuklab oling va uch qadamni bajaring. Bu bir martalik ish.</p>
-      <div class="ill"><div class="ill-result"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly<em data-i18n="dl.sWin">Yuklab olish</em></div></div>
-      <div class="foot"><span class="ic"><svg><use href="#i-plus"/></svg></span><span class="n">01</span></div>
-    </article>
-    <article class="hcard">
-      <h3 data-i18n="how.2.t">Hisobingizga kiring</h3>
-      <p data-i18n="how.2.d">Google, Telegram yoki email orqali. Kirill ↔ Lotin va formatlash uchun hisob ham shart emas.</p>
-      <div class="ill"><div class="ill-chips"><span class="on">Google</span><span>Telegram</span><span>Email</span></div></div>
-      <div class="foot"><span class="ic"><svg><use href="#i-user"/></svg></span><span class="n">02</span></div>
-    </article>
-    <article class="hcard">
-      <h3 data-i18n="how.3.t">Matnni belgilang</h3>
-      <p data-i18n="how.3.d">Amalni tanlang: tarjima, tahrir, lotinga oʻgʻirish yoki formatlash. Natija avval panelda koʻrinadi.</p>
-      <div class="ill"><p class="ill-text" data-i18n="how.3.ill">Bu ishda <mark>sunʼiy intellekt taʼlimda qanday foydali</mark> ekanligi koʻrib chiqiladi.</p></div>
-      <div class="foot"><span class="ic"><svg><use href="#i-cursor"/></svg></span><span class="n">03</span></div>
-    </article>
-    <article class="hcard">
-      <h3 data-i18n="how.4.t">Tasdiqlang</h3>
-      <p data-i18n="how.4.d">Hujjat faqat „Almashtirish" yoki „Qoʻshish"ni bosganingizda oʻzgaradi — istalgan payt <kbd>Ctrl</kbd>+<kbd>Z</kbd> bilan qaytarasiz.</p>
-      <div class="ill"><div class="ill-chips"><span class="on" data-i18n="mock.replace">Almashtirish</span><span data-i18n="mock.insert">Qoʻshish</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></div></div>
-      <div class="foot"><span class="ic"><svg><use href="#i-check"/></svg></span><span class="n">04</span></div>
-    </article>
-  </div>
-  <div class="timeline reveal" id="how-line">
-    <span class="prog" id="how-prog"></span>
-    <button type="button" class="on" data-step="0">01</button>
-    <button type="button" data-step="1">02</button>
-    <button type="button" data-step="2">03</button>
-    <button type="button" data-step="3">04</button>
-  </div>
-</section>
-
-<!-- PowerPoint: the same dark stage in PowerPoint orange. The add-in is in development, so the
-     demo shows what is planned and the button asks to be told when it is out. -->
-<section class="xl pp" id="powerpoint">
-  <div class="xl-bg" aria-hidden="true"><span class="xl-orb o1"></span><span class="xl-orb o2"></span><span class="xl-orb o3"></span><div class="xl-grid"></div></div>
-  <div class="wrap">
-    <div class="xl-head reveal">
-      <span class="xl-badge"><img src="assets/apps/powerpoint.png" alt=""><span data-i18n="pl.badge">qalamly for PowerPoint</span><b class="soon" data-i18n="soon">Tez orada</b></span>
-      <h2 class="xl-h2" data-i18n="pl.title">Mavzuni <em>ayting</em> — taqdimot tayyor</h2>
-      <p class="xl-lead" data-i18n="pl.lead">Qalamly reja tuzadi, slaydlarni matn va dizayn bilan yaratadi, spiker izohlarini yozadi va slaydlarni tarjima qiladi — PowerPoint'dan chiqmasdan.</p>
-    </div>
-
-    <div class="xd reveal" data-step="0">
-      <div class="xd-win">
-        <div class="xd-top">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="xd-title"><img src="assets/apps/powerpoint.png" alt=""><span data-i18n="pd.file">Taqdimot.pptx — PowerPoint</span></span>
-          <span class="xd-live"><i></i><span data-i18n="pd.live">Namoyish · tez orada</span></span>
-        </div>
-        <div class="xd-ribbon" aria-hidden="true"><span data-i18n="xd.r.home">Asosiy</span><span data-i18n="xd.r.insert">Qoʻshish</span><span data-i18n="pd.r.design">Dizayn</span><span data-i18n="pd.r.show">Slayd-shou</span><span class="q"><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>qalamly</span></div>
-        <div class="xd-body">
-          <div class="pp-canvas" aria-hidden="true">
-            <div class="pp-rail">
-              <span class="pp-th on" style="--i:0"><b>1</b><i class="t"></i><i class="l"></i></span>
-              <span class="pp-th" style="--i:1"><b>2</b><i class="t"></i><i class="l"></i><i class="l s"></i></span>
-              <span class="pp-th" style="--i:2"><b>3</b><i class="t"></i><i class="l"></i><i class="l s"></i></span>
-              <span class="pp-th" style="--i:3"><b>4</b><i class="t"></i><i class="l"></i><i class="l s"></i></span>
-              <span class="pp-th" style="--i:4"><b>5</b><i class="t"></i><i class="l"></i></span>
-            </div>
-            <div class="pp-main">
-              <div class="pp-slide">
-                <div class="pp-empty"><span data-i18n="pd.ph.t">Sarlavha qoʻshish uchun bosing</span><small data-i18n="pd.ph.s">Kichik sarlavha</small></div>
-                <div class="pp-cover">
-                  <span class="pp-shape a"></span><span class="pp-shape b"></span>
-                  <small data-i18n="pd.kicker">Taqdimot · 2026</small>
-                  <h4 data-i18n="pd.title">Sunʼiy intellekt taʼlimda</h4>
-                  <p data-i18n="pd.sub">Imkoniyatlar, xavflar va istiqbollar</p>
-                  <span class="pp-dots"><i></i><i></i><i></i><i></i><i></i></span>
-                </div>
-              </div>
-              <div class="pp-notes">
-                <b data-i18n="pd.notes">Spiker izohlari</b>
-                <p class="ph" data-i18n="pd.notes.ph">Izoh qoʻshish uchun bosing</p>
-                <p class="tx" data-i18n="pd.notes.tx">Assalomu alaykum! Bugun sunʼiy intellekt maktab va universitetlarda qanday yordam berayotgani, qaysi xavflar borligi va bizni nima kutayotgani haqida gaplashamiz.</p>
-              </div>
-            </div>
-          </div>
-
-          <aside class="xd-pane">
-            <div class="xd-ph"><span class="wordmark"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam">qalam</span><span class="wm-ly">ly</span></span><span class="xd-prog" aria-hidden="true"><i></i><i></i><i></i></span></div>
-            <div class="xd-turns">
-              <div class="xd-turn" data-k="1">
-                <div class="xd-me" data-i18n="pd.1.ask">«Sunʼiy intellekt taʼlimda» mavzusida 5 slaydli taqdimot yasa</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="pd.1.ans">Reja tuzildi va 5 ta slayd yaratildi:</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="pd.1.a1">Titul, 3 ta asosiy slayd va xulosa</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="pd.1.a2">Har birida sarlavha va punktlar</span></li></ul>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="2">
-                <div class="xd-me" data-i18n="pd.2.ask">Dizaynni toʻq va zamonaviy qil</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="pd.2.ans">Yangi mavzu barcha slaydlarga qoʻllandi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="pd.2.a1">Toʻq fon va urgʻu rangi</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="pd.2.a2">Shriftlar va joylashuv</span></li></ul>
-                </div>
-              </div>
-              <div class="xd-turn" data-k="3">
-                <div class="xd-me" data-i18n="pd.3.ask">Har bir slayd uchun spiker izohlarini yoz</div>
-                <div class="xd-ai">
-                  <span class="xd-typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p data-i18n="pd.3.ans">5 ta slaydga izoh yozildi.</p>
-                  <ul><li><svg><use href="#i-check"/></svg><span data-i18n="pd.3.a1">Har biri — 1 daqiqalik nutq</span></li><li><svg><use href="#i-check"/></svg><span data-i18n="pd.3.a2">Spiker izohlari panelida</span></li></ul>
-                </div>
-              </div>
-            </div>
-            <div class="xd-input"><span data-i18n="pd.placeholder">Taqdimot mavzusini yozing…</span><b><svg><use href="#i-send"/></svg></b></div>
-          </aside>
-        </div>
-      </div>
-      <div class="xd-steps" role="group" aria-label="Demo">
-        <button type="button" data-go="1"><b>01</b><span data-i18n="pd.s1">Slaydlar</span></button>
-        <button type="button" data-go="2"><b>02</b><span data-i18n="pd.s2">Dizayn</span></button>
-        <button type="button" data-go="3"><b>03</b><span data-i18n="pd.s3">Izohlar</span></button>
-      </div>
-    </div>
-
-    <div class="xk">
-      <article class="xk-c xk-chat reveal">
-        <span class="xk-k"><svg><use href="#i-spark"/></svg><span data-i18n="apps.ppt.t1">Taqdimot yaratish</span></span>
-        <h3 data-i18n="pk.deck.h">Mavzudan — tayyor slaydlar</h3>
-        <p data-i18n="pk.deck.p">Mavzu va slaydlar sonini yozing — Qalamly avval reja tuzadi, keyin har bir slaydni sarlavha, punktlar va dizayn bilan tayyorlaydi.</p>
-        <ol class="pk-outline" aria-hidden="true"><li data-i18n="pk.o1">Titul</li><li data-i18n="pk.o2">Sunʼiy intellekt nima?</li><li data-i18n="pk.o3">Darsdagi imkoniyatlar</li><li data-i18n="pk.o4">Xavflar va chegaralar</li><li data-i18n="pk.o5">Xulosa</li></ol>
-      </article>
-
-      <article class="xk-c xk-fx reveal">
-        <span class="xk-k"><svg><use href="#i-chat"/></svg><span data-i18n="apps.ppt.t3">Spiker izohlari</span></span>
-        <h3 data-i18n="pk.notes.h">Har bir slayd uchun nutq</h3>
-        <p data-i18n="pk.notes.p">Nima deyishni oʻylab oʻtirmaysiz: izohlar slayd mazmuni asosida yoziladi va spiker izohlari panelida turadi.</p>
-        <div class="pk-lines" aria-hidden="true"><i></i><i></i><i class="s"></i></div>
-      </article>
-
-      <article class="xk-c xk-tr reveal">
-        <span class="xk-k"><svg><use href="#i-pen"/></svg><span data-i18n="apps.ppt.t2">Slayd matni</span></span>
-        <h3 data-i18n="pk.text.h">Matnni qisqa va aniq qiladi</h3>
-        <p data-i18n="pk.text.p">Uzun jumlalarni punktlarga ayiradi, sarlavhalarni taklif qiladi va imloni tekshiradi.</p>
-      </article>
-
-      <article class="xk-c xk-rv reveal">
-        <span class="xk-k"><svg><use href="#i-translate"/></svg><span data-i18n="mock.n.tr">Tarjima</span></span>
-        <h3 data-i18n="pk.tr.h">Slaydlarni tarjima qiling</h3>
-        <p data-i18n="pk.tr.p">Butun taqdimot 7 tilga oʻgʻiriladi — dizayn va joylashuv saqlanadi.</p>
-      </article>
-
-      <article class="xk-c xk-cl reveal">
-        <span class="xk-k"><svg><use href="#i-swap"/></svg>Kirill ↔ Lotin</span>
-        <h3 data-i18n="pk.tl.h">Alifboni bir bosishda oʻgʻiring</h3>
-        <p data-i18n="pk.tl.p">Barcha slaydlar va izohlar — internetsiz, qoidalar asosida.</p>
-      </article>
-    </div>
-
-    <div class="xl-foot reveal">
-      <span class="xl-undo"><svg><use href="#i-spark"/></svg><span data-i18n="pl.foot">PowerPoint versiyasi <b>ishlab chiqilmoqda</b> — chiqqanda birinchilardan boʻlib biling</span></span>
-      <a class="btn btn-brand lg" data-notify href="https://t.me/qalamai_uz" target="_blank" rel="noopener"><svg class="btn-tg"><use href="#i-tg"/></svg><span data-i18n="apps.notify">Chiqqanda xabar berish</span><svg><use href="#i-arrow"/></svg></a>
-    </div>
-  </div>
-</section>
-
-<!-- Word, Excel and PowerPoint -->
-<section class="section" id="ilovalar">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="pill-label" data-i18n="apps.eyebrow">Bitta yordamchi — uch ilova</span>
-      <h2 class="h2" data-i18n="apps.title">Siz ishlaydigan joyda — <em>Word</em>, <em>Excel</em> va <em>PowerPoint</em> ichida</h2>
-      <p class="lead" data-i18n="apps.lead">Brauzer va ilova orasida nusxalab yurish shart emas. Qalamly ofis dasturining yon panelida ochiladi va hujjatingiz bilan toʻgʻridan-toʻgʻri ishlaydi.</p>
-    </div>
-    <div class="apps">
-      <article class="app reveal">
-        <div class="app-top"><img class="icon" src="assets/apps/word.png" alt="Microsoft Word"><span class="go"><svg><use href="#i-upright"/></svg></span></div>
-        <h3>qalamly for Word <span class="state live"><i></i><span data-i18n="apps.live">Hozir mavjud</span></span></h3>
-        <p data-i18n="apps.word.lead">Referat, kurs ishi, xat yoki shartnoma — hujjat ustidagi har qanday ish uchun.</p>
-        <div class="tags"><span>AI Chat</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span><span data-i18n="feat.wr.t">AI yozuvchi</span><span data-i18n="feat.tp.n">Shablonlar</span><span data-i18n="apps.tag.fm">Formatlash</span></div>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.word">Word'ga qoʻshish</span><svg><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="app reveal">
-        <div class="app-top"><img class="icon" src="assets/apps/excel.png" alt="Microsoft Excel"><span class="go"><svg><use href="#i-upright"/></svg></span></div>
-        <h3>qalamly for Excel <span class="state live xl-live"><i></i><span data-i18n="apps.live">Hozir mavjud</span></span></h3>
-        <p data-i18n="apps.excel.lead">Soʻz bilan ayting — formula, diagramma, saralash va formatlashni oʻzi bajaradi. Har bir oʻzgarish bir tugma bilan qaytariladi.</p>
-        <div class="tags"><span>AI Chat</span><span data-i18n="apps.excel.t1">Formulalar</span><span data-i18n="feat.tp.n">Shablonlar</span><span data-i18n="apps.excel.t3">Kataklarni tarjima</span><span data-i18n="apps.excel.t5">Imlo</span><span>Kirill ↔ Lotin</span><span data-i18n="apps.excel.t4">Tozalash</span></div>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="cta.excel">Excel'ga qoʻshish</span><svg><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="app reveal">
-        <div class="app-top"><img class="icon" src="assets/apps/powerpoint.png" alt="Microsoft PowerPoint"><span class="go"><svg><use href="#i-upright"/></svg></span></div>
-        <h3>qalamly for PowerPoint <span class="state soon"><i></i><span data-i18n="apps.soon">Ishlab chiqilmoqda</span></span></h3>
-        <p data-i18n="apps.ppt.lead">Mavzuni yozing — Qalamly reja tuzadi va slaydlarni matn hamda dizayn bilan tayyorlaydi. Rejadagi imkoniyatlar:</p>
-        <div class="tags"><span data-i18n="apps.ppt.t1">Taqdimot yaratish</span><span data-i18n="apps.ppt.t2">Slayd matni</span><span data-i18n="apps.ppt.t3">Spiker izohlari</span><span data-i18n="mock.n.tr">Tarjima</span><span>Kirill ↔ Lotin</span></div>
-        <a class="btn btn-soft" data-notify href="https://t.me/qalamai_uz" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="apps.notify">Chiqqanda xabar berish</span></a>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- Privacy -->
-<section class="section" id="maxfiylik">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="pill-label" data-i18n="tr.eyebrow">Maxfiylik</span>
-      <h2 class="h2" data-i18n="tr.title">Hujjatingiz — <em>sizniki</em></h2>
-    </div>
-    <div class="trust">
-      <div class="reveal"><span class="ic"><svg><use href="#i-cursor"/></svg></span><b data-i18n="tr.1.t">Faqat siz tanlagan qism</b><span data-i18n="tr.1.d">Matn serverga faqat amal bajarilganda yuboriladi.</span></div>
-      <div class="reveal"><span class="ic"><svg><use href="#i-eye"/></svg></span><b data-i18n="tr.2.t">Nazorat sizda</b><span data-i18n="tr.2.d">Word'da oʻzgarish avval panelda koʻrinadi, Excel'da bir tugma bilan qaytariladi.</span></div>
-      <div class="reveal"><span class="ic"><svg><use href="#i-lock"/></svg></span><b data-i18n="tr.3.t">Faqat sizniki</b><span data-i18n="tr.3.d">Hujjatning oʻzi saqlanmaydi; suhbatlar tarixini faqat siz koʻrasiz va istalgan payt oʻchirasiz.</span></div>
-      <div class="reveal"><span class="ic"><svg><use href="#i-key"/></svg></span><b data-i18n="tr.4.t">Xavfsiz ulanish</b><span data-i18n="tr.4.d">Barcha aloqa HTTPS orqali, maxfiy kalitlar kompyuteringizda yoʻq.</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- Pricing: the numbers are the defaults; site.js puts in what the admin set (api /billing/plans). -->
-<section class="section" id="narxlar">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="pill-label" data-i18n="pr.eyebrow">Narxlar</span>
-      <h2 class="h2" data-i18n="pr.title">Bepul boshlang — <em>kerak boʻlsa</em> obuna oling</h2>
-      <p class="lead" data-i18n="pr.lead">Word va Excel obunalari alohida toʻlanadi. Kirill ↔ Lotin va formatlash hamisha bepul, hisobsiz ham ishlaydi.</p>
-    </div>
-    <div class="pr-switch reveal">
-      <div class="tabs" role="tablist" aria-label="Ilova">
-        <button type="button" role="tab" aria-selected="true" data-pr-app="word"><img src="assets/apps/word.png" alt="">Word</button>
-        <button type="button" role="tab" aria-selected="false" data-pr-app="excel"><img src="assets/apps/excel.png" alt="">Excel</button>
-      </div>
-    </div>
-    <div class="prices reveal">
-      <article class="price" data-tier="free">
-        <div class="price-head"><h3 data-i18n="pr.free.t">Bepul</h3></div>
-        <p class="price-d" data-i18n="pr.free.d">Sinab koʻrish va kam ishlatish uchun</p>
-        <div class="price-n"><b>0</b> <span data-i18n="pr.sum">soʻm</span></div>
-        <div class="price-u"><b data-pr-free>5</b> <span data-i18n="pr.perDay">AI birlik · har kuni</span></div>
-        <p class="price-eq" data-i18n="pr.free.eq">Har kuni yangilanadi</p>
-        <ul>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barcha AI imkoniyatlari</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlash — cheksiz</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.account">Google, Telegram yoki email bilan kirish</span></li>
-        </ul>
-        <a class="btn btn-soft" data-get href="#ornatis"><span data-i18n="cta.add">Bepul qoʻshish</span></a>
-      </article>
-      <article class="price" data-tier="basic">
-        <div class="price-head"><h3 data-i18n="pr.basic.t">Boshlangʻich</h3></div>
-        <p class="price-d" data-i18n="pr.basic.d">Vaqti-vaqti bilan ishlatadiganlar uchun</p>
-        <div class="price-n"><b data-pr-price="basic">49 000</b> <span data-i18n="pr.month">soʻm / oy</span></div>
-        <div class="price-u"><b data-pr-units="basic">90</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
-        <p class="price-eq">≈ <b data-pr-tr="basic">80</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="basic">40</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
-        <ul>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barcha AI imkoniyatlari</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik chegarasiz</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlash — cheksiz</span></li>
-        </ul>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="pr.start">Boshlash</span><svg><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="price featured" data-tier="standard">
-        <div class="price-head"><h3 data-i18n="pr.standard.t">Standart</h3><span class="price-badge" data-i18n="pr.popular">Eng ommabop</span></div>
-        <p class="price-d" data-i18n="pr.standard.d">Har kuni oʻqish va ish uchun</p>
-        <div class="price-n"><b data-pr-price="standard">99 000</b> <span data-i18n="pr.month">soʻm / oy</span></div>
-        <div class="price-u"><b data-pr-units="standard">185</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
-        <p class="price-eq">≈ <b data-pr-tr="standard">170</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="standard">85</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
-        <ul>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barcha AI imkoniyatlari</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik chegarasiz</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlash — cheksiz</span></li>
-        </ul>
-        <a class="btn btn-brand" data-get href="#ornatis"><span data-i18n="pr.start">Boshlash</span><svg><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="price" data-tier="pro">
-        <div class="price-head"><h3 data-i18n="pr.pro.t">Pro</h3></div>
-        <p class="price-d" data-i18n="pr.pro.d">Koʻp yozadigan va jamoalar uchun</p>
-        <div class="price-n"><b data-pr-price="pro">199 000</b> <span data-i18n="pr.month">soʻm / oy</span></div>
-        <div class="price-u"><b data-pr-units="pro">380</b> <span data-i18n="pr.units">AI birlik · 30 kun</span></div>
-        <p class="price-eq">≈ <b data-pr-tr="pro">360</b> <span data-i18n="pr.eq.tr">ta tarjima</span> <span data-i18n="pr.or">yoki</span> <b data-pr-chat="pro">180</b> <span data-i18n="pr.eq.chat">ta chat savoli</span></p>
-        <ul>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.all">Barcha AI imkoniyatlari</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.month">Birliklar oy davomida, kunlik chegarasiz</span></li>
-          <li><svg><use href="#i-check"/></svg><span data-i18n="pr.f.free">Kirill ↔ Lotin va formatlash — cheksiz</span></li>
-        </ul>
-        <a class="btn btn-primary" data-get href="#ornatis"><span data-i18n="pr.start">Boshlash</span><svg><use href="#i-arrow"/></svg></a>
-      </article>
-    </div>
-    <p class="pr-note reveal" data-i18n="pr.note">1 birlik — bitta tarjima, tahrir yoki formula; chat savoli 2 birlik, shablonning har bir boʻlimi 3 birlik. Obuna plagin ichida toʻlanadi: <b>Hisob → Obunalar</b>, karta orqali; toʻlov tekshirilgach (odatda bir necha soatda) yoqiladi.</p>
-  </div>
-</section>
-
-<!-- Install -->
-<!-- FAQ -->
-<section class="section" id="savollar">
-  <div class="wrap faq-grid">
-    <div class="faq-side reveal">
-      <span class="pill-label" data-i18n="faq.eyebrow">Savollar</span>
-      <h2 class="h2" data-i18n="faq.title">Koʻp beriladigan <em>savollar</em></h2>
-      <p data-i18n="faq.side">Javob topa olmadingizmi? Bizga Telegram orqali yozing — tez javob beramiz.</p>
-      <a class="btn btn-soft lg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span data-i18n="ft.tg">Telegram orqali yozing</span></a>
-    </div>
-    <div class="faq reveal">
-      <details class="qa" open><summary data-i18n="faq.q1">Plaginni saytdan yuklab olib oʻrnatish kerakmi?</summary><p data-i18n="faq.a1">Hozircha ha: qalamly Microsoft doʻkonida hali yoʻq, shuning uchun kichik faylni shu saytdan yuklab olasiz. U dastur emas — Word va Excel'ga qalamly tugmasini qoʻshadi, administrator huquqi kerak emas. <a href="#ornatis">Oʻrnatish qadamlari</a></p></details>
-      <details class="qa"><summary data-i18n="faq.q2">Qaysi Word va Excel versiyalarida ishlaydi?</summary><p data-i18n="faq.a2">Microsoft 365 (Windows va Mac), Word va Excel 2016, 2019, 2021, 2024 hamda brauzerdagi Word va Excel (office.com). Telefon va planshet ilovalari hozircha qoʻllab-quvvatlanmaydi.</p></details>
-      <details class="qa"><summary data-i18n="faq.q3">Bepulmi? Narxi qancha?</summary><p data-i18n="faq.a3">Bepul boshlash mumkin. Kirill ↔ Lotin va formatlash hisobsiz ishlaydi. AI funksiyalar (chat, tarjima, yozuvchi, formulalar, shablonlar) uchun hisob kerak va har bir ilovada kuniga va oyiga cheklangan miqdorda bepul soʻrov beriladi. Koʻproq kerak boʻlsa — oylik obuna: Word va Excel alohida sotiladi, har birida 3 ta tarif: <b>Boshlangʻich</b> — oyiga 49 000 soʻm (90 AI birlik), <b>Standart</b> — 99 000 soʻm (185 birlik), <b>Pro</b> — 199 000 soʻm (380 birlik). Toʻlov plagin ichidagi <b>Hisob → Obunalar</b> boʻlimida karta orqali qilinadi.</p></details>
-      <details class="qa"><summary data-i18n="faq.q8">Pulni qaytarib olish mumkinmi?</summary><p data-i18n="faq.a8">Ha. Obuna boshlanganidan keyin 3 kun ichida soʻrasangiz va shu toʻlov bilan berilgan AI birliklarining 10 foizidan kami ishlatilgan boʻlsa, pul toʻliq qaytariladi. Bir toʻlov ikki marta oʻtib ketsa yoki obuna yoqilmay qolsa, pul har doim qaytariladi. Pul toʻlov qilingan kartaga 5 ish kuni ichida oʻtkaziladi. Soʻrovni plagindagi yordam boʻlimi yoki <a href="support.html">yordam sahifasi</a> orqali yuboring. Batafsil — <a href="terms.html">foydalanish shartlarida</a>.</p></details>
-      <details class="qa"><summary data-i18n="faq.q4">Excel'da nimalar qila oladi?</summary><p data-i18n="faq.a4">Chatga soʻz bilan ayting — formula yozadi, saralaydi, filtrlaydi, jadval, diagramma va pivot jadval yaratadi, shartli formatlash qoʻyadi. Yana: 105 ta funksiya tavsifi bilan, 8 ta tayyor shablon, kataklarni tarjima, imlo va Kirill ↔ Lotin tekshiruvi, ikki varaqni solishtirish, formatlash va tozalash. PowerPoint versiyasi esa ishlab chiqilmoqda — Telegram kanalimizda xabar beramiz.</p></details>
-      <details class="qa"><summary data-i18n="faq.q5">Hujjatlarim xavfsizmi?</summary><p data-i18n="faq.a5">Serverga faqat siz tanlagan matn va faqat amal bajarilganda yuboriladi; hujjatning oʻzi serverda saqlanmaydi. Suhbatlar va natijalar tarixi faqat sizning hisobingizda turadi — uni «Tarix»da oʻchirish yoki sinxronlashni oʻchirish mumkin. Batafsil — <a href="privacy.html">maxfiylik siyosatida</a>.</p></details>
-      <details class="qa"><summary data-i18n="faq.q6">Hujjat yoki jadvaldagi formatlash buzilmaydimi?</summary><p data-i18n="faq.a6">Yoʻq. Oʻzgarishlar Word'ning oʻz vositalari bilan kiritiladi: har bir soʻzning shrifti va uslubi saqlanadi, istalgan oʻzgarishni <kbd>Ctrl</kbd>+<kbd>Z</kbd> (Mac'da <kbd>⌘</kbd>+<kbd>Z</kbd>) bilan qaytarasiz. Excel plagin oʻzgarishlarini <kbd>Ctrl</kbd>+<kbd>Z</kbd> bilan qaytarmaydi — u yerda har bir amal yonida «Bekor qilish» tugmasi bor.</p></details>
-      <details class="qa"><summary data-i18n="faq.q7">Qaysi tillarda ishlaydi?</summary><p data-i18n="faq.a7">Interfeys — oʻzbek, rus va ingliz tillarida. Tarjima 7 til orasida: oʻzbek, rus, ingliz, turk, nemis, italyan va fransuz.</p></details>
-    </div>
-  </div>
-</section>
-
-<section class="cta reveal">
-  <span class="state"><i></i><span data-i18n="cta.badge">Oʻzbekistonda yaratilgan</span></span>
-  <h2 data-i18n="cta.title">Hujjat ham, jadval ham — <em>Qalamly</em> bilan</h2>
-  <p data-i18n="cta.text">Word yoki Excel'ni oching, Qalamly'ni qoʻshing — tarjima, tahrir, formulalar va diagrammalar endi bir gap uzoqlikda.</p>
-  <a class="btn btn-brand lg" data-get data-dl href="#ornatis"><span data-dev="win" data-i18n="dl.win" hidden>Windows uchun yuklab olish</span><span data-dev="mac" data-i18n="dl.mac" hidden>Mac'ga oʻrnatish</span><span data-dev="other" data-i18n="dl.other">Word va Excel'ga oʻrnatish</span><span data-dev="phone" data-i18n="dl.phone" hidden>Kompyuterga yuborish</span><span data-store data-i18n="hero.cta" hidden>Word va Excel'ga qoʻshish</span><svg><use href="#i-arrow"/></svg></a>
-</section>
+  </section>
 </main>
 
-<footer class="footer">
-  <div class="wrap">
-    <div class="foot-top">
-      <div>
-        <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
-        <p data-i18n="ft.about">Microsoft Word va Excel uchun aqlli yordamchi: tarjima, Kirill ↔ Lotin, AI yozuvchi, formulalar va diagrammalar. PowerPoint — tez orada.</p>
-        <a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><span><svg><use href="#i-tg"/></svg></span><span data-i18n="ft.tg">Telegram orqali yozing</span></a>
-      </div>
-      <div class="foot-col"><b data-i18n="ft.product">Mahsulot</b><a href="#word">qalamly for Word</a><a href="#excel">qalamly for Excel</a><a href="#powerpoint">qalamly for PowerPoint</a><a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a></div>
-      <div class="foot-col"><b data-i18n="ft.help">Yordam</b><a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a><a href="support.html" data-i18n="ft.support">Yordam markazi</a><a href="#savollar" data-i18n="nav.faq">Savollar</a></div>
-      <div class="foot-col"><b data-i18n="ft.more">Boshqa</b><a href="https://t.me/qalamai_uz" target="_blank" rel="noopener" data-i18n="ft.channel">Telegram kanal</a><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a><a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a></div>
-    </div>
-    <div class="giant" aria-hidden="true"><span class="q">qalam</span><span class="a">ly</span></div>
-    <div class="foot-bottom">
-      <span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span>
-      <span><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a><a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a><a href="support.html" data-i18n="ft.support">Yordam markazi</a></span>
-    </div>
-    <p class="tm" data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</p>
+<aside class="d-pane" aria-label="qalamly yordamchisi" data-i18n-attr="aria-label:d.a.pane">
+  <span class="wordmark" aria-hidden="true"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></span>
+  <div class="d-say">
+    <div class="d-me" hidden></div>
+    <div class="d-ans" aria-live="polite" data-i18n="d.hi">Salom! Topshiriq bering, shu sahifaning oʻzida bajaraman.</div>
+    <div class="d-pen" aria-hidden="true"><svg viewBox="-8 -8 216 366"><use href="#nb"/></svg><span class="d-look"><svg class="d-eyes" viewBox="-8 -8 216 366"><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/></svg></span></div>
   </div>
+  <div class="d-do">
+    <p data-i18n="d.try">Bosib koʻring:</p>
+      <button type="button" data-do="cyr" aria-pressed="false"><svg aria-hidden="true"><use href="#i-swap"/></svg><span class="a">Sahifani kirillga oʻgir</span><span class="b">Lotinga qaytar</span></button>
+      <button type="button" data-do="mark" aria-pressed="false"><svg aria-hidden="true"><use href="#d-marker"/></svg><span class="a" data-i18n="d.do.mark">Muhimini belgila</span><span class="b" data-i18n="d.do.mark2">Belgilarni olib tashla</span></button>
+      <button type="button" data-do="en" aria-pressed="false"><svg aria-hidden="true"><use href="#i-translate"/></svg><span class="a" data-i18n="d.do.en">Sarlavhani inglizchaga oʻgir</span><span class="b" data-i18n="d.do.en2">Oʻzbekchasini qaytar</span></button>
+      <button type="button" data-do="short" aria-pressed="false"><svg aria-hidden="true"><use href="#d-short"/></svg><span class="a" data-i18n="d.do.short">Matnni qisqartir</span><span class="b" data-i18n="d.do.short2">Toʻliq matnni qaytar</span></button>
+  </div>
+</aside>
+</div>
+
+<footer class="d-foot">
+  <nav aria-label="Sahifalar" data-i18n-attr="aria-label:d.a.pages">
+    <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
+    <a href="https://t.me/qalamai_uz" target="_blank" rel="noopener" data-i18n="ft.channel">Telegram kanal</a>
+    <a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a>
+    <a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a>
+  </nav>
+  <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
 </footer>
 
 <script src="assets/site.js?v=8" defer></script>
-<script src="assets/hero.js?v=5" defer></script>
-<script src="assets/stage.js?v=1" defer></script>
+<script src="assets/doc.js?v=1" defer></script>
 </body>
 </html>

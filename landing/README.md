@@ -13,14 +13,11 @@ Russian and English pages at `/ru/` and `/en/`. To see it: `npx serve dist-site`
 | `assets/site.js` | Language menu, product mock, tabs, install buttons, prices |
 | `texts.mjs` | Russian and English texts (build only, not published) |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
-| `assets/hero.js`, `assets/hero.css` | The hero: one window that turns into Word, Excel and PowerPoint |
+| `assets/doc.js`, `assets/doc.css` | The landing page: it is a document that qalamly edits. The first sheet turns into Word, Excel and PowerPoint; the pane's buttons change the page itself. Texts the script says are at its top (`SAYS`) |
 | `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
-| `assets/excel.css` | The app stage (`.xl`, colours as `--st-*` variables) and the Excel section (`#excel`) |
-| `assets/stage.css` | The Word (`#word`) and PowerPoint (`#powerpoint`) stages: their colours and canvases |
-| `assets/stage.js` | Plays the live chat demo of every stage; the tool cards light up under the pointer |
 
 The Uzbek text is in the HTML. Russian and English are in `texts.mjs` (`T.ru`, `T.en`), keyed by each
-element's `data-i18n`.
+element's `data-i18n`; `data-i18n-attr="name:key"` does the same for an attribute (`aria-label`, `data-tell`).
 
 ## Search engines
 
@@ -42,8 +39,8 @@ Never choose the language from the browser's language: Googlebot's browser is En
    `landing/manifest.xml` is generated, not committed.
 2. **Store link.** Once the add-in is approved in AppSource, set `STORE_URL` at the top of
    `assets/site.js`: every install button then opens the store, and the download steps (`data-beta`,
-   `data-dev`) give way to the store walkthrough (`data-store`). Rewrite `how.1.d`, `bc.3.p`, `hx.note` and
-   `faq.a1` then: they describe the download.
+   `data-dev`) give way to the store texts (`data-store`). Rewrite the
+   question about the downloaded file (`d.q2`, `d.a2`) then.
 3. **Contacts.** Telegram links point to `t.me/omadbek_egamberdiyev` (support) and `t.me/qalamai_uz`
    (channel). Change them in the three HTML files if needed.
 4. **Privacy policy.** Written from what the backend actually stores. Have it checked against
