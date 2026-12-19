@@ -25,7 +25,7 @@
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://qalamly.uz/support.html"/>
+  <SupportUrl DefaultValue="https://qalamly.uz/support.html?app=excel"/>
   <AppDomains>
     <AppDomain>https://localhost:3000</AppDomain>
     <AppDomain>https://localhost:8787</AppDomain>
@@ -90,7 +90,7 @@
         <bt:Image id="Icon.80x80" DefaultValue="https://localhost:3000/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://qalamly.uz/support.html"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://qalamly.uz/support.html?app=excel"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
