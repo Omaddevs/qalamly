@@ -12,6 +12,17 @@
 .p-file > span { display: flex; align-items: center; gap: 12px; padding: 0 26px; background: #fff; box-shadow: inset 0 3px 0 var(--word); font-weight: 600; }
 .p-file > span { min-width: 0; } .p-file > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-file img { flex: none; width: 28px; height: 28px; object-fit: contain; }
+/* support: one tab per app; the sheet takes the colour of the one chosen */
+.p-apps > button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 22px; border: 0; background: none; font: inherit; font-weight: 600; color: #6b717b; cursor: pointer; transition: background .15s, color .15s; }
+.p-apps > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-apps > button img { opacity: .55; filter: grayscale(.6); transition: opacity .15s, filter .15s; }
+.p-apps > button:hover:not([aria-disabled="true"]) { background: #e8ebef; color: var(--ink); }
+.p-apps > button:hover img, .p-apps > button[aria-selected="true"] img { opacity: 1; filter: none; }
+.p-apps > button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: inset 0 3px 0 var(--word); cursor: default; }
+.p-apps > button[aria-disabled="true"] { cursor: not-allowed; }
+.p-apps > button em { flex: none; padding: 3px 9px; border-radius: 999px; background: #e3e6eb; font-size: 12.5px; font-style: normal; font-weight: 600; color: #4a505a; }
+.p-apps > button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.p-sheet[data-app="excel"] { --word: var(--excel); }
 .p-file b { flex: none; margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 0 24px; font-weight: 500; color: #4a505a; font-variant-numeric: tabular-nums; }
 .p-file b svg { width: 26px; height: 26px; transform: rotate(-90deg); }
 .p-file b circle { fill: none; stroke-width: 3.5; }
@@ -172,7 +183,7 @@
 }
 @media (max-width: 640px) {
   .p .d-desk { padding: 12px 10px 40px; }
-  .p-file { height: 52px; font-size: 15px; } .p-file > span { padding: 0 14px; } .p-file b { padding: 0 12px; } .p-file b span { display: none; }
+  .p-file { height: 52px; font-size: 15px; } .p-file > span { padding: 0 14px; } .p-apps > button { padding: 0 12px; gap: 8px; } .p-apps > button:not([aria-selected="true"]) > span, .p-apps > button em { display: none; } .p-file b { padding: 0 12px; } .p-file b span { display: none; }
   .p-head { padding: 38px 22px 20px; } .p .doc article { padding: 4px 22px 0; } .p-next { padding: 40px 22px 40px; }
   .p-h1 { font-size: clamp(30px, 8.8vw, 52px); overflow-wrap: break-word; hyphens: auto; } .p-h1 em { white-space: normal; }
   .p .doc h3 { gap: 12px; font-size: 25px; } .p-n { min-width: 38px; height: 38px; border-radius: 11px; font-size: 16px; }

@@ -141,6 +141,41 @@
   addEventListener("hashchange", () => reach(false));
   sections.forEach((s) => s.a.addEventListener("click", () => lit(s.sec)));
 
+  /* ───────── support: a tab per app (Word, Excel; PowerPoint soon) ───────── */
+  // The tab sets the sheet's colour and the app the videos show; ?app=excel opens on Excel.
+  const tabs = [...document.querySelectorAll(".p-apps > button")];
+  if (tabs.length) {
+    const sheet = tabs[0].closest(".p-sheet");
+    const base = tabs[0].querySelector("span").textContent.replace(/\.docx$/i, "");
+    tabs.forEach((t) => { const x = t.querySelector("[data-x]"); if (x) x.textContent = `${base}.${x.dataset.x}`; });
+    const soon = tabs.find((t) => t.getAttribute("aria-disabled") === "true");
+    if (soon) soon.title = soon.querySelector("em")?.textContent ?? "";
+    const live = tabs.filter((t) => t !== soon);
+    const pick = (app, videos) => {
+      if (!live.some((t) => t.dataset.app === app)) return;
+      live.forEach((t) => { const on = t.dataset.app === app; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+      if (soon) soon.tabIndex = -1;
+      sheet.dataset.app = app;
+      if (videos) document.querySelectorAll(`.wg-seg button[data-app="${app}"]:not(.on)`).forEach((b) => b.click());
+    };
+    live.forEach((t) => t.addEventListener("click", () => {
+      pick(t.dataset.app, true);
+      const u = new URL(location.href);
+      if (t.dataset.app === "word") u.searchParams.delete("app"); else u.searchParams.set("app", t.dataset.app);
+      history.replaceState(history.state, "", u);
+    }));
+    tabs[0].parentElement.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const i = live.indexOf(document.activeElement);
+      if (i < 0) return;
+      const n = live[(i + (e.key === "ArrowRight" ? 1 : live.length - 1)) % live.length];
+      n.focus(); n.click();
+    });
+    // A video switched to the other app: the tabs follow, the other videos stay as they are.
+    document.querySelectorAll(".wg-seg button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.app, false)));
+    pick(new URLSearchParams(location.search).get("app") || "word", true);
+  }
+
   /* ───────── a click on a path copies it ───────── */
   const say = (k) => document.querySelector(`.p-say [data-k="${k}"]`)?.textContent ?? "";
   let toast, hide;
