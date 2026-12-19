@@ -4,25 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
   <title>Sahifa topilmadi — qalamly</title>
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
   <link rel="stylesheet" href="/assets/fonts.css?v=3">
   <link rel="stylesheet" href="/assets/site.css?v=8">
+  <link rel="stylesheet" href="/assets/doc.css?v=2">
+  <link rel="stylesheet" href="/assets/page.css?v=1">
 </head>
-<body style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px">
-<main>
-  <p style="font:700 clamp(90px,20vw,180px)/1 var(--display);letter-spacing:-.06em;color:var(--ink)">404</p>
-  <h1 class="h2">Sahifa topilmadi</h1>
-  <p class="lead"><span lang="ru">Страница не найдена</span> · <span lang="en">Page not found</span></p>
-  <p style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px">
-    <a class="btn btn-brand lg" href="/">Oʻzbekcha</a>
-    <a class="btn btn-soft lg" href="/kaa/" lang="kaa">Qaraqalpaqsha</a>
-    <a class="btn btn-soft lg" href="/kk/" lang="kk">Қазақша</a>
-    <a class="btn btn-soft lg" href="/ky/" lang="ky">Кыргызча</a>
-    <a class="btn btn-soft lg" href="/tg/" lang="tg">Тоҷикӣ</a>
-    <a class="btn btn-soft lg" href="/ru/" lang="ru">Русский</a>
-    <a class="btn btn-soft lg" href="/en/" lang="en">English</a>
-  </p>
+<body class="d p">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
+  <symbol id="nib" viewBox="-8 -8 216 366"><path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/><path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="d-nav">
+  <div class="d-bar">
+    <a class="wordmark" href="/" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
+  </div>
+  <div class="d-rule" aria-hidden="true"><i></i></div>
+</header>
+
+<div class="d-desk" style="display:block">
+<main class="d-sheet p-404">
+  <div class="p-file" aria-hidden="true"><span><img src="/assets/apps/word.png" alt="">404.docx</span></div>
+  <header class="p-head">
+    <div class="p-num" aria-hidden="true"><span>404</span><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></div>
+    <h1 class="p-h1">Sahifa <em>topilmadi</em></h1>
+    <p class="d-p"><span lang="ru">Страница не найдена</span> · <span lang="en">Page not found</span></p>
+  </header>
+  <nav aria-label="Til / Язык / Language">
+    <a href="/">Oʻzbekcha</a>
+    <a href="/kaa/" lang="kaa">Qaraqalpaqsha</a>
+    <a href="/kk/" lang="kk">Қазақша</a>
+    <a href="/ky/" lang="ky">Кыргызча</a>
+    <a href="/tg/" lang="tg">Тоҷикӣ</a>
+    <a href="/ru/" lang="ru">Русский</a>
+    <a href="/en/" lang="en">English</a>
+  </nav>
 </main>
+</div>
+<script>requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add("marked")})})</script>
 </body>
 </html>

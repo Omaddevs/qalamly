@@ -350,7 +350,7 @@
     const L = c.L;
     return [
       [desk(c, `<div class="w-win pop on" style="left:40px;top:18px;width:720px;height:420px">
-          <div class="b-tabs"><div class="b-tab"><img src="assets/favicon.png" alt="">${L.ptitle}</div></div>
+          <div class="b-tabs"><div class="b-tab"><img src="/assets/favicon.png" alt="">${L.ptitle}</div></div>
           <div class="b-tool"><span>←</span><span>→</span><span>↻</span><div class="b-url">qalamly.uz/support.html#manifest</div><span class="b-dlbtn" data-k="dlb">${ICON_DOWN}</span><span>⋯</span></div>
           <div class="b-page"><div class="b-card"><h4>${L.betaH}</h4><p>${L.betaP}</p>
             <span class="b-btn" data-k="${c.app === "word" ? "dl" : "dw"}">${ICON_DOWN}${L.btn.word}</span><span class="b-btn" data-k="${c.app === "excel" ? "dl" : "dx"}">${ICON_DOWN}${L.btn.excel}</span></div></div>

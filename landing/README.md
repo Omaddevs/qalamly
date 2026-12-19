@@ -16,6 +16,7 @@ folder per language: `/kaa/` (Karakalpak), `/kk/`, `/ky/`, `/tg/`, `/ru/`, `/en/
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/doc.js`, `assets/doc.css` | The landing page: it is a document that qalamly edits. The first sheet turns into Word, Excel and PowerPoint; the pane's buttons change the page itself. Texts the script says are at its top (`SAYS`) |
 | `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
+| `assets/page.js`, `assets/page.css` | Support, privacy, terms and 404 in the landing's look: a Word sheet on the desk, the dark pane holds the contents and its pen sits on the section being read. The script cuts each article into sections at its `h3`s, so the per-language documents in `texts/` need no special markup. New texts are the `pg.*` keys |
 
 The Uzbek text is in the HTML. Russian and English are in `texts.mjs` (`T.ru`, `T.en`), keyed by each
 element's `data-i18n`; `data-i18n-attr="name:key"` does the same for an attribute (`aria-label`, `data-tell`).

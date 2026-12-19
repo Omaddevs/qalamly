@@ -3,31 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
   <title>Word va Excel'ga qalamly o'rnatish — yordam markazi</title>
   <meta name="description" content="qalamly plaginini Windows, Mac va brauzerdagi Word va Excel'ga o'rnatish: bosqichma-bosqich va video qo'llanma, muammolar yechimi, obuna va to'lov.">
   <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/fonts.css?v=3">
   <link rel="stylesheet" href="assets/site.css?v=8">
+  <link rel="stylesheet" href="assets/doc.css?v=2">
+  <link rel="stylesheet" href="assets/page.css?v=1">
   <link rel="stylesheet" href="assets/guide.css?v=4">
 </head>
-<body>
+<body class="d p">
+<a class="skip" href="#main" data-i18n="skip">Asosiy qismga oʻtish</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs><linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
-  <symbol id="nib" viewBox="-8 -8 216 366"><path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/><path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/><path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="230" r="9" fill="#6b6e75"/><path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="nib" viewBox="-8 -8 216 366">
+    <path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>
+    <path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
+    <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="nb" viewBox="-8 -8 216 366">
+    <path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
+    <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
   <symbol id="i-tg" viewBox="0 0 24 24"><path d="M20.5 4.2L3.4 10.8c-1 .4-1 1.6 0 1.9l4.3 1.4 1.6 5c.3.8 1.3 1 1.9.4l2.4-2.3 4.4 3.2c.8.6 1.9.1 2.1-.9l2.6-13.9c.2-1.1-.9-1.9-1.9-1.4zM9.6 14.2l7.6-6.8-9.3 5.7" fill="currentColor"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </svg>
 
-<header class="nav" id="nav">
-  <div class="bar"><div class="bar-row" style="grid-template-columns:1fr auto">
+<header class="d-nav" id="nav">
+  <div class="d-bar">
     <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
-    <div class="nav-right">
-      <div class="lang">
-        <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
-        <div class="lang-menu" role="menu" hidden>
+    <nav class="d-links" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu">
+      <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="support.html" class="here" aria-current="page" data-i18n="ft.support">Yordam markazi</a>
+    </nav>
+        <div class="lang">
+          <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <div class="lang-menu" role="menu" hidden>
           <a role="menuitemradio" data-set-lang="uz" href="/support.html" hreflang="uz" lang="uz" aria-checked="true">Oʻzbekcha <b>UZ</b></a>
           <a role="menuitemradio" data-set-lang="kaa" href="/kaa/support.html" hreflang="kaa" lang="kaa" aria-checked="false">Qaraqalpaqsha <b>QQ</b></a>
           <a role="menuitemradio" data-set-lang="kk" href="/kk/support.html" hreflang="kk" lang="kk" aria-checked="false">Қазақша <b>KZ</b></a>
@@ -35,17 +59,29 @@
           <a role="menuitemradio" data-set-lang="tg" href="/tg/support.html" hreflang="tg" lang="tg" aria-checked="false">Тоҷикӣ <b>TJ</b></a>
           <a role="menuitemradio" data-set-lang="ru" href="/ru/support.html" hreflang="ru" lang="ru" aria-checked="false">Русский <b>RU</b></a>
           <a role="menuitemradio" data-set-lang="en" href="/en/support.html" hreflang="en" lang="en" aria-checked="false">English <b>EN</b></a>
-        </div>
-      </div>
-      <a class="btn btn-soft" href="./" style="display:inline-flex" data-i18n="doc.back">Bosh sahifa</a>
-    </div>
-  </div></div>
+          </div>
+          </div>
+    <a class="btn btn-primary" href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+    <button class="burger" type="button" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
+  </div>
+  <div class="mobile-menu" id="mobile-menu">
+      <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="support.html" class="here" aria-current="page" data-i18n="ft.support">Yordam markazi</a>
+  </div>
+  <div class="d-rule" aria-hidden="true"><i></i></div>
 </header>
 
-<main class="doc">
-  <span class="pill-label" data-i18n="sp.eyebrow">Yordam</span>
-  <h1 class="h2" data-i18n="sp.title">Yordam <em>markazi</em></h1>
-
+<div class="d-desk">
+<main class="d-sheets" id="main">
+  <section class="d-sheet p-sheet doc">
+    <div class="p-file" aria-hidden="true"><span><img src="assets/apps/word.png" alt=""><span data-i18n="pg.f.sp">Yordam.docx</span></span><b><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" stroke="#dfe3ea" pathLength="100"/><circle cx="18" cy="18" r="15.9" pathLength="100"/></svg><span>0%</span></b></div>
+    <header class="p-head">
+      <span class="p-kick" data-i18n="sp.eyebrow">Yordam</span>
+      <h1 class="p-h1" data-i18n="sp.title">Yordam <em>markazi</em></h1>
+    </header>
   <!-- ─────────── O'zbekcha ─────────── -->
   <article data-lang="uz" class="on" lang="uz">
     <h3>Plaginni oʻrnatish</h3>
@@ -238,13 +274,46 @@
     <p>Questions, ideas or bugs — we usually reply within 24 hours.</p>
     <p><a class="tg" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" style="margin-top:4px"><span><svg><use href="#i-tg"/></svg></span>Message us on Telegram</a></p>
   </article>
+  </section>
+
+  <section class="d-sheet p-next">
+    <h2 class="d-h2" data-i18n="pg.ask.t">Javob topmadingizmi?</h2>
+    <p class="d-p" data-i18n="pg.ask.p">Telegram'da yozing, odatda 24 soat ichida javob beramiz.</p>
+    <div class="d-sign">
+      <a class="d-cta" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><span><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span data-i18n="pg.ask.btn">Telegram orqali yozish</span></a>
+      <div class="d-sig" aria-hidden="true"><span>qalamly</span><svg viewBox="-8 -8 216 366"><use href="#nib"/></svg></div>
+    </div>
+    <nav class="p-docs" aria-label="Sahifalar" data-i18n-attr="aria-label:d.a.pages">
+      <a href="support.html" aria-current="page"><span class="p-page" aria-hidden="true"><img src="assets/apps/word.png" alt=""></span><span><span data-i18n="ft.support">Yordam markazi</span><small data-i18n="pg.d.sp">Oʻrnatish, video, muammolar yechimi</small></span></a>
+      <a href="privacy.html"><span class="p-page" aria-hidden="true"><img src="assets/icon-128.png" alt=""></span><span><span data-i18n="ft.privacy">Maxfiylik siyosati</span><small data-i18n="pg.d.pv">Qanday maʼlumot saqlanadi va nima uchun</small></span></a>
+      <a href="terms.html"><span class="p-page" aria-hidden="true"><img src="assets/icon-128.png" alt=""></span><span><span data-i18n="ft.terms">Foydalanish shartlari</span><small data-i18n="pg.d.tm">Obuna, toʻlov va pulni qaytarish</small></span></a>
+    </nav>
+  </section>
 </main>
 
-<footer class="footer"><div class="wrap"><div class="foot-bottom">
-  <span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span>
-  <span><a href="./" data-i18n="doc.back">Bosh sahifa</a><a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a><a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a></span>
-</div></div></footer>
+<aside class="d-pane p-pane" aria-label="Mundarija" data-i18n-attr="aria-label:pg.toc">
+  <span class="wordmark" aria-hidden="true"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></span>
+  <p data-i18n="pg.toc">Mundarija</p>
+  <nav class="p-toc"><ol></ol></nav>
+  <a class="p-ask" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><span><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span data-i18n="pg.ask.btn">Telegram orqali yozish</span></a>
+</aside>
+</div>
+
+<div class="p-say" hidden><span data-k="copy" data-i18n="pg.copy">Bosing — nusxalanadi</span><span data-k="copied" data-i18n="pg.copied">Nusxalandi</span></div>
+
+<footer class="d-foot">
+  <nav aria-label="Sahifalar" data-i18n-attr="aria-label:d.a.pages">
+    <a href="./" data-i18n="doc.back">Bosh sahifa</a>
+    <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
+    <a href="https://t.me/qalamai_uz" target="_blank" rel="noopener" data-i18n="ft.channel">Telegram kanal</a>
+    <a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a>
+    <a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a>
+  </nav>
+  <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
+</footer>
+
 <script src="assets/site.js?v=9" defer></script>
-<script src="assets/guide.js?v=6" defer></script>
+<script src="assets/guide.js?v=7" defer></script>
+<script src="assets/page.js?v=1" defer></script>
 </body>
 </html>
