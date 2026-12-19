@@ -158,14 +158,9 @@ const MESSAGES = {
     ru: "Это единственный способ входа в аккаунт — его нельзя убрать.",
   },
   QUOTA_EXCEEDED: {
-    uz: "{app} uchun bugungi bepul AI limiti ({limit} birlik) tugadi. Ertaga yangilanadi yoki oylik obuna oling (Hisob boʻlimi).",
-    en: "Today's free AI limit for {app} ({limit} units) is used up. It resets tomorrow, or get a monthly subscription (Account).",
-    ru: "Бесплатный дневной лимит AI для {app} ({limit} единиц) исчерпан. Он обновится завтра, или оформите подписку (Аккаунт).",
-  },
-  FREE_MONTH_EXCEEDED: {
-    uz: "{app} uchun bu oydagi bepul AI limiti ({limit} birlik) tugadi. Keyingi oyning 1-kunida yangilanadi yoki oylik obuna oling (Hisob boʻlimi).",
-    en: "This month's free AI limit for {app} ({limit} units) is used up. It resets on the 1st, or get a monthly subscription (Account).",
-    ru: "Бесплатный лимит AI для {app} на этот месяц ({limit} единиц) исчерпан. Он обновится 1-го числа, или оформите подписку (Аккаунт).",
+    uz: "{app} uchun bu haftalik bepul AI limiti ({limit} birlik) tugadi. Dushanba kuni yangilanadi yoki oylik obuna oling (Hisob boʻlimi).",
+    en: "This week's free AI limit for {app} ({limit} units) is used up. It resets on Monday, or get a monthly subscription (Account).",
+    ru: "Бесплатный недельный лимит AI для {app} ({limit} единиц) исчерпан. Он обновится в понедельник, или оформите подписку (Аккаунт).",
   },
   FREE_PAUSED: {
     uz: "Bepul AI hozircha toʻxtatilgan: umumiy bepul limit tugadi. Keyinroq urinib koʻring yoki oylik obuna oling (Hisob boʻlimi).",

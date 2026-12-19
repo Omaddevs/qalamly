@@ -22,7 +22,7 @@ export interface ProductPlan {
   label: string;
   /** Cheapest first. */
   tiers: TierPlan[];
-  freeDaily: number;
+  freeWeekly: number;
   periodDays: number;
 }
 
@@ -41,8 +41,8 @@ export interface Subscription {
 }
 
 export interface ProductQuota {
-  /** `month`: the free units of this calendar month (null: the account has its own daily limit). */
-  free: { used: number; limit: number; remaining: number; month?: { used: number; limit: number } | null; resetsAt?: string };
+  /** The free units of this week (they start again on Monday, `resetsAt`). */
+  free: { used: number; limit: number; remaining: number; resetsAt?: string };
   subscription: Subscription | null;
   available: number;
 }

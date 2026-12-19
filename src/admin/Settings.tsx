@@ -51,9 +51,6 @@ function EconomicsCard({ initial }: { initial: Economics }) {
   return (
     <Card title={<><Coins size={17} /> Xarajat himoyasi</>} sub="Bepul AI obuna foydasini yeb qoʻymasligi uchun">
       <form onSubmit={save} className="ad-tg-chat">
-        <Field label="Bepul birlik (oyiga, har ilovada)" hint="Kunlik bepul limitdan tashqari. Shaxsiy limiti bor hisoblarga taʼsir qilmaydi.">
-          <input className="ad-input" type="number" min={0} value={e.freeMonthly} onChange={(x) => set("freeMonthly", x.target.value)} />
-        </Field>
         <Field label="Bepul AI byudjeti (30 kun, soʻm)" hint="Hamma bepul foydalanuvchilar uchun jami. Tugasa, bepul AI toʻxtaydi.">
           <input className="ad-input" type="number" min={0} step={1000} value={e.freeFloor} onChange={(x) => set("freeFloor", x.target.value)} />
         </Field>
@@ -164,7 +161,7 @@ function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product,
   const n = (v: string) => Math.max(0, Math.round(Number(v) || 0));
   const setTier = (p: Product, t: Tier, k: keyof TierPlan, v: string) =>
     setPlans((cur) => ({ ...cur, [p]: { ...cur[p], tiers: { ...cur[p].tiers, [t]: { ...cur[p].tiers[t], [k]: n(v) } } } }));
-  const setFree = (p: Product, v: string) => setPlans((cur) => ({ ...cur, [p]: { ...cur[p], freeDaily: n(v) } }));
+  const setFree = (p: Product, v: string) => setPlans((cur) => ({ ...cur, [p]: { ...cur[p], freeWeekly: n(v) } }));
   const save = async () => {
     const out = await run(() => admin.savePlans(plans), "Narxlar saqlandi");
     if (out) setSaved(out.plans);
@@ -195,8 +192,8 @@ function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product,
             );
           })}
           <div className="ad-form-row">
-            <Field label="Bepul (kuniga)" hint={`Standart: ${fmt(defaults[p].freeDaily)}`}>
-              <input className="ad-input" type="number" min={0} value={plans[p].freeDaily} onChange={(e) => setFree(p, e.target.value)} />
+            <Field label="Bepul (haftasiga)" hint={`Standart: ${fmt(defaults[p].freeWeekly)}`}>
+              <input className="ad-input" type="number" min={0} value={plans[p].freeWeekly} onChange={(e) => setFree(p, e.target.value)} />
             </Field>
           </div>
         </div>

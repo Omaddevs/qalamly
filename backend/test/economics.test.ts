@@ -3,7 +3,7 @@ import { costMicros } from "../src/ai/pricing.js";
 import { DEFAULT_TIERS, UNIT_COST_SOM } from "../src/billing/products.js";
 import { migrate, openDb } from "../src/db.js";
 import { AppError } from "../src/errors.js";
-import { DEFAULT_ECONOMICS } from "../src/settings.js";
+import { nextWeekIso, weekStart } from "../src/me/quota.js";
 import { makeApp, register, type TestApp } from "./helpers.js";
 
 let t: TestApp;
@@ -61,17 +61,31 @@ describe("settling a request", () => {
 });
 
 describe("free use", () => {
-  it("stops at the monthly limit and says when it comes back", async () => {
-    const other = day().endsWith("-01") ? day().replace(/01$/, "02") : day().replace(/..$/, "01");
-    t.s.db.prepare("INSERT INTO product_usage (user_id, day, product, requests, units) VALUES (?, ?, 'word', 9, ?)")
-      .run(userId, other, DEFAULT_ECONOMICS.freeMonthly - 2);
+  it("counts the whole week, not last week, and comes back on Monday", async () => {
+    const monday = weekStart();
+    const before = new Date(`${monday}T00:00:00.000Z`);
+    before.setUTCDate(before.getUTCDate() - 1);
+    const add = t.s.db.prepare("INSERT INTO product_usage (user_id, day, product, requests, units) VALUES (?, ?, 'word', 9, ?)");
+    add.run(userId, before.toISOString().slice(0, 10), 100); // last Sunday: does not count
+    add.run(userId, monday, 2); // this week's Monday (maybe today): counts
+    expect((await word()).free).toMatchObject({ used: 2, remaining: 4 });
+    expect((await chat()).statusCode).toBe(200);
     expect((await chat()).statusCode).toBe(200);
     const over = await chat();
     expect(over.statusCode).toBe(429);
-    expect(over.json().error.code).toBe("FREE_MONTH_EXCEEDED");
+    expect(over.json().error.code).toBe("QUOTA_EXCEEDED");
     const { free } = await word();
     expect(free.remaining).toBe(0);
-    expect(free.resetsAt).toMatch(/-01T00:00:00\.000Z$/);
+    expect(new Date(free.resetsAt).getUTCDay()).toBe(1);
+    expect(free.resetsAt).toMatch(/T00:00:00\.000Z$/);
+    expect(free.resetsAt).toBe(nextWeekIso());
+  });
+
+  it("finds this week's Monday", () => {
+    expect(weekStart(new Date("2026-12-19T23:59:00Z"))).toBe("2026-12-14"); // Saturday
+    expect(weekStart(new Date("2026-12-20T10:00:00Z"))).toBe("2026-12-14"); // Sunday
+    expect(weekStart(new Date("2026-12-21T00:00:00Z"))).toBe("2026-12-21"); // Monday
+    expect(nextWeekIso(new Date("2026-12-20T10:00:00Z"))).toBe("2026-12-21T00:00:00.000Z");
   });
 
   it("pauses for everyone when its budget is spent, but not for subscribers", async () => {
@@ -90,7 +104,7 @@ describe("free use", () => {
 });
 
 describe("saved plans", () => {
-  const plan = (basic: number) => ({ tiers: { basic: { price: 49_000, monthlyUnits: basic }, standard: { price: 99_000, monthlyUnits: 170 }, pro: { price: 199_000, monthlyUnits: 360 } }, freeDaily: 5 });
+  const plan = (basic: number) => ({ tiers: { basic: { price: 49_000, monthlyUnits: basic }, standard: { price: 99_000, monthlyUnits: 170 }, pro: { price: 199_000, monthlyUnits: 360 } }, freeWeekly: 5 });
   it("get the new units only where the old defaults were unchanged", () => {
     const db = openDb(":memory:");
     db.prepare("INSERT INTO app_settings VALUES ('plans', ?, '')").run(JSON.stringify({ word: plan(80), excel: plan(100) }));
@@ -100,7 +114,7 @@ describe("saved plans", () => {
     migrate(db);
     const out = JSON.parse((db.prepare("SELECT value FROM app_settings WHERE key = 'plans'").get() as { value: string }).value);
     expect(out.word.tiers).toMatchObject({ basic: { monthlyUnits: 90 }, standard: { monthlyUnits: 185 }, pro: { monthlyUnits: 380 } });
-    expect(out.word.freeDaily).toBe(5);
+    expect(out.word.freeWeekly).toBe(5);
     expect(out.excel).toEqual(plan(100));
   });
 });

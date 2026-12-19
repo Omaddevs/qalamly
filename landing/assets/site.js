@@ -406,7 +406,7 @@ const som = (n) => new Intl.NumberFormat("ru-RU").format(n).replace(/\s/g, "\u00
 function renderPrices() {
   const p = plans?.products.find((x) => x.id === prApp);
   if (!p) return;
-  document.querySelectorAll("[data-pr-free]").forEach((el) => { el.textContent = som(p.freeDaily); });
+  document.querySelectorAll("[data-pr-free]").forEach((el) => { el.textContent = som(p.freeWeekly); });
   for (const t of p.tiers) {
     const set = (attr, v) => document.querySelectorAll(`[${attr}="${t.id}"]`).forEach((el) => { el.textContent = som(v); });
     set("data-pr-price", t.price);

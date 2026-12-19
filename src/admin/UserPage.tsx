@@ -138,7 +138,7 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
         </div>
         <div className="ad-card ad-kpi">
           <div className="ad-kpi-top">
-            <span className="ad-kpi-label"><span className="ad-kpi-ic"><Gauge size={15} weight="bold" /></span>Bugungi bepul</span>
+            <span className="ad-kpi-label"><span className="ad-kpi-ic"><Gauge size={15} weight="bold" /></span>Bu haftalik bepul</span>
             {u.dailyUnits != null && <span className="ad-badge pro" title="Admin belgilagan shaxsiy limit">shaxsiy</span>}
           </div>
           <b className="ad-kpi-value">{fmt(freeUsed)} <small>/ {fmt(freeLimit)}</small></b>
@@ -157,8 +157,8 @@ function Body({ d, open, reload }: { d: UserDetail; open: (x: Dialog) => void; r
           <div className="ad-row-gap">
             <button className="ad-btn ad-btn-sm" onClick={() => open("limit")}><Gauge size={14} /> Limit</button>
             <button className="ad-btn ad-btn-sm" disabled={act.busy || !freeUsed}
-              onClick={() => act.run(() => admin.resetUsage(u.id), "Bugungi sarf nolga tushirildi").then((r) => r && reload())}>
-              <ArrowCounterClockwise size={14} /> Bugunni tiklash
+              onClick={() => act.run(() => admin.resetUsage(u.id), "Bu haftalik bepul sarf nolga tushirildi").then((r) => r && reload())}>
+              <ArrowCounterClockwise size={14} /> Haftani tiklash
             </button>
           </div>
         }>
@@ -411,7 +411,7 @@ function AuditDetail({ a }: { a: AuditEntry }) {
       const x = to[p];
       const tiers = x.tiers ? TIERS.map((t) => `${TIER_LABEL[t]} ${fmt(x.tiers![t].price)}/${x.tiers![t].monthlyUnits}`).join(", ")
         : `${fmt(x.price ?? 0)} soʻm, ${x.monthlyUnits ?? 0} birlik/oy`;
-      return `${PRODUCT_LABEL[p]}: ${tiers}, bepul ${x.freeDaily ?? 0}/kun`;
+      return `${PRODUCT_LABEL[p]}: ${tiers}, bepul ${x.freeWeekly ?? 0}/hafta`;
     };
     text = <>{PRODUCTS.map(line).join(" · ")}</>;
   } else if (a.action === "user.create") {
@@ -588,13 +588,13 @@ function DeviceLimitDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail
 
 function LimitDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
   const [custom, setCustom] = useState(d.user.dailyUnits != null);
-  const [value, setValue] = useState(d.user.dailyUnits ?? d.plans.word.freeDaily);
+  const [value, setValue] = useState(d.user.dailyUnits ?? d.plans.word.freeWeekly);
   const { busy, run } = useAction();
   const save = async () => {
     if (await run(() => admin.updateUser(d.user.id, { dailyUnits: custom ? value : null }), "Limit saqlandi")) onDone();
   };
   return (
-    <Modal title="Kunlik bepul AI limiti" onClose={onClose} footer={
+    <Modal title="Haftalik bepul AI limiti" onClose={onClose} footer={
       <>
         <button className="ad-btn" onClick={onClose}>Bekor qilish</button>
         <button className="ad-btn ad-btn-primary" disabled={busy} onClick={save}>Saqlash</button>
@@ -602,11 +602,11 @@ function LimitDialog({ d, onClose, onDone }: DialogProps & { d: UserDetail }) {
     }>
       <div className="ad-choices two">
         <Choice on={!custom} onClick={() => setCustom(false)} title="Ilova boʻyicha"
-          sub={PRODUCTS.map((p) => `${PRODUCT_LABEL[p]} ${fmt(d.plans[p].freeDaily)}`).join(", ") + " birlik/kun"} />
+          sub={PRODUCTS.map((p) => `${PRODUCT_LABEL[p]} ${fmt(d.plans[p].freeWeekly)}`).join(", ") + " birlik/hafta"} />
         <Choice on={custom} onClick={() => setCustom(true)} title="Shaxsiy limit" sub="Faqat shu foydalanuvchi uchun" />
       </div>
       {custom && (
-        <Field label="Birlik kuniga (har bir ilovada)" hint="Obuna birliklari bundan tashqari. 0 — bepul AI oʻchiq. Har kuni UTC yarim tunda yangilanadi.">
+        <Field label="Birlik haftasiga (har bir ilovada)" hint="Obuna birliklari bundan tashqari. 0 — bepul AI oʻchiq. Har dushanba 00:00 UTC (Toshkent 05:00) da yangilanadi.">
           <input className="ad-input" type="number" min={0} max={1_000_000} value={value} onChange={(e) => setValue(Math.max(0, Number(e.target.value)))} autoFocus />
         </Field>
       )}

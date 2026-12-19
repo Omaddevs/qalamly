@@ -125,7 +125,7 @@ describe("templates", () => {
   });
 });
 
-describe("daily quota", () => {
+describe("weekly quota", () => {
   // The test plan allows 6 units a day; a chat costs 2, a translation 1.
   it("stops at the plan's limit and reports usage", async () => {
     const ask = () => chat({ messages: [{ role: "user", text: "Salom" }] });

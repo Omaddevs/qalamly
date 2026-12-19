@@ -1,13 +1,13 @@
 // AI allowance, counted in units: each kind of request costs what it roughly costs us, so one long
 // template section weighs more than a short translation. Each app (Word, Excel) has its own: the
 // units left of its monthly subscription first (billing/subscriptions.ts), else a small free
-// allowance a day (UTC). A request takes its units before the AI is called, atomically, so
+// allowance a week (it starts again each Monday 00:00 UTC; usage is kept by day and summed). A request takes its units before the AI is called, atomically, so
 // parallel requests can't go over; tokens are added afterwards. The usage table keeps the totals
 // of every request, whichever allowance paid for it (statistics).
 //
 // Three rules keep the AI from costing more than it earns (settings.ts economics):
 //   - a request that cost more than its units cover takes the missing units afterwards (settle);
-//   - free units have a monthly limit too, and an app with a running subscription gives none;
+//   - free units come by the week, not the day, and an app with a running subscription gives none;
 //   - all free use together has a 30-day budget in söm; once spent, free AI pauses (FREE_PAUSED).
 
 import { costMicros } from "../ai/pricing.js";
@@ -22,7 +22,7 @@ import type { AppSettings } from "../settings.js";
 /** What a request is, for pricing it. */
 export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare" | "formula";
 
-/** Units each kind of request takes from the daily allowance, before size is counted. */
+/** Units each kind of request takes from the allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
   translate: 1,
   write: 1,
@@ -49,7 +49,7 @@ export const SIZE = {
   translateChars: 2_000,
   /** Spelling check: 1 unit for each started block of this many characters. */
   spellcheckChars: 4_000,
-  /** No single request costs more than this, so one big request never needs a whole day. */
+  /** No single request costs more than this. */
   maxUnits: 30,
 } as const;
 
@@ -106,8 +106,8 @@ export function translateCost(texts: string[]): number {
 }
 
 export interface ProductQuota {
-  /** Free units today in this app; `month` is null when the account has its own daily limit (admin). */
-  free: { used: number; limit: number; remaining: number; month: { used: number; limit: number } | null; resetsAt: string };
+  /** Free units this week in this app (from Monday 00:00 UTC); resetsAt is next Monday. */
+  free: { used: number; limit: number; remaining: number; resetsAt: string };
   /** The app's subscription, if the user ever had one (active: false once it ended). */
   subscription: SubscriptionView | null;
   /** Units the next requests can use now: the subscription's while it runs, else the free ones. */
@@ -116,7 +116,7 @@ export interface ProductQuota {
 
 export interface QuotaState {
   day: string;
-  /** The app asked about (X-Qalam-App): its free units today, as before. */
+  /** The app asked about (X-Qalam-App): its free units this week. */
   product: Product;
   used: number;
   limit: number;
@@ -138,17 +138,19 @@ export interface Ticket {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const tomorrowIso = () => {
-  const d = new Date();
-  d.setUTCHours(24, 0, 0, 0);
-  return d.toISOString();
-};
+/** This week's Monday (UTC), as a day key: free units count from it. */
+export function weekStart(now = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
 
-const nextMonthIso = () => {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString();
-};
-const monthStart = () => `${today().slice(0, 7)}-01`;
+/** Next Monday 00:00 UTC: when the free units start again. */
+export function nextWeekIso(now = new Date()): string {
+  const d = new Date(`${weekStart(now)}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d.toISOString();
+}
 
 export class Quota {
   constructor(
@@ -157,9 +159,10 @@ export class Quota {
     private readonly model: string,
   ) {}
 
-  private monthUsed(userId: string): Map<string, number> {
+  /** Free units used this week, by app. */
+  private weekUsed(userId: string): Map<string, number> {
     return new Map((this.db.prepare("SELECT product, SUM(units) AS units FROM product_usage WHERE user_id = ? AND day >= ? GROUP BY product")
-      .all(userId, monthStart()) as { product: string; units: number }[]).map((r) => [r.product, r.units]));
+      .all(userId, weekStart()) as { product: string; units: number }[]).map((r) => [r.product, r.units]));
   }
 
   /** Söm all free use cost in the last 30 days, and what it may cost. */
@@ -173,42 +176,38 @@ export class Quota {
     return { spent: Math.round((micros / 1e6) * e.usdRate), limit: Math.max(e.freeFloor, Math.round((sum * e.freeShare) / 100)) };
   }
 
-  /** Free units a day in this app: the admin's own limit for this account, else the app's. */
+  /** Free units a week in this app: the admin's own limit for this account (users.daily_units, a weekly limit despite its name), else the app's. */
   freeLimit(user: Partial<Pick<UserRow, "daily_units">>, product: Product): number {
     if (user.daily_units != null) return user.daily_units;
-    return this.settings.plans()[product].freeDaily;
+    return this.settings.plans()[product].freeWeekly;
   }
 
-  /** Today's free usage starts again from zero in every app (admin). */
-  resetToday(userId: string): void {
-    this.db.prepare("UPDATE product_usage SET units = 0 WHERE user_id = ? AND day = ?").run(userId, today());
+  /** This week's free usage starts again from zero in every app (admin). */
+  resetWeek(userId: string): void {
+    this.db.prepare("UPDATE product_usage SET units = 0 WHERE user_id = ? AND day >= ?").run(userId, weekStart());
   }
 
   state(user: UserRow, product: Product = "word"): QuotaState {
     const day = today();
     const now = nowIso();
-    const used = new Map((this.db.prepare("SELECT product, units FROM product_usage WHERE user_id = ? AND day = ?")
-      .all(user.id, day) as { product: string; units: number }[]).map((r) => [r.product, r.units]));
+    const used = this.weekUsed(user.id);
     const subs = new Map(this.subs.all(user.id).map((r) => [r.product, r]));
-    const monthUsed = this.monthUsed(user.id);
-    const monthly = this.settings.economics().freeMonthly;
+    const resetsAt = nextWeekIso();
     const products = Object.fromEntries(PRODUCTS.map((p) => {
       const limit = this.freeLimit(user, p);
       const u = used.get(p) ?? 0;
       const row = subs.get(p);
       const sub = row ? subView(row, now) : null;
       const own = user.daily_units != null;
-      const month = own ? null : { used: monthUsed.get(p) ?? 0, limit: monthly };
-      const monthLeft = month ? Math.max(0, month.limit - month.used) : Infinity;
-      const remaining = sub?.active && !own ? 0 : Math.min(Math.max(0, limit - u), monthLeft);
-      const free = { used: u, limit, remaining, month, resetsAt: monthLeft === 0 ? nextMonthIso() : tomorrowIso() };
+      const remaining = sub?.active && !own ? 0 : Math.max(0, limit - u);
+      const free = { used: u, limit, remaining, resetsAt };
       return [p, { free, subscription: sub, available: free.remaining + (sub?.unitsLeft ?? 0) }];
     })) as Record<Product, ProductQuota>;
     const totals = this.db.prepare("SELECT requests FROM usage WHERE user_id = ? AND day = ?").get(user.id, day) as { requests: number } | undefined;
     const mine = products[product].free;
     return {
       day, product, used: mine.used, limit: mine.limit, remaining: mine.remaining, requests: totals?.requests ?? 0,
-      resetsAt: tomorrowIso(), cost: COST, products,
+      resetsAt, cost: COST, products,
     };
   }
 
@@ -227,20 +226,16 @@ export class Quota {
         const sub = this.subs.get(user.id, product);
         const paid = !!sub && sub.expires_at > nowIso();
         if (paid && !own) throw new AppError("SUB_UNITS_EXCEEDED", 429, app);
-        const monthly = this.settings.economics().freeMonthly;
-        if (!own && (this.monthUsed(user.id).get(product) ?? 0) + cost > monthly) {
-          throw new AppError("FREE_MONTH_EXCEEDED", 429, { limit: monthly, ...app });
-        }
         const budget = this.freeBudget();
         if (budget.spent >= budget.limit) throw new AppError("FREE_PAUSED", 429, app);
         const limit = this.freeLimit(user, product);
-        this.db.prepare("INSERT OR IGNORE INTO product_usage (user_id, day, product) VALUES (?, ?, ?)").run(user.id, day, product);
-        const res = this.db.prepare(
-          "UPDATE product_usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ? AND product = ? AND units + ? <= ?",
-        ).run(cost, user.id, day, product, cost, limit);
-        if (Number(res.changes) === 0) {
+        // Inside the transaction, so parallel requests can't both fit in what is left.
+        if ((this.weekUsed(user.id).get(product) ?? 0) + cost > limit) {
           throw new AppError(paid ? "SUB_UNITS_EXCEEDED" : "QUOTA_EXCEEDED", 429, { limit, ...app });
         }
+        this.db.prepare("INSERT OR IGNORE INTO product_usage (user_id, day, product) VALUES (?, ?, ?)").run(user.id, day, product);
+        this.db.prepare("UPDATE product_usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ? AND product = ?")
+          .run(cost, user.id, day, product);
       }
       this.db.prepare("INSERT OR IGNORE INTO usage (user_id, day) VALUES (?, ?)").run(user.id, day);
       this.db.prepare("UPDATE usage SET requests = requests + 1, units = units + ? WHERE user_id = ? AND day = ?").run(cost, user.id, day);

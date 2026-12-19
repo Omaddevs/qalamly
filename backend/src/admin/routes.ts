@@ -62,7 +62,7 @@ const tierBody = z.object({
 }).strict();
 const planBody = z.object({
   tiers: z.object({ basic: tierBody, standard: tierBody, pro: tierBody }).strict(),
-  freeDaily: z.number().int().min(0).max(1_000_000),
+  freeWeekly: z.number().int().min(0).max(1_000_000),
 }).strict();
 const plansBody = z.object(Object.fromEntries(PRODUCTS.map((p) => [p, planBody])) as Record<(typeof PRODUCTS)[number], typeof planBody>).strict();
 
@@ -423,7 +423,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
       a.post<{ Params: { id: string } }>("/users/:id/reset-usage", async (req) => {
         const u = userOr404(req.params.id);
         const before = s.quota.state(u).used;
-        s.quota.resetToday(u.id);
+        s.quota.resetWeek(u.id);
         audit(req, "user.reset_usage", u.id, { used: before });
         return { quota: s.quota.state(u) };
       });
@@ -565,7 +565,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       a.put("/settings/economics", async (req) => {
         const body = parseBody(z.object({
-          usdRate: z.number().int().min(1_000).max(1_000_000), freeMonthly: z.number().int().min(0).max(1_000_000),
+          usdRate: z.number().int().min(1_000).max(1_000_000),
           freeFloor: z.number().int().min(0).max(1_000_000_000), freeShare: z.number().int().min(0).max(100),
         }).strict(), req.body);
         const before = s.settings.economics();

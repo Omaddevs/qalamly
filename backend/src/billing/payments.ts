@@ -262,7 +262,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     return {
       periodDays: PERIOD_DAYS,
       products: PRODUCTS.map((id) => ({
-        id, label: PRODUCT_LABEL[id], freeDaily: plans[id].freeDaily,
+        id, label: PRODUCT_LABEL[id], freeWeekly: plans[id].freeWeekly,
         tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
       })),
     };
@@ -273,7 +273,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     const plans = s.settings.plans();
     return {
       products: PRODUCTS.map((id) => ({
-        id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, freeDaily: plans[id].freeDaily,
+        id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, freeWeekly: plans[id].freeWeekly,
         tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
       })),
       cards: s.settings.liveCards(),

@@ -238,7 +238,7 @@ export class QalamlyBot {
       ...PRODUCTS.flatMap((p) => [
         "", `<b>${PRODUCT_LABEL[p]}</b>`,
         ...TIERS.map((tier) => t(lang, "priceLine", { tier: TIER_LABEL[tier], price: fmtSom(plans[p].tiers[tier].price), units: plans[p].tiers[tier].monthlyUnits })),
-        t(lang, "priceFree", { n: plans[p].freeDaily }),
+        t(lang, "priceFree", { n: plans[p].freeWeekly }),
       ]),
       "", t(lang, "pricesHow"),
     ].join("\n");

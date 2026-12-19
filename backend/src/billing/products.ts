@@ -53,8 +53,8 @@ export const UNIT_COST_SOM = 440;
  */
 export interface ProductPlan {
   tiers: Record<Tier, TierPlan>;
-  /** AI units a day without a subscription. */
-  freeDaily: number;
+  /** AI units a week (from Monday 00:00 UTC) without a subscription. */
+  freeWeekly: number;
 }
 
 export const DEFAULT_TIERS: Record<Tier, TierPlan> = {
@@ -63,7 +63,7 @@ export const DEFAULT_TIERS: Record<Tier, TierPlan> = {
   pro: { price: 199_000, monthlyUnits: 380 },
 };
 
-export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeDaily">> = {
+export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeWeekly">> = {
   word: { tiers: DEFAULT_TIERS },
   excel: { tiers: DEFAULT_TIERS },
 };

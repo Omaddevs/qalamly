@@ -86,7 +86,7 @@ export const t = {
   "d.st.p": "qalamly Microsoft dúkanınan ornatıladı hám ózi jańalanadı.",
   "d.pr.t": "Biypul baslań",
   "d.pr.p": 'AI kóbirek kerek bolsa, jazılıw alasız. Kirill ↔ Latın hám formatlaw <mark style="--i:0">hámiyshe biypul</mark>.',
-  "d.pr.free": "Kúnine <b data-pr-free>5</b>, ayına 20 ǵa shekem awdarma",
+  "d.pr.free": "Háptesine <b data-pr-free>5</b> awdarma",
   "d.pr.basic": 'Ayına shama menen <b data-pr-tr="basic">80</b> awdarma yamasa chatta <b data-pr-chat="basic">40</b> soraw',
   "d.pr.standard": 'Ayına shama menen <b data-pr-tr="standard">170</b> awdarma yamasa chatta <b data-pr-chat="standard">85</b> soraw',
   "d.pr.pro": 'Ayına shama menen <b data-pr-tr="pro">360</b> awdarma yamasa chatta <b data-pr-chat="pro">180</b> soraw',
@@ -216,14 +216,14 @@ export const docs = {
     <div class="wg" data-wg></div>
 
     <h3>Jazılıw hám tólem</h3>
-    <p>Hár bir qosımshada kúnine belgili muǵdarda biypul AI soraw beriledi. Kóbirek kerek bolsa, aylıq jazılıw alıń. Word hám Excel jazılıwları bólek: hár biri 30 kúnge AI birlikler qosadı. Tólem karta menen plagin ishinde islenedi: <b>Hisob</b> → <b>Obunalar</b>; tólem tekserilgennen keyin (ádette bir neshe saatta) jazılıw qosıladı.</p>
+    <p>Hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw beriledi. Kóbirek kerek bolsa, aylıq jazılıw alıń. Word hám Excel jazılıwları bólek: hár biri 30 kúnge AI birlikler qosadı. Tólem karta menen plagin ishinde islenedi: <b>Hisob</b> → <b>Obunalar</b>; tólem tekserilgennen keyin (ádette bir neshe saatta) jazılıw qosıladı.</p>
 
     <h3>Mashqalalardı sheshiw</h3>
     <ul>
       <li><b>«Shared Folder» dizimi bos.</b> «Shared Folder» tek qolda qosıw usılı ushın — fayl arqalı qosılǵan plagin lentada (<b>Главная → qalamly</b>) yamasa <b>Мои надстройки → Developer Add-ins</b> ishinde shıǵadı.</li>
       <li><b>Panel bos yamasa ashılmay atır.</b> Internetti tekseriń, qosımshanı jawıp, qayta ashıń. Járdem bermese, Office keshin tazalań: Windows — ${WIN_CACHE}, Mac — ${MAC_CACHE} (Excel ushın <code>com.microsoft.Excel</code>) papkasın óshirip, qosımshanı qayta ashıń.</li>
       <li><b>Server menen baylanıs joq.</b> Biraz kútip, «Qayta urinish» túymesin basıń. Korporativ tarmaqta plagin mánzilin firewall bloklap atırǵan bolıwı múmkin.</li>
-      <li><b>Kúnlik limit tamamlandı.</b> Biypul AI sorawlar erteń (UTC boyınsha yarım aqshamda) jańalanadı. Kútkińiz kelmese, usı qosımshaǵa aylıq jazılıw alıń.</li>
+      <li><b>Háptelik limit tamamlandı.</b> Biypul AI sorawlar dúyshembi kúni (UTC boyınsha 00:00 de) jańalanadı. Kútkińiz kelmese, usı qosımshaǵa aylıq jazılıw alıń.</li>
       <li><b>Excel'degi ózgeristi qaytarıw.</b> Plaginniń Excel'degi ózgerisleri ${CTRL_Z} menen qaytarılmaydı — chattaǵı ámeldiń qasındaǵı <b>Bekor qilish</b> túymesin basıń.</li>
       <li><b>Álipbe almastırıw bir neshe háripti nadurıs jazdı.</b> Word'ta ${CTRL_Z} (Mac'ta ${CMD_Z}) menen, Excel'de <b>Bekor qilish</b> túymesi menen qaytarıń hám bizge mısalın jiberiń — qaǵıydalardı jaqsılaymız.</li>
     </ul>
@@ -267,7 +267,7 @@ export const docs = {
     <p>Siyasat ózgerse, jańa redakciyası usı bette járiyalanadı hám joqarıdaǵı sáne jańalanadı.</p>`,
 
   "terms.html": `
-    <p class="updated">Sońǵı jańalanıw: 2026-jıl 18-dekabr</p>
+    <p class="updated">Sońǵı jańalanıw: 2026-jıl 19-dekabr</p>
     <h3>1. Kelisim</h3>
     <p>Bul shártler Microsoft Word hám Excel ushın «qalamly» plaginine, onıń serverine hám qalamly.uz saytına (birgelikte — «xızmet») tiyisli. Xızmetten paydalanıp, siz usı shártlerdi hám <a href="privacy.html">qupıyalıq siyasatın</a> qabıl etesiz. Razı bolmasańız, xızmetten paydalanbań.</p>
     <h3>2. Xızmet</h3>
@@ -275,7 +275,7 @@ export const docs = {
     <h3>3. Akkaunt</h3>
     <p>AI imkaniyatları ushın akkaunt kerek. Maǵlıwmatlardı durıs kirgiziń, parolińizdi basqalarǵa bermeń. Akkauntıńız arqalı orınlanǵan ámeller ushın siz juwapkersiz. Kimdir akkauntıńızdan paydalanıp atırǵanın sezseńiz, dárhal bizge xabar beriń.</p>
     <h3>4. Tarifler, jazılıw hám tólem</h3>
-    <p>Hár bir akkaunt hár bir qosımshada kúnine hám ayına belgili muǵdarda biypul AI soraw aladı; jazılıw islep turǵanda biypul sorawlar qosılmaydı. Barlıq paydalanıwshılar ushın ulıwma biypul limit tamamlansa, biypul AI waqıtsha toqtatılıwı múmkin. Sorawlar AI birlik penen ólshenedi: awır soraw kútilgennen kóp resurs talap etse, qosımsha birlik alınadı. Kóbirek kerek bolsa, aylıq jazılıw satıp alıwǵa boladı. Word hám Excel bólek satıladı; ámeldegi tarifler hám bahalar plaginde hám qalamly.uz saytında kórsetilgen.</p>
+    <p>Hár bir akkaunt hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw aladı; jazılıw islep turǵanda biypul sorawlar qosılmaydı. Barlıq paydalanıwshılar ushın ulıwma biypul limit tamamlansa, biypul AI waqıtsha toqtatılıwı múmkin. Sorawlar AI birlik penen ólshenedi: awır soraw kútilgennen kóp resurs talap etse, qosımsha birlik alınadı. Kóbirek kerek bolsa, aylıq jazılıw satıp alıwǵa boladı. Word hám Excel bólek satıladı; ámeldegi tarifler hám bahalar plaginde hám qalamly.uz saytında kórsetilgen.</p>
     <ul>
       <li>Tólem plaginde kórsetilgen kartaǵa (HUMO, UZCARD, VISA) pul ótkeriw hám chekti plaginge júklew arqalı islenedi. Jazılıw komandamız tólemdi tekserip, tastıyıqlaǵannan keyin baslanadı.</li>
       <li>Jazılıw bir ayǵa beriledi hám ózinen ózi uzaytılmaydı: dawam etiw ushın qayta tóleysiz. Jazılıw islep turǵanda tóleseńiz, jáne bir ay hám onıń AI birlikleri qosıladı.</li>

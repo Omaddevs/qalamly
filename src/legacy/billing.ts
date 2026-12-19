@@ -159,7 +159,7 @@ function productHtml(c: Ctx, b: Billing, p: ProductPlan): string {
   }
   if (!bought) bought = cheapest ? cheapest.monthlyUnits : 1;
   let h = '<li class="bl-prod' + (sub ? " on" : "") + '"><div class="bl-prod-top"><span class="bl-prod-ic">' + appIcon(c, p.id, 18) + '</span><span class="bl-prod-txt"><b>' + c.esc(p.label) + (p.id === c.app() ? "<em>" + c.esc(c.t("bl.here")) + "</em>" : "") + "</b>" +
-    "<small>" + c.esc(sub ? c.t("bl.activeUntil", { date: dateText(sub.expiresAt, c.lang()) }) : c.t("bl.freeLine", { n: q ? q.free.remaining : 0, limit: q ? q.free.limit : p.freeDaily })) + "</small></span>" +
+    "<small>" + c.esc(sub ? c.t("bl.activeUntil", { date: dateText(sub.expiresAt, c.lang()) }) : c.t("bl.freeLine", { n: q ? q.free.remaining : 0, limit: q ? q.free.limit : p.freeWeekly })) + "</small></span>" +
     (sub ? '<span class="pf-pill on">' + c.icon("Crown", 12, "fill") + c.esc(c.t("bl.pro")) : '<span class="pf-pill">' + c.icon("Sparkle", 12, "fill") + c.esc(c.t("acc.planFree"))) + "</span></div>";
   if (sub) {
     h += '<div class="bl-units"><span>' + c.esc(c.t("bl.unitsLeft")) + "</span><b>" + sub.unitsLeft + '</b><i aria-hidden="true"><u style="width:' + Math.min(100, Math.round((sub.unitsLeft / Math.max(1, bought, sub.unitsLeft)) * 100)) + '%"></u></i></div>';

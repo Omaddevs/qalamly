@@ -310,7 +310,7 @@ export function BillingPanel() {
                   <small>
                     {sub
                       ? t("bl.activeUntil", { date: new Date(sub.expiresAt).toLocaleDateString(locale) })
-                      : t("bl.freeLine", { n: q?.free.remaining ?? 0, limit: q?.free.limit ?? p.freeDaily })}
+                      : t("bl.freeLine", { n: q?.free.remaining ?? 0, limit: q?.free.limit ?? p.freeWeekly })}
                   </small>
                 </span>
                 {sub

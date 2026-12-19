@@ -231,7 +231,7 @@ export function ChatView({ inWord = false, inExcel = false, onOpenAccount, onOpe
     if (err instanceof AiRequestError) {
       if (err.code === "UNAUTHORIZED") return { kind: "signIn" };
       if (err.code === "NETWORK") return { kind: "error", text: t("chat.err.network") };
-      if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED" || err.code === "FREE_MONTH_EXCEEDED" || err.code === "FREE_PAUSED") return { kind: "quota", text: err.serverMessage ?? t("bl.quota") };
+      if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED" || err.code === "FREE_PAUSED") return { kind: "quota", text: err.serverMessage ?? t("bl.quota") };
       return { kind: "error", text: err.serverMessage ?? t("chat.err.generic") };
     }
     return { kind: "error", text: t("chat.err.generic") };

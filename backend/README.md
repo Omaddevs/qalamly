@@ -93,7 +93,7 @@ Sign-in finds the account by Google id, then by verified e-mail (and links Googl
 
 Each call needs sign-in and takes units from the allowance of the app it comes from (the
 `X-Qalam-App: word|excel` header; an Excel workbook or a formula is always Excel): first the units
-left of that app's monthly subscription, else the app's free units today (`FREE_DAILY_UNITS`,
+left of that app's monthly subscription, else the app's free units this week (`FREE_WEEKLY_UNITS`, from Monday 00:00 UTC,
 default 5, or the admin's value). See **Subscriptions and payments** below. A request costs by kind: write 1, template plan 1, template
 section 3. Chat and translation are priced by size: chat is 2, +1 for each full 10 000
 characters (messages, text files, document), +1 per image, +1 per started ~750 KB of PDF;
@@ -111,7 +111,7 @@ as in QalamAI: the add-in shows the team's cards and the sum (the app's price + 
 last söm, 1–999, so a receipt points to its account); the buyer uploads the receipt; the team is
 told in Telegram (`PAYMENTS_CHAT_ID`); an admin approves it in the panel (Toʻlovlar) and the app
 gets 30 days and its monthly units, added on top of a running subscription (so a user whose units
-ran out can pay for the next month at once). Prices, monthly units, free units a day and the
+ran out can pay for the next month at once). Prices, monthly units, free units a week and the
 cards are set in the panel (Sozlamalar); defaults and the cost reasoning are in
 `src/billing/products.ts`.
 

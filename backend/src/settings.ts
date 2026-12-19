@@ -24,15 +24,13 @@ export interface DeviceRules {
 export interface Economics {
   /** Söm a dollar costs us, for turning the AI's price into söm. */
   usdRate: number;
-  /** Free units one account may use in one app in a calendar month (UTC). */
-  freeMonthly: number;
   /** Söm all free use together may cost in 30 days, whatever the revenue: what trying the add-in is worth to us. */
   freeFloor: number;
   /** …or this percent of the last 30 days' revenue, when that is more. */
   freeShare: number;
 }
 
-export const DEFAULT_ECONOMICS: Economics = { usdRate: 12_500, freeMonthly: 20, freeFloor: 50_000, freeShare: 10 };
+export const DEFAULT_ECONOMICS: Economics = { usdRate: 12_500, freeFloor: 50_000, freeShare: 10 };
 
 export type Plans = Record<Product, ProductPlan>;
 export type Cards = Partial<Record<PayMethod, PayCard>>;
@@ -62,15 +60,16 @@ export class AppSettings {
 
   /** The defaults when the admin saved nothing: the code's prices, the environment's free allowance. */
   defaultPlans(): Plans {
-    return Object.fromEntries(PRODUCTS.map((p) => [p, { ...DEFAULT_PLAN[p], freeDaily: this.config.FREE_DAILY_UNITS }])) as Plans;
+    return Object.fromEntries(PRODUCTS.map((p) => [p, { ...DEFAULT_PLAN[p], freeWeekly: this.config.FREE_WEEKLY_UNITS }])) as Plans;
   }
 
   /**
-   * Each app's three plans (price, monthly units) and free daily units: the admin's values, else the
-   * defaults. Settings saved before the three plans (one price per app) keep only their free units.
+   * Each app's three plans (price, monthly units) and free weekly units: the admin's values, else the
+   * defaults. Settings saved before the three plans (one price per app) keep only their free units;
+   * ones saved before free units went weekly (freeDaily) keep their number as the weekly one.
    */
   plans(): Plans {
-    const saved = this.get<Partial<Record<Product, { tiers?: Partial<Record<string, Partial<TierPlan>>>; freeDaily?: unknown }>>>("plans") ?? {};
+    const saved = this.get<Partial<Record<Product, { tiers?: Partial<Record<string, Partial<TierPlan>>>; freeWeekly?: unknown; freeDaily?: unknown }>>>("plans") ?? {};
     const defaults = this.defaultPlans();
     return Object.fromEntries(PRODUCTS.map((p) => {
       const d = defaults[p];
@@ -79,7 +78,7 @@ export class AppSettings {
         const st = s.tiers?.[t] ?? {};
         return [t, { price: num(st.price, d.tiers[t].price), monthlyUnits: num(st.monthlyUnits, d.tiers[t].monthlyUnits) }];
       })) as ProductPlan["tiers"];
-      return [p, { tiers, freeDaily: num(s.freeDaily, d.freeDaily) }];
+      return [p, { tiers, freeWeekly: num(s.freeWeekly ?? s.freeDaily, d.freeWeekly) }];
     })) as Plans;
   }
 
@@ -106,7 +105,7 @@ export class AppSettings {
     const saved = this.get<Partial<Economics>>("economics") ?? {};
     const d = DEFAULT_ECONOMICS;
     return {
-      usdRate: Math.max(1, num(saved.usdRate, d.usdRate)), freeMonthly: num(saved.freeMonthly, d.freeMonthly),
+      usdRate: Math.max(1, num(saved.usdRate, d.usdRate)),
       freeFloor: num(saved.freeFloor, d.freeFloor), freeShare: Math.min(100, num(saved.freeShare, d.freeShare)),
     };
   }

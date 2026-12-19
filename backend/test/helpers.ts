@@ -112,7 +112,7 @@ export async function makeApp(env: Record<string, string> = {}): Promise<TestApp
   const config = loadConfig({
     NODE_ENV: "test",
     JWT_SECRET: "test-secret-test-secret-test-secret-123",
-    FREE_DAILY_UNITS: "6",
+    FREE_WEEKLY_UNITS: "6",
     ...env,
   });
   const ai = new FakeAi();

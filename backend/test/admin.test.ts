@@ -226,7 +226,7 @@ describe("dashboard and settings", () => {
   it("settings saved before the three plans keep their free units and take the default plans", async () => {
     t.s.settings.set("plans", { word: { price: 39_000, monthlyUnits: 120, freeDaily: 9 } });
     const plans = (await get("/admin/settings")).json().plans;
-    expect(plans.word).toEqual({ ...(await get("/admin/settings")).json().defaultPlans.word, freeDaily: 9 });
+    expect(plans.word).toEqual({ ...(await get("/admin/settings")).json().defaultPlans.word, freeWeekly: 9 });
     expect(plans.word.tiers.basic).toEqual({ price: 49_000, monthlyUnits: 90 });
   });
 
@@ -237,9 +237,9 @@ describe("dashboard and settings", () => {
       standard: { price: 89_000, monthlyUnits: 150 },
       pro: { price: 179_000, monthlyUnits: 320 },
     };
-    const plans = { word: { tiers, freeDaily: 15 }, excel: { tiers: { ...tiers, pro: { price: 249_000, monthlyUnits: 450 } }, freeDaily: 4 } };
+    const plans = { word: { tiers, freeWeekly: 15 }, excel: { tiers: { ...tiers, pro: { price: 249_000, monthlyUnits: 450 } }, freeWeekly: 4 } };
     // The old shape (one price per app) is refused.
-    expect((await send("PUT", "/admin/settings/plans", { word: { price: 1, monthlyUnits: 1, freeDaily: 1 }, excel: plans.excel })).statusCode).toBe(400);
+    expect((await send("PUT", "/admin/settings/plans", { word: { price: 1, monthlyUnits: 1, freeWeekly: 1 }, excel: plans.excel })).statusCode).toBe(400);
     expect((await send("PUT", "/admin/settings/plans", plans)).statusCode).toBe(200);
     expect((await get("/admin/settings")).json().plans).toEqual(plans);
     const auth = { authorization: `Bearer ${body.accessToken}` };

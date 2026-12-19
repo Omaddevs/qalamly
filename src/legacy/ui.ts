@@ -122,7 +122,7 @@ export type Problem = { kind: "signIn" } | { kind: "quota"; text: string } | { k
 export function describe(c: Ctx, err: ApiErr | null): Problem {
   if (!err) return { kind: "error", text: c.t("chat.err.generic") };
   if (err.status === 401 || err.code === "UNAUTHORIZED") return { kind: "signIn" };
-  if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED" || err.code === "FREE_MONTH_EXCEEDED" || err.code === "FREE_PAUSED") return { kind: "quota", text: err.message || c.t("bl.quota") };
+  if (err.code === "QUOTA_EXCEEDED" || err.code === "SUB_UNITS_EXCEEDED" || err.code === "FREE_PAUSED") return { kind: "quota", text: err.message || c.t("bl.quota") };
   return { kind: "error", text: c.errorText(err) };
 }
 

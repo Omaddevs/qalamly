@@ -73,7 +73,7 @@ export interface TierPlan {
 
 export interface ProductPlan {
   tiers: Record<Tier, TierPlan>;
-  freeDaily: number;
+  freeWeekly: number;
 }
 
 export type PayMethod = "humo" | "uzcard" | "visa";
@@ -247,7 +247,7 @@ export interface UserDetail {
   user: AdminUser;
   quota: {
     day: string; used: number; limit: number; remaining: number; requests: number; resetsAt: string;
-    products: Record<Product, { free: { used: number; limit: number; remaining: number; month: { used: number; limit: number } | null; resetsAt: string }; subscription: Subscription | null; available: number }>;
+    products: Record<Product, { free: { used: number; limit: number; remaining: number; resetsAt: string }; subscription: Subscription | null; available: number }>;
   };
   plans: Record<Product, ProductPlan>;
   payments: Payment[];
@@ -341,7 +341,6 @@ export interface Downloads {
 
 export interface Economics {
   usdRate: number;
-  freeMonthly: number;
   freeFloor: number;
   freeShare: number;
 }
