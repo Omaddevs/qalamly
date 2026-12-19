@@ -1,6 +1,6 @@
 // qalamly landing: language menu, the product mock, tabs, menu and reveal.
-// The Uzbek text lives in the HTML; scripts/build-site.mjs writes the Russian and English pages
-// from texts.mjs, so every language is in the HTML that search engines read.
+// The Uzbek text lives in the HTML; scripts/build-site.mjs writes the pages in other languages
+// from texts.mjs and texts/, so every language is in the HTML that search engines read.
 
 /* ───────── settings ───────── */
 
@@ -18,7 +18,7 @@ const AFTER = {
 
 /* ───────── language ───────── */
 
-const LANGS = ["uz", "ru", "en"];
+const LANGS = ["uz", "kaa", "kk", "ky", "tg", "ru", "en"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The visitor's system, to open the right install steps.
 const ua = navigator.userAgent;
@@ -26,7 +26,7 @@ const ua = navigator.userAgent;
 const onPhone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const detectedOs = onPhone ? null : /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : null;
 
-// Each language has its own address (/, /ru/, /en/): the page is already written in it.
+// Each language has its own address (/, /ru/, /kk/ …): the page is already written in it.
 const lang = LANGS.includes(document.documentElement.lang) ? document.documentElement.lang : "uz";
 
 // The globe menu: opens on click, closes on a choice, Escape or a click outside.
@@ -140,7 +140,7 @@ function restartMock() {
   if (!answer || !sel) return;
   mockTimers.forEach(clearTimeout);
   mockTimers = [];
-  const text = AFTER[lang];
+  const text = AFTER[lang] ?? AFTER.ru;
   const before = mockBefore;
   const run = () => {
     sel.innerHTML = before;
@@ -582,7 +582,7 @@ runTry(false);
 restartMock();
 
 // Document pages hold one article per language: a link such as support.html#manifest goes to
-// the heading in the article that is shown (#manifest, #manifest-ru, #manifest-en).
+// the heading in the article that is shown (#manifest, #manifest-ru, #manifest-kk …).
 function scrollToShownAnchor() {
   const id = location.hash.slice(1);
   if (!id || !document.querySelector(".doc")) return;

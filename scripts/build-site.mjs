@@ -1,5 +1,5 @@
 // Builds the public site from landing/ into dist-site/: node scripts/build-site.mjs
-// Every page gets one address per language (/support.html, /ru/support.html, /en/support.html) with the
+// Every page gets one address per language (/support.html, /ru/support.html, /kk/support.html …) with the
 // text already in the HTML, and what search engines need: canonical, hreflang, social preview,
 // structured data, robots.txt and sitemap.xml. landing/ itself is never changed.
 
@@ -7,13 +7,24 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { T } from "../landing/texts.mjs";
+import * as kaa from "../landing/texts/kaa.mjs";
+import * as kk from "../landing/texts/kk.mjs";
+import * as ky from "../landing/texts/ky.mjs";
+import * as tg from "../landing/texts/tg.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(ROOT, "landing");
 const OUT = join(ROOT, "dist-site");
 const SITE = "https://qalamly.uz";
-const LANGS = ["uz", "ru", "en"];
-const LOCALE = { uz: "uz_UZ", ru: "ru_RU", en: "en_US" };
+// Languages with everything (texts, titles, documents) in one file of landing/texts/.
+const FILES = { kaa, kk, ky, tg };
+for (const [l, f] of Object.entries(FILES)) T[l] = f.t;
+const LANGS = ["uz", "kaa", "kk", "ky", "tg", "ru", "en"];
+// hreflang takes two-letter codes only, and Karakalpak has none: its pages are in the sitemap without it.
+const HREFLANGS = LANGS.filter((l) => l.length === 2);
+const LOCALE = { uz: "uz_UZ", kaa: "kaa_UZ", kk: "kk_KZ", ky: "ky_KG", tg: "tg_TJ", ru: "ru_RU", en: "en_US" };
+// What the language button shows.
+const CODE = { uz: "UZ", kaa: "QQ", kk: "KZ", ky: "KG", tg: "TJ", ru: "RU", en: "EN" };
 const PAGES = ["index.html", "support.html", "privacy.html", "terms.html"];
 
 // Uzbek titles and descriptions are in the pages themselves.
@@ -99,22 +110,24 @@ function structuredData(lang, page, title, description) {
 
 // "/" opens in the language the visitor picked in the menu, and old ?lang=ru links keep working.
 // Nothing is guessed from the browser: search engines must get Uzbek here.
-const langScript = (page) => `<script>(function(){var q=/[?&]lang=(uz|ru|en)\\b/.exec(location.search),l="";if(q)l=q[1];else try{l=localStorage.getItem("qalam-lang-pick")}catch(e){}if(l==="ru"||l==="en")location.replace("/"+l+"/${page === "index.html" ? "" : page}"+location.hash)})()</script>`;
+const langScript = (page) => `<script>(function(){var q=/[?&]lang=(${LANGS.join("|")})\\b/.exec(location.search),l="";if(q)l=q[1];else try{l=localStorage.getItem("qalam-lang-pick")}catch(e){}if(/^(${LANGS.slice(1).join("|")})$/.test(l))location.replace("/"+l+"/${page === "index.html" ? "" : page}"+location.hash)})()</script>`;
 
 function build(page, lang) {
   let html = readFileSync(join(SRC, page), "utf8");
   if (lang !== "uz") {
-    const [title, description] = META[lang][page];
+    const [title, description] = (FILES[lang]?.meta ?? META[lang])[page];
     html = translate(translateAttrs(html, lang, page), lang, page)
       .replace('<html lang="uz">', `<html lang="${lang}">`)
       .replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`)
       .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + esc(description))
       .replace(/(data-set-lang="(\w+)"[^>]*aria-checked=")\w+/g, (_, a, l) => a + (l === lang))
-      .replace('<span class="lang-code">UZ</span>', `<span class="lang-code">${lang.toUpperCase()}</span>`);
+      .replace('<span class="lang-code">UZ</span>', `<span class="lang-code">${CODE[lang]}</span>`);
   }
   // The documents hold one article per language: keep this page's.
+  const own = FILES[lang]?.docs[page];
+  if (own) html = html.replace(/<article data-lang="uz"[\s\S]*?<\/article>/, () => `<article data-lang="${lang}" lang="${lang}">${own}\n  </article>`);
   html = html.replace(/<article data-lang="(\w+)"[\s\S]*?<\/article>\s*/g, (all, l) => (l === lang ? all.replace(/^<article data-lang="\w+"(?: class="on")?/, `<article data-lang="${l}" class="on"`) : ""));
-  // /ru/ and /en/ share the files at the root.
+  // /ru/, /en/ and the others share the files at the root.
   html = html.replace(/\b(href|src)="(assets\/|manifest|qalamly-windows)/g, '$1="/$2');
 
   const title = /<title>(.*?)<\/title>/.exec(html)[1];
@@ -122,8 +135,10 @@ function build(page, lang) {
   const image = `${SITE}/assets/og-${lang}.png`;
   const head = [
     `<link rel="canonical" href="${urlOf(lang, page)}">`,
-    ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${urlOf(l, page)}">`),
-    `<link rel="alternate" hreflang="x-default" href="${urlOf("uz", page)}">`,
+    ...(HREFLANGS.includes(lang) ? [
+      ...HREFLANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${urlOf(l, page)}">`),
+      `<link rel="alternate" hreflang="x-default" href="${urlOf("uz", page)}">`,
+    ] : []),
     '<meta name="robots" content="index, follow, max-image-preview:large">',
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="qalamly">',
@@ -146,14 +161,20 @@ function build(page, lang) {
   writeFileSync(join(dir, page), html);
 }
 
+// A text missing in one language would otherwise show up only on its page.
+for (const l of Object.keys(FILES)) {
+  const lost = Object.keys(T.ru).filter((k) => !(k in T[l]));
+  if (lost.length) throw new Error(`landing/texts/${l}.mjs has no ${lost.join(", ")}`);
+}
+
 rmSync(OUT, { recursive: true, force: true });
-cpSync(SRC, OUT, { recursive: true, filter: (f) => !/(README\.md|texts\.mjs|\.DS_Store)$/.test(f) });
+cpSync(SRC, OUT, { recursive: true, filter: (f) => !/(README\.md|texts|texts\.mjs|\.DS_Store)$/.test(f) });
 for (const page of PAGES) for (const lang of LANGS) build(page, lang);
 
 // The admin panel is kept out by its noindex header, which a crawler must be able to read.
 writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-const alternates = (page) => [...LANGS.map((l) => [l, l]), ["x-default", "uz"]].map(([code, l]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${urlOf(l, page)}"/>`).join("\n");
-const entries = PAGES.flatMap((page) => LANGS.map((lang) => `  <url>\n    <loc>${urlOf(lang, page)}</loc>\n${alternates(page)}\n  </url>`));
+const alternates = (page) => [...HREFLANGS.map((l) => [l, l]), ["x-default", "uz"]].map(([code, l]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${urlOf(l, page)}"/>`).join("\n");
+const entries = PAGES.flatMap((page) => LANGS.map((lang) => `  <url>\n    <loc>${urlOf(lang, page)}</loc>\n${HREFLANGS.includes(lang) ? `${alternates(page)}\n` : ""}  </url>`));
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`);
 
 for (const l of LANGS) if (!existsSync(join(OUT, `assets/og-${l}.png`))) throw new Error(`assets/og-${l}.png is missing`);

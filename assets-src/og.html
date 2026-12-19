@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The social preview (1200 × 630) and the icons of the landing. Open over HTTP from the repository root:
-     assets-src/og.html?lang=uz|ru|en  → landing/assets/og-<lang>.png
+     assets-src/og.html?lang=uz|kaa|kk|ky|tg|ru|en  → landing/assets/og-<lang>.png
      assets-src/og.html?icon=96|180|512 → favicon-96.png, apple-touch-icon.png, icon-512.png -->
 <html><head><meta charset="utf-8"><link rel="stylesheet" href="../landing/assets/fonts.css">
 <style>
@@ -10,7 +10,7 @@ body{width:1200px;height:630px;overflow:hidden;position:relative;background:radi
 .wm{display:flex;align-items:center;gap:14px;font-size:54px;line-height:1}
 .wm svg{width:30px;height:54px}.wm i{font-family:"Instrument Serif",serif;letter-spacing:-.02em}.wm b{margin-left:-13px;font-weight:800;font-size:48px;letter-spacing:-.04em}
 h1{margin-top:62px;font:700 76px/1.04 "Space Grotesk",Inter,sans-serif;letter-spacing:-.05em}
-p{margin-top:28px;font-size:29px;line-height:1.4;color:#4a505a;max-width:640px}
+p{margin-top:28px;font-size:29px;line-height:1.4;color:#4a505a;max-width:600px}
 .u{position:absolute;left:72px;bottom:58px;padding:13px 24px;border-radius:99px;background:#0b0b0d;color:#c6f432;font-weight:700;font-size:25px}
 .nib{position:absolute;right:165px;top:92px;width:235px;transform:rotate(10deg);filter:drop-shadow(0 34px 34px rgba(11,11,13,.35))}
 .app{position:absolute;width:128px;height:128px;padding:20px;border-radius:32px;background:#fff;box-shadow:0 0 0 1px rgba(16,24,40,.06),0 26px 50px -18px rgba(16,24,40,.45)}
@@ -27,6 +27,6 @@ p{margin-top:28px;font-size:29px;line-height:1.4;color:#4a505a;max-width:640px}
 <script>
 const q=new URLSearchParams(location.search),nib='<svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>';
 if(q.get("icon")){const n=q.get("icon")+"px";document.body.className="icon";document.body.style.cssText=`width:${n};height:${n};background:#c6f432;`;document.body.insertAdjacentHTML("beforeend",nib)}
-else{const X={uz:["Word va Excel uchun AI yordamchi","Tarjima, kirill-lotin, imlo, formulalar va diagrammalar bitta panelda"],ru:["AI-помощник для Word и Excel","Перевод, кириллица и латиница, орфография, формулы и диаграммы в одной панели"],en:["AI assistant for Word and Excel","Translation, Cyrillic to Latin, spelling, formulas and charts in one pane"]}[q.get("lang")||"uz"];
+else{const X={uz:["Word va Excel uchun AI yordamchi","Tarjima, kirill-lotin, imlo, formulalar va diagrammalar bitta panelda"],ru:["AI-помощник для Word и Excel","Перевод, кириллица и латиница, орфография, формулы и диаграммы в одной панели"],kaa:["Word hám Excel ushın AI járdemshi","Awdarma, kirill-latın, imla, formulalar hám diagrammalar bir panelde"],kk:["Word және Excel үшін AI-көмекші","Аударма, емле, дайын үлгілер, формулалар мен диаграммалар бір панельде"],ky:["Word жана Excel үчүн AI-жардамчы","Котормо, орфография, даяр үлгүлөр, формулалар жана диаграммалар бир панелде"],tg:["Ёрдамчии AI барои Word ва Excel","Тарҷума, имло, қолабҳои тайёр, формулаҳо ва диаграммаҳо дар як панел"],en:["AI assistant for Word and Excel","Translation, Cyrillic to Latin, spelling, formulas and charts in one pane"]}[q.get("lang")||"uz"];
 document.body.insertAdjacentHTML("beforeend",`<div class="l"><div class="wm">${nib}<i>qalam</i><b>ly</b></div><h1>${X[0]}</h1><p>${X[1]}</p></div><span class="u">qalamly.uz</span><div class="nib">${nib}</div><div class="app" style="right:372px;top:330px;transform:rotate(-8deg)"><img src="../landing/assets/apps/word.png"></div><div class="app" style="right:62px;top:392px;transform:rotate(8deg)"><img src="../landing/assets/apps/excel.png"></div>`)}
 </script></body></html>

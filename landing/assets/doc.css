@@ -2,10 +2,6 @@
    The pane's buttons edit this very page (doc.js). Own class prefix d-; from site.css it takes only
    the buttons, tabs and language menu, from get.css the drawings of the install steps. */
 
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-cyrillic-ext-400-normal.woff2) format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-cyrillic-ext-600-normal.woff2) format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
-@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(fonts/inter-cyrillic-ext-700-normal.woff2) format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
-
 .d { --desk: #e3e6ec; --rule: #d5dae2; background: var(--desk); font-size: 18px; line-height: 1.6; color: var(--ink); }
 html { scroll-padding-top: 108px; }
 
@@ -252,6 +248,7 @@ html { scroll-padding-top: 108px; }
 .d-lead { padding: 44px 64px 34px; }
 .d-first .d-h1 { font-size: clamp(46px, 5.5vw, 80px); line-height: 1.1; letter-spacing: -.05em; }
 .d-h1 .l { display: block; white-space: nowrap; }
+html[lang="ky"] .d-h1 .l { font-size: .87em; } /* its first line is the longest */
 .d-rot { position: relative; display: inline-block; height: 1.1em; vertical-align: bottom; }
 .d-name { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: .16em; white-space: nowrap; }
 .d-name img { width: .84em; height: .84em; object-fit: contain; opacity: 0; transform: scale(.3) rotate(-50deg); transition: transform .7s cubic-bezier(.34,1.56,.64,1), opacity .35s; }
@@ -263,7 +260,7 @@ html { scroll-padding-top: 108px; }
 .d-name.leave .ch { opacity: 0; transform: translateY(-.4em) scaleY(.2); transform-origin: 50% 0; transition-duration: .35s; transition-delay: calc(var(--i) * 16ms); }
 .d-rot:not(.ok) .d-name { visibility: hidden; }
 .d-after, .d-pre { display: inline-block; } .d-after:not(:empty) { margin-left: .2em; } .d-pre:not(:empty) { margin-right: .2em; }
-/* Kirill ↔ Lotin is about Uzbek text: the Russian and English pages go without that button */
+/* Kirill ↔ Lotin is about Uzbek text: the pages in other languages go without that button */
 html:not([lang="uz"]) .d-do [data-do="cyr"] { display: none; }
 .d-scrib { position: absolute; left: 0; bottom: -.1em; width: 100%; height: .17em; overflow: hidden; }
 .d-scrib svg { display: block; width: 100%; height: 100%; transform-origin: 0 50%; }

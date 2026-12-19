@@ -1,8 +1,8 @@
 # qalamly — landing
 
 Static site for the Word and Excel add-ins, no third-party requests (fonts are self-hosted).
-The Uzbek pages are written here; `npm run site:build` writes the whole site to `dist-site/`, with the
-Russian and English pages at `/ru/` and `/en/`. To see it: `npx serve dist-site` or
+The Uzbek pages are written here; `npm run site:build` writes the whole site to `dist-site/`, with one
+folder per language: `/kaa/` (Karakalpak), `/kk/`, `/ky/`, `/tg/`, `/ru/`, `/en/`. To see it: `npx serve dist-site` or
 `python3 -m http.server -d dist-site`.
 
 | File | What |
@@ -12,12 +12,19 @@ Russian and English pages at `/ru/` and `/en/`. To see it: `npx serve dist-site`
 | `support.html` | Install guide, beta manifest instructions, troubleshooting (AppSource requires a support URL) |
 | `assets/site.js` | Language menu, product mock, tabs, install buttons, prices |
 | `texts.mjs` | Russian and English texts (build only, not published) |
+| `texts/*.mjs` | Karakalpak, Kazakh, Kyrgyz and Tajik: titles, texts and the support, privacy and terms documents, one file per language (build only) |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/doc.js`, `assets/doc.css` | The landing page: it is a document that qalamly edits. The first sheet turns into Word, Excel and PowerPoint; the pane's buttons change the page itself. Texts the script says are at its top (`SAYS`) |
 | `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
 
 The Uzbek text is in the HTML. Russian and English are in `texts.mjs` (`T.ru`, `T.en`), keyed by each
 element's `data-i18n`; `data-i18n-attr="name:key"` does the same for an attribute (`aria-label`, `data-tell`).
+The other languages are in `texts/<code>.mjs`. When a text changes, change it in all of them: a missing key
+stops the build, an outdated one does not.
+
+To add a language: a file in `texts/`, its lines at the top of `scripts/build-site.mjs`, `LANGS` in `assets/site.js`,
+`SAYS` in `assets/doc.js`, `TX` and `MX` in `assets/guide.js`, the menu in the four pages, `assets/og-<code>.png`,
+and the redirect in `deploy/nginx.conf`.
 
 ## Search engines
 
