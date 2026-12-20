@@ -49,6 +49,7 @@ describe("the menu", () => {
   it("shows the prices the admin set, and nothing in groups", async () => {
     await msg(VALI, { text: "💰 Narxlar" });
     expect(last().text).toContain("49 000 soʻm, 65 AI birlik");
+    expect(last().text).toContain("kuniga 30 000 belgi tarjima va 30 000 belgi imlo tekshiruvi");
     const before = t.tg.sent.length;
     await t.telegram.handleUpdate({ update_id: ++n, message: { chat: { id: -100, type: "supergroup" }, from: VALI, text: "salom" } });
     expect(t.tg.sent.length).toBe(before);
@@ -66,6 +67,7 @@ describe("the account", () => {
     await msg(VALI, { contact: { phone_number: "998901234567", user_id: 5 } });
     expect(t.s.users.byId(u.id)?.telegram_id).toBe("5");
     expect(last().text).toMatch(/Word<\/b>: \d\d\.\d\d\.\d{4} gacha, 90 AI birlik/);
+    expect(last().text).toContain("Bugun: tarjima 0 / 30 000, imlo 0 / 30 000 belgi");
     expect(last().text).toMatch(/Excel<\/b>: obuna yoʻq/);
   });
 

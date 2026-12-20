@@ -14,7 +14,7 @@ import type { FastifyBaseLogger } from "fastify";
 import type { TelegramApi, TelegramCallback, TelegramMessage, TelegramUpdate, TelegramUser } from "../auth/telegram.js";
 import { normalizePhone, type UserRow } from "../auth/users.js";
 import { fmtSom } from "../billing/payments.js";
-import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL } from "../billing/products.js";
+import { DAILY_CHARS, PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL } from "../billing/products.js";
 import { AppError, errorMessage, type Lang } from "../errors.js";
 import { IMAGE_MAX_MB, readPicture, type Picture } from "../inbox/inbox.js";
 import type { Services } from "../services.js";
@@ -238,6 +238,7 @@ export class QalamlyBot {
       ...PRODUCTS.flatMap((p) => [
         "", `<b>${PRODUCT_LABEL[p]}</b>`,
         ...TIERS.map((tier) => t(lang, "priceLine", { tier: TIER_LABEL[tier], price: fmtSom(plans[p].tiers[tier].price), units: plans[p].tiers[tier].monthlyUnits })),
+        t(lang, "priceDaily", { tr: fmtSom(DAILY_CHARS.translate), sp: fmtSom(DAILY_CHARS.spellcheck) }),
         t(lang, "priceFree", { n: plans[p].freeWeekly }),
       ]),
       "", t(lang, "pricesHow"),
@@ -250,10 +251,15 @@ export class QalamlyBot {
     return [
       t(lang, "subTitle"), "",
       ...PRODUCTS.map((p) => {
-        const { subscription: sub, free } = products[p];
-        return sub?.active
-          ? t(lang, "subActive", { app: PRODUCT_LABEL[p], date: dateTk(sub.expiresAt), units: sub.unitsLeft })
-          : t(lang, "subFree", { app: PRODUCT_LABEL[p], left: free.remaining });
+        const { subscription: sub, free, daily } = products[p];
+        if (!sub?.active) return t(lang, "subFree", { app: PRODUCT_LABEL[p], left: free.remaining });
+        const line = t(lang, "subActive", { app: PRODUCT_LABEL[p], date: dateTk(sub.expiresAt), units: sub.unitsLeft });
+        return daily
+          ? `${line}\n${t(lang, "subDaily", {
+            tu: fmtSom(daily.translate.used), tl: fmtSom(daily.translate.limit),
+            su: fmtSom(daily.spellcheck.used), sl: fmtSom(daily.spellcheck.limit),
+          })}`
+          : line;
       }),
       ...(pending ? [t(lang, "subPending", { n: pending })] : []),
       "", t(lang, "subHow"),
