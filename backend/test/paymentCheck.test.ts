@@ -64,7 +64,7 @@ describe("AI receipt check", () => {
     expect(t.tg.sent.at(-1)?.text).toContain("Avtomatik tasdiqlandi");
     expect(t.tg.sent.at(-1)?.text).toContain("Summa aniq mos");
     let me = (await t.app.inject({ url: "/me", headers: auth })).json().user;
-    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 90 });
+    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 65 });
 
     const listed = (await t.app.inject({ url: "/admin/payments?status=approved", headers: { cookie: admin } })).json().items[0];
     expect(listed.check).toMatchObject({ state: "done", verdict: "exact", auto: { ok: true } });

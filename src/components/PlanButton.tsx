@@ -142,6 +142,7 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
               <p className="pl-lead">{t("pl.guestText")}</p>
               <ul className="pl-perks">
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perkUnits")}</li>
+                <li><CheckCircle size={15} weight="fill" />{t("pl.perkDaily")}</li>
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk2")}</li>
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk3")}</li>
               </ul>
@@ -155,6 +156,7 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
           ) : st.pro ? (
             <>
               <ul className="pl-perks">
+                <li><CheckCircle size={15} weight="fill" />{t("pl.perkDaily")}</li>
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk2")}</li>
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk3")}</li>
               </ul>
@@ -186,6 +188,7 @@ export function PlanButton({ active, onOpen }: { active: View; onOpen: (view: Vi
               </div>
               <ul className="pl-perks">
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk1", { n: formatSom(maxUnits) })}</li>
+                <li><CheckCircle size={15} weight="fill" />{t("pl.perkDaily")}</li>
                 <li><CheckCircle size={15} weight="fill" />{t("pl.perk2")}</li>
               </ul>
               <button type="button" className="pl-go" onClick={buy}>

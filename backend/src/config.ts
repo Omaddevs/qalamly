@@ -40,6 +40,8 @@ const schema = z.object({
 
   ANTHROPIC_API_KEY: optionalText,
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
+  /** The small model for translation and spelling checks: ≈20× cheaper than Sonnet, measured 2026-12-20 (products.ts). */
+  LITE_MODEL: z.string().default("claude-haiku-5-5"),
   /** The small model that reads payment receipts (billing/check.ts). */
   RECEIPT_MODEL: z.string().default("claude-haiku-5-5"),
 

@@ -66,9 +66,9 @@ describe("paying by card transfer", () => {
     expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
     expect(b.products[0]).toMatchObject({ periodDays: 30, freeWeekly: 6 });
     expect(b.products[0].tiers).toEqual([
-      { id: "basic", price: 49_000, monthlyUnits: 90 },
-      { id: "standard", price: 99_000, monthlyUnits: 185 },
-      { id: "pro", price: 199_000, monthlyUnits: 380 },
+      { id: "basic", price: 49_000, monthlyUnits: 65 },
+      { id: "standard", price: 99_000, monthlyUnits: 160 },
+      { id: "pro", price: 199_000, monthlyUnits: 355 },
     ]);
     expect(b.cards).toEqual([{ id: "humo", number: "9860123456789012", holder: "Ali Valiyev" }]);
     expect(b.tail).toBeGreaterThanOrEqual(1);
@@ -89,7 +89,7 @@ describe("paying by card transfer", () => {
     expect(res.statusCode).toBe(201);
     const p = res.json().payment;
     const tail = (await t.app.inject({ url: "/billing", headers: auth })).json().tail;
-    expect(p).toMatchObject({ product: "excel", tier: "basic", status: "pending", amount: 49_000, payAmount: 49_000 + tail, units: 90 });
+    expect(p).toMatchObject({ product: "excel", tier: "basic", status: "pending", amount: 49_000, payAmount: 49_000 + tail, units: 65 });
     expect(t.tg.sent.at(-1)).toMatchObject({ chatId: "777" });
     expect(t.tg.sent.at(-1)?.text).toContain("Excel");
     // The same file again is not a second payment.
@@ -108,19 +108,19 @@ describe("paying by card transfer", () => {
     const me = (await t.app.inject({ url: "/me", headers: auth })).json().user;
     expect(me.plan).toBe("pro");
     expect(me.subscriptions.word).toBeNull();
-    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 90 });
+    expect(me.subscriptions.excel).toMatchObject({ active: true, unitsLeft: 65 });
 
     await chat({ "x-qalam-app": "excel" });
     const sub = (await t.app.inject({ url: "/me/subscription", headers: { ...auth, "x-qalam-app": "excel" } })).json();
-    expect(sub.usage.products.excel).toMatchObject({ free: { used: 0 }, subscription: { unitsLeft: 88 }, available: 88 });
+    expect(sub.usage.products.excel).toMatchObject({ free: { used: 0 }, subscription: { unitsLeft: 63 }, available: 63 });
 
     // Paying again while it runs adds the month and its units on top, here for a bigger plan.
     const again = (await pay({ product: "excel", tier: "pro", method: "humo", receipt: { data: png("2") } })).json().payment;
-    expect(again).toMatchObject({ tier: "pro", amount: 199_000, units: 380 });
+    expect(again).toMatchObject({ tier: "pro", amount: 199_000, units: 355 });
     expect(t.tg.sent.at(-1)?.text).toContain("Pro");
     await adminSend("POST", `/admin/payments/${again.id}/approve`);
     const next = (await t.app.inject({ url: "/me", headers: auth })).json().user.subscriptions.excel;
-    expect(next.unitsLeft).toBe(468);
+    expect(next.unitsLeft).toBe(418);
     expect(Math.round((Date.parse(next.expiresAt) - Date.now()) / 86_400_000)).toBe(60);
   });
 
@@ -162,12 +162,44 @@ describe("public price list", () => {
     expect(body.periodDays).toBe(30);
     expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
     expect(body.products[0].tiers).toEqual([
-      { id: "basic", price: 49_000, monthlyUnits: 90 },
-      { id: "standard", price: 99_000, monthlyUnits: 185 },
-      { id: "pro", price: 199_000, monthlyUnits: 380 },
+      { id: "basic", price: 49_000, monthlyUnits: 65 },
+      { id: "standard", price: 99_000, monthlyUnits: 160 },
+      { id: "pro", price: 199_000, monthlyUnits: 355 },
     ]);
     expect(body.products[0].freeWeekly).toBe(6);
     expect(JSON.stringify(body)).not.toContain("number");
     await t.app.close();
+  });
+});
+
+describe("daily characters of a subscription", () => {
+  const translate = (n: number) => t.app.inject({
+    method: "POST", url: "/translate", headers: auth, payload: { texts: ["a".repeat(n)], source: "uz", target: "en" },
+  });
+  const usage = async () => (await t.app.inject({ url: "/me/subscription", headers: auth })).json().usage.products.word;
+
+  it("translate without units until the day's characters run out, then take units", async () => {
+    expect((await usage()).daily).toBeNull();
+    t.s.subs.extend(userId, "word", 30, 65);
+    for (let i = 0; i < 6; i++) expect((await translate(5_000)).statusCode).toBe(200);
+    let u = await usage();
+    expect(u.subscription.unitsLeft).toBe(65);
+    expect(u.daily.translate).toEqual({ used: 30_000, limit: 30_000 });
+    expect(u.daily.spellcheck).toEqual({ used: 0, limit: 30_000 });
+    // Over the day's characters: units, as before (5 000 characters → 3).
+    expect((await translate(5_000)).statusCode).toBe(200);
+    u = await usage();
+    expect(u.subscription.unitsLeft).toBe(62);
+    expect(u.daily.translate.used).toBe(30_000);
+    const ok = await t.app.inject({ method: "POST", url: "/ai/spellcheck", headers: auth, payload: { paragraphs: ["Salom dunyo"] } });
+    expect(ok.statusCode).toBe(200);
+    expect((await usage()).daily.spellcheck.used).toBe(11);
+  });
+
+  it("are given back when the AI fails", async () => {
+    t.s.subs.extend(userId, "word", 30, 65);
+    t.ai.fail = new Error("down");
+    expect((await translate(1_000)).statusCode).not.toBe(200);
+    expect((await usage()).daily.translate.used).toBe(0);
   });
 });

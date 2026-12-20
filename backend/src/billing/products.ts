@@ -44,11 +44,23 @@ export interface TierPlan {
 export const UNIT_COST_SOM = 440;
 
 /**
+ * Characters a day (UTC) a running subscription translates and spell-checks in its app without
+ * taking units: both run on the small model (LITE_MODEL). A request that does not fit in what is
+ * left of the day takes units as before. Measured 2026-12-20 on Claude Haiku 5.5: 3.4–4.9 söm per
+ * 1 000 characters; at a ceiling of 6 söm, both limits used fully every day cost at most
+ * 2 × 30 000 × 30 × 6 / 1 000 = 10 800 söm a month.
+ */
+export const DAILY_CHARS = { translate: 30_000, spellcheck: 30_000 } as const;
+export type DailyKind = keyof typeof DAILY_CHARS;
+/** The most a month of DAILY_CHARS can cost us (see above), kept out of the units. */
+export const DAILY_CHARS_MONTH_SOM = 10_800;
+
+/**
  * Prices and allowances. The units are set so that a subscriber who uses every one of them, each at
- * UNIT_COST_SOM, still leaves a profit after 4% turnover tax:
- *   basic     49 000 /  90 units → cost at most 39 600, profit ≥  7 400 (typically ≈ 28 000)
- *   standard  99 000 / 185 units → cost at most 81 400, profit ≥ 13 600 (typically ≈ 56 000)
- *   pro      199 000 / 380 units → cost at most 167 200, profit ≥ 23 800 (typically ≈ 111 000)
+ * UNIT_COST_SOM, and DAILY_CHARS fully every day, still leaves a profit after 4% turnover tax:
+ *   basic     49 000 /  65 units → cost at most 28 600 + 10 800 = 39 400, profit ≥  7 600
+ *   standard  99 000 / 160 units → cost at most 70 400 + 10 800 = 81 200, profit ≥ 13 800
+ *   pro      199 000 / 355 units → cost at most 156 200 + 10 800 = 167 000, profit ≥ 24 000
  * Server and bank costs are not in it. The admin changes these in Sozlamalar (settings.ts).
  */
 export interface ProductPlan {
@@ -58,9 +70,9 @@ export interface ProductPlan {
 }
 
 export const DEFAULT_TIERS: Record<Tier, TierPlan> = {
-  basic: { price: 49_000, monthlyUnits: 90 },
-  standard: { price: 99_000, monthlyUnits: 185 },
-  pro: { price: 199_000, monthlyUnits: 380 },
+  basic: { price: 49_000, monthlyUnits: 65 },
+  standard: { price: 99_000, monthlyUnits: 160 },
+  pro: { price: 199_000, monthlyUnits: 355 },
 };
 
 export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeWeekly">> = {

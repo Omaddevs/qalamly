@@ -88,10 +88,10 @@ function planHtml(c: Ctx): string {
   const shine = '<i class="pl-shine" aria-hidden="true"></i>';
   const crown = '<span class="pl-go-crown">' + c.icon("Crown", 17, "fill") + "</span>";
   if (!signedIn) {
-    h += '<p class="pl-lead">' + c.esc(c.t("pl.guestText")) + '</p><ul class="pl-perks">' + perk(c.t("pl.perkUnits")) + perk(c.t("pl.perk2")) + perk(c.t("pl.perk3")) + "</ul>" +
+    h += '<p class="pl-lead">' + c.esc(c.t("pl.guestText")) + '</p><ul class="pl-perks">' + perk(c.t("pl.perkUnits")) + perk(c.t("pl.perkDaily")) + perk(c.t("pl.perk2")) + perk(c.t("pl.perk3")) + "</ul>" +
       '<button type="button" class="pl-go" id="ql-pl-buy">' + c.icon("UserCircle", 17, "fill") + "<span>" + c.esc(c.t("pl.guestCta")) + "</span>" + arrow + shine + "</button>";
   } else if (pro) {
-    h += '<ul class="pl-perks">' + perk(c.t("pl.perk2")) + perk(c.t("pl.perk3")) + '</ul><button type="button" class="pl-go soft" id="ql-pl-buy">' + c.icon("Crown", 16, "fill") + "<span>" + c.esc(c.t("pl.renew")) + "</span>" + arrow + "</button>";
+    h += '<ul class="pl-perks">' + perk(c.t("pl.perkDaily")) + perk(c.t("pl.perk2")) + perk(c.t("pl.perk3")) + '</ul><button type="button" class="pl-go soft" id="ql-pl-buy">' + c.icon("Crown", 16, "fill") + "<span>" + c.esc(c.t("pl.renew")) + "</span>" + arrow + "</button>";
   } else if (tiers.length && chosen) {
     h += '<span class="pl-label">' + c.esc(c.t("pl.pickTier")) + '</span><div class="pl-tiers" role="radiogroup" aria-label="' + c.esc(c.t("pl.pickTier")) + '">';
     for (let i = 0; i < tiers.length; i++) {
@@ -102,7 +102,7 @@ function planHtml(c: Ctx): string {
         '<span class="pl-tier-name">' + c.esc(c.t("bl.tier." + x.id)) + '</span><span class="pl-tier-price"><b>' + formatSom(x.price / 1000) + 'k</b></span><span class="pl-tier-units">' + c.esc(c.t("pl.unitsMonth", { n: formatSom(x.monthlyUnits) })) + "</span>" +
         (save > 0 ? '<span class="pl-tier-save">' + c.esc(c.t("pl.save", { n: save })) + "</span>" : "") + "</button>";
     }
-    h += '</div><ul class="pl-perks">' + perk(c.t("pl.perk1", { n: formatSom(maxUnits) })) + perk(c.t("pl.perk2")) + '</ul><button type="button" class="pl-go" id="ql-pl-buy" data-tier="' + chosen.id + '">' + crown +
+    h += '</div><ul class="pl-perks">' + perk(c.t("pl.perk1", { n: formatSom(maxUnits) })) + perk(c.t("pl.perkDaily")) + perk(c.t("pl.perk2")) + '</ul><button type="button" class="pl-go" id="ql-pl-buy" data-tier="' + chosen.id + '">' + crown +
       "<span>" + c.esc(c.t("pl.buy", { tier: c.t("bl.tier." + chosen.id), price: formatSom(chosen.price) })) + "</span>" + arrow + shine + "</button>";
   } else h += '<button type="button" class="pl-go" id="ql-pl-buy">' + crown + "<span>" + c.esc(c.t("pl.ctaLong")) + "</span>" + arrow + shine + "</button>";
   if (signedIn) h += '<button type="button" class="pl-all" id="ql-pl-all">' + c.esc(c.t("pl.all")) + c.icon("ArrowRight", 12, "bold") + "</button>";

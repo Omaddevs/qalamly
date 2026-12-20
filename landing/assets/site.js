@@ -397,7 +397,8 @@ document.querySelectorAll(".nav-drop").forEach((box) => {
 
 /* ───────── pricing: Word / Excel, with the prices the admin set ───────── */
 // The HTML holds the default plans; the API's public list replaces them when it answers.
-// A translation is 1 unit and a chat question 2 (backend/src/me/quota.ts COST).
+// A chat question is 2 units (backend/src/me/quota.ts COST); translation and spell-check have their own
+// characters a day (backend/src/billing/products.ts DAILY_CHARS).
 
 const API = /(^|\.)qalamly\.uz$/.test(location.hostname) ? "https://api.qalamly.uz" : "";
 let plans = null;
@@ -407,11 +408,11 @@ function renderPrices() {
   const p = plans?.products.find((x) => x.id === prApp);
   if (!p) return;
   document.querySelectorAll("[data-pr-free]").forEach((el) => { el.textContent = som(p.freeWeekly); });
+  if (plans.dailyChars) document.querySelectorAll("[data-pr-daily]").forEach((el) => { el.textContent = som(plans.dailyChars.translate); });
   for (const t of p.tiers) {
     const set = (attr, v) => document.querySelectorAll(`[${attr}="${t.id}"]`).forEach((el) => { el.textContent = som(v); });
     set("data-pr-price", t.price);
     set("data-pr-units", t.monthlyUnits);
-    set("data-pr-tr", t.monthlyUnits);
     set("data-pr-chat", Math.floor(t.monthlyUnits / 2));
   }
 }

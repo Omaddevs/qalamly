@@ -647,6 +647,8 @@ export const en: Messages = {
   "pl.perkUnits": "A monthly pack of AI units",
   "pl.perk2": "No weekly limit — units last all month",
   "pl.perk3": "Long documents, files and every tool",
+  /** Backend billing/products.ts DAILY_CHARS. */
+  "pl.perkDaily": "30,000 characters of translation and spell-check a day",
   "pl.all": "Account and payments",
   "pl.save": "−{n}%",
   "qc.subFree": "Subscribe to keep going right now.",

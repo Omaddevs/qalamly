@@ -20,7 +20,7 @@ import { randomId } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
 import { PAY_METHODS } from "../settings.js";
-import { PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, productOf, type Product, type Tier } from "./products.js";
+import { DAILY_CHARS, PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, productOf, type Product, type Tier } from "./products.js";
 import type { Subscriptions } from "./subscriptions.js";
 import type { PaymentAlerts } from "../bot/payments.js";
 import type { CheckResult } from "./check.js";
@@ -261,6 +261,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     reply.header("cache-control", "public, max-age=300");
     return {
       periodDays: PERIOD_DAYS,
+      dailyChars: DAILY_CHARS,
       products: PRODUCTS.map((id) => ({
         id, label: PRODUCT_LABEL[id], freeWeekly: plans[id].freeWeekly,
         tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
@@ -276,6 +277,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
         id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, freeWeekly: plans[id].freeWeekly,
         tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
       })),
+      dailyChars: DAILY_CHARS,
       cards: s.settings.liveCards(),
       tail: payTail(user.id, tailSecret(s.config)),
       receiptMaxMb: RECEIPT_MAX_MB,

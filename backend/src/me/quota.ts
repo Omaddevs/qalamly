@@ -9,10 +9,13 @@
 //   - a request that cost more than its units cover takes the missing units afterwards (settle);
 //   - free units come by the week, not the day, and an app with a running subscription gives none;
 //   - all free use together has a 30-day budget in söm; once spent, free AI pauses (FREE_PAUSED).
+//
+// A running subscription also translates and spell-checks DAILY_CHARS characters a day without units
+// (they run on the small model); a request that does not fit in what is left of the day takes units.
 
 import { costMicros } from "../ai/pricing.js";
 import type { Usage } from "../ai/service.js";
-import { PRODUCTS, PRODUCT_LABEL, UNIT_COST_SOM, type Product } from "../billing/products.js";
+import { DAILY_CHARS, PRODUCTS, PRODUCT_LABEL, UNIT_COST_SOM, type DailyKind, type Product } from "../billing/products.js";
 import { subView, type Subscriptions, type SubscriptionView } from "../billing/subscriptions.js";
 import { nowIso, tx, type Db } from "../db.js";
 import { AppError } from "../errors.js";
@@ -112,6 +115,8 @@ export interface ProductQuota {
   subscription: SubscriptionView | null;
   /** Units the next requests can use now: the subscription's while it runs, else the free ones. */
   available: number;
+  /** Characters translated and spell-checked today without units; null without a running subscription. */
+  daily: Record<DailyKind, { used: number; limit: number }> | null;
 }
 
 export interface QuotaState {
@@ -135,6 +140,8 @@ export interface Ticket {
   cost: number;
   from: "subscription" | "free";
   day: string;
+  /** Paid from the subscription's characters of the day (cost is then 0). */
+  daily?: { kind: DailyKind; chars: number };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -158,6 +165,12 @@ export class Quota {
     /** The model requests run on, for their price. */
     private readonly model: string,
   ) {}
+
+  /** Characters used today without units, by app and kind. */
+  private dailyUsed(userId: string, day = today()): Map<string, number> {
+    return new Map((this.db.prepare("SELECT product, kind, chars FROM daily_chars WHERE user_id = ? AND day = ?")
+      .all(userId, day) as { product: string; kind: string; chars: number }[]).map((r) => [`${r.product}:${r.kind}`, r.chars]));
+  }
 
   /** Free units used this week, by app. */
   private weekUsed(userId: string): Map<string, number> {
@@ -193,6 +206,7 @@ export class Quota {
     const used = this.weekUsed(user.id);
     const subs = new Map(this.subs.all(user.id).map((r) => [r.product, r]));
     const resetsAt = nextWeekIso();
+    const daily = this.dailyUsed(user.id, day);
     const products = Object.fromEntries(PRODUCTS.map((p) => {
       const limit = this.freeLimit(user, p);
       const u = used.get(p) ?? 0;
@@ -201,7 +215,10 @@ export class Quota {
       const own = user.daily_units != null;
       const remaining = sub?.active && !own ? 0 : Math.max(0, limit - u);
       const free = { used: u, limit, remaining, resetsAt };
-      return [p, { free, subscription: sub, available: free.remaining + (sub?.unitsLeft ?? 0) }];
+      const chars = sub?.active
+        ? Object.fromEntries((Object.keys(DAILY_CHARS) as DailyKind[]).map((k) => [k, { used: daily.get(`${p}:${k}`) ?? 0, limit: DAILY_CHARS[k] }])) as ProductQuota["daily"]
+        : null;
+      return [p, { free, subscription: sub, available: free.remaining + (sub?.unitsLeft ?? 0), daily: chars }];
     })) as Record<Product, ProductQuota>;
     const totals = this.db.prepare("SELECT requests FROM usage WHERE user_id = ? AND day = ?").get(user.id, day) as { requests: number } | undefined;
     const mine = products[product].free;
@@ -214,10 +231,25 @@ export class Quota {
   /**
    * Take the request's units (COST[kind], or chatCost / translateCost…) in this app: from its
    * subscription, else (without a running one) from the free units, or throw what ran out.
+   * A translation or spelling check (daily) is first paid from the running subscription's
+   * characters of the day, when it fits in what is left of them.
    */
-  take(user: UserRow, product: Product, cost: number): Ticket {
+  take(user: UserRow, product: Product, cost: number, daily?: { kind: DailyKind; chars: number }): Ticket {
     const day = today();
     return tx(this.db, () => {
+      if (daily) {
+        const sub = this.subs.get(user.id, product);
+        const used = this.dailyUsed(user.id, day).get(`${product}:${daily.kind}`) ?? 0;
+        if (sub && sub.expires_at > nowIso() && used + daily.chars <= DAILY_CHARS[daily.kind]) {
+          this.db.prepare(`
+            INSERT INTO daily_chars (user_id, day, product, kind, chars) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, day, product, kind) DO UPDATE SET chars = chars + excluded.chars
+          `).run(user.id, day, product, daily.kind, daily.chars);
+          this.db.prepare("INSERT OR IGNORE INTO usage (user_id, day) VALUES (?, ?)").run(user.id, day);
+          this.db.prepare("UPDATE usage SET requests = requests + 1 WHERE user_id = ? AND day = ?").run(user.id, day);
+          return { userId: user.id, product, cost: 0, from: "subscription" as const, day, daily };
+        }
+      }
       let from: Ticket["from"] = "subscription";
       if (!this.subs.take(user.id, product, cost)) {
         from = "free";
@@ -246,7 +278,10 @@ export class Quota {
   /** Give the units back when the AI call failed through no fault of the user. */
   refund(t: Ticket): void {
     tx(this.db, () => {
-      if (t.from === "subscription") this.subs.giveBack(t.userId, t.product, t.cost);
+      if (t.daily) {
+        this.db.prepare("UPDATE daily_chars SET chars = MAX(0, chars - ?) WHERE user_id = ? AND day = ? AND product = ? AND kind = ?")
+          .run(t.daily.chars, t.userId, t.day, t.product, t.daily.kind);
+      } else if (t.from === "subscription") this.subs.giveBack(t.userId, t.product, t.cost);
       else {
         this.db.prepare(
           "UPDATE product_usage SET requests = MAX(0, requests - 1), units = MAX(0, units - ?) WHERE user_id = ? AND day = ? AND product = ?",
@@ -260,9 +295,10 @@ export class Quota {
 
   /** The request is done: record its tokens and cost; if it cost more than its units cover, take the rest. */
   settle(t: Ticket, usage: Usage): void {
-    const micros = costMicros(usage, this.model);
+    const micros = costMicros(usage, usage.model ?? this.model);
     const som = (micros / 1e6) * this.settings.economics().usdRate;
-    const extra = Math.max(0, Math.ceil(som / UNIT_COST_SOM) - t.cost);
+    // The day's characters are priced in DAILY_CHARS_MONTH_SOM, not in units.
+    const extra = t.daily ? 0 : Math.max(0, Math.ceil(som / UNIT_COST_SOM) - t.cost);
     tx(this.db, () => {
       if (extra) {
         // What is left may be less than the request needed: it ends at zero, never below.

@@ -24,7 +24,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { requireUser } from "../auth/guard.js";
 import type { UserRow } from "../auth/users.js";
-import { productOf, type Product } from "../billing/products.js";
+import { productOf, type DailyKind, type Product } from "../billing/products.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
 import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
@@ -204,10 +204,12 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   /** Authenticate, check the AI is there, take the request's units, run, record tokens. */
   async function metered<T extends { usage: Usage }>(
     req: FastifyRequest, cost: number, signal: AbortSignal, work: (ai: Ai, user: UserRow) => Promise<T>, product: Product = productOf(req),
+    /** Translation and spelling checks: paid first from a subscription's characters of the day. */
+    daily?: { kind: DailyKind; chars: number },
   ): Promise<T> {
     const user = await requireUser(s, req);
     if (!s.ai) throw new AppError("AI_NOT_CONFIGURED", 503);
-    const ticket = s.quota.take(user, product, cost);
+    const ticket = s.quota.take(user, product, cost, daily);
     try {
       const out = await work(s.ai, user);
       s.quota.settle(ticket, out.usage);
@@ -313,7 +315,9 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
       return { issues: [] };
     }
     const signal = abortOnClose(reply);
-    const out = await metered(req, spellcheckCost(body.paragraphs), signal, (ai) => ai.spellcheck(body, { signal }));
+    const chars = body.paragraphs.reduce((n, p) => n + p.length, 0);
+    const out = await metered(req, spellcheckCost(body.paragraphs), signal, (ai) => ai.spellcheck(body, { signal }), productOf(req),
+      { kind: "spellcheck", chars });
     return { issues: out.issues };
   });
 
@@ -334,7 +338,9 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     }
     const signal = abortOnClose(reply);
     const texts = idx.map((i) => body.texts[i] as string);
-    const out = await metered(req, translateCost(texts), signal, (ai) => ai.translate({ ...body, texts }, { signal }));
+    const chars = texts.reduce((n, t) => n + t.length, 0);
+    const out = await metered(req, translateCost(texts), signal, (ai) => ai.translate({ ...body, texts }, { signal }), productOf(req),
+      { kind: "translate", chars });
     const translations = [...body.texts];
     idx.forEach((i, k) => (translations[i] = out.translations[k] as string));
     return { translations };

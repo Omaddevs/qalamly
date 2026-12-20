@@ -401,6 +401,20 @@ const MIGRATIONS: string[] = [
    INSERT INTO bot_users (telegram_id, name, created_at, last_seen_at)
      SELECT telegram_id, name, created_at, created_at FROM users WHERE telegram_id IS NOT NULL;
    ALTER TABLE payments ADD COLUMN bot_messages TEXT;`,
+  // Characters a subscriber translated and spell-checked each day without units (products.ts DAILY_CHARS).
+  `CREATE TABLE daily_chars (
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     day     TEXT NOT NULL,
+     product TEXT NOT NULL,
+     kind    TEXT NOT NULL,
+     chars   INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (user_id, day, product, kind)
+   );
+   -- Saved plans still at the old defaults (90/185/380) take the new ones; changed ones stay.
+   UPDATE app_settings SET value = json_set(value, '$.word.tiers.basic.monthlyUnits', 65, '$.word.tiers.standard.monthlyUnits', 160, '$.word.tiers.pro.monthlyUnits', 355)
+     WHERE key = 'plans' AND json_extract(value, '$.word.tiers.basic.price') = 49000 AND json_extract(value, '$.word.tiers.basic.monthlyUnits') = 90 AND json_extract(value, '$.word.tiers.standard.price') = 99000 AND json_extract(value, '$.word.tiers.standard.monthlyUnits') = 185 AND json_extract(value, '$.word.tiers.pro.price') = 199000 AND json_extract(value, '$.word.tiers.pro.monthlyUnits') = 380;
+   UPDATE app_settings SET value = json_set(value, '$.excel.tiers.basic.monthlyUnits', 65, '$.excel.tiers.standard.monthlyUnits', 160, '$.excel.tiers.pro.monthlyUnits', 355)
+     WHERE key = 'plans' AND json_extract(value, '$.excel.tiers.basic.price') = 49000 AND json_extract(value, '$.excel.tiers.basic.monthlyUnits') = 90 AND json_extract(value, '$.excel.tiers.standard.price') = 99000 AND json_extract(value, '$.excel.tiers.standard.monthlyUnits') = 185 AND json_extract(value, '$.excel.tiers.pro.price') = 199000 AND json_extract(value, '$.excel.tiers.pro.monthlyUnits') = 380;`,
 ];
 
 export function migrate(db: Db): void {
@@ -450,6 +464,7 @@ export function sweep(db: Db): void {
   db.prepare("DELETE FROM device_holds WHERE expires_at < ?").run(now);
   db.prepare("DELETE FROM device_swaps WHERE at < ?").run(isoIn(-90 * 24 * 3600_000));
   db.prepare("DELETE FROM telegram_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
+  db.prepare("DELETE FROM daily_chars WHERE day < ?").run(isoIn(-7 * 24 * 3600_000).slice(0, 10));
   // Receipt files are kept for a year (privacy policy, section 6); the payment or donation row, with
   // its sum, date and receipt hash (one receipt pays once), stays.
   const receiptCutoff = isoIn(-RECEIPT_KEEP_DAYS * 24 * 3600_000);

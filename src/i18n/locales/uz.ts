@@ -647,6 +647,8 @@ export const uz = {
   "pl.perkUnits": "Oylik AI birliklar paketi",
   "pl.perk2": "Haftalik limit yöq — birliklar oy davomida",
   "pl.perk3": "Uzun hujjatlar, fayllar va barça vositalar",
+  /** Backend billing/products.ts DAILY_CHARS. */
+  "pl.perkDaily": "Kuniga 30 000 belgi tarjima va imlo tekşiruvi",
   "pl.all": "Hisob va tölovlar",
   "pl.save": "−{n}%",
   "qc.subFree": "Obuna bilan hozirnoq davom eting.",

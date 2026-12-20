@@ -21,7 +21,7 @@ setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 async function main() {
   const config = loadConfig();
   const db = openDb(config.DATABASE_PATH);
-  const ai = config.ANTHROPIC_API_KEY ? new ClaudeAi(config.ANTHROPIC_API_KEY, config.ANTHROPIC_MODEL) : null;
+  const ai = config.ANTHROPIC_API_KEY ? new ClaudeAi(config.ANTHROPIC_API_KEY, config.ANTHROPIC_MODEL, undefined, config.LITE_MODEL) : null;
   const tg = config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_BOT_USERNAME
     ? telegramApi(config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_BOT_USERNAME)
     : null;

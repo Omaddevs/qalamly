@@ -48,7 +48,7 @@ describe("the menu", () => {
 
   it("shows the prices the admin set, and nothing in groups", async () => {
     await msg(VALI, { text: "💰 Narxlar" });
-    expect(last().text).toContain("49 000 soʻm, 90 AI birlik");
+    expect(last().text).toContain("49 000 soʻm, 65 AI birlik");
     const before = t.tg.sent.length;
     await t.telegram.handleUpdate({ update_id: ++n, message: { chat: { id: -100, type: "supergroup" }, from: VALI, text: "salom" } });
     expect(t.tg.sent.length).toBe(before);
@@ -182,14 +182,14 @@ describe("payments in the bot", () => {
     expect(t.s.payments.byId(id)?.status).toBe("pending");
     await tap(BOSS, `pay:yes:${id}`, group);
     expect(t.s.payments.byId(id)).toMatchObject({ status: "approved", decided_by: "admin" });
-    expect(t.s.subs.get(userId, "word")?.units_left).toBe(90);
+    expect(t.s.subs.get(userId, "word")?.units_left).toBe(65);
     await expect.poll(() => t.tg.calls.filter((c) => c.method === "editMessageText").map((c) => c.params.chat_id)).toEqual(["-100777", "9"]);
     expect(t.tg.calls.filter((c) => c.method === "editMessageText").at(-1)?.params.text).toContain("tasdiqlandi</b> · @boss");
 
     // A second tap changes nothing.
     await tap(BOSS, `pay:yes:${id}`, group);
     expect(alertText()).toContain("allaqachon");
-    expect(t.s.subs.get(userId, "word")?.units_left).toBe(90);
+    expect(t.s.subs.get(userId, "word")?.units_left).toBe(65);
     const log = t.s.db.prepare("SELECT detail FROM admin_audit WHERE action = 'payment.approve'").all() as { detail: string }[];
     expect(log.map((r) => JSON.parse(r.detail))).toEqual([expect.objectContaining({ payment: id, via: "bot", admin: "@boss" })]);
   });

@@ -29,9 +29,11 @@ export interface Usage {
   /** Tokens written to the prompt cache (1.25× the input price) and read from it (a twentieth of it). */
   cacheWrite?: number;
   cacheRead?: number;
+  /** The model that ran the request, for its price; the main model when missing. */
+  model?: string;
 }
 
-const usageOf = (u: Anthropic.Beta.BetaUsage): Required<Usage> => ({
+const usageOf = (u: Anthropic.Beta.BetaUsage): Required<Omit<Usage, "model">> => ({
   input: u.input_tokens, output: u.output_tokens,
   cacheWrite: u.cache_creation_input_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0,
 });
@@ -193,6 +195,8 @@ const textOf = (msg: Anthropic.Beta.BetaMessage) => msg.content
   .trim();
 
 interface CallParams {
+  /** The main model when missing. */
+  model?: string;
   system: string;
   messages: Anthropic.Beta.BetaMessageParam[];
   effort: Effort;
@@ -207,7 +211,11 @@ type CallOpts = { signal?: AbortSignal; onText?: (delta: string) => void };
 export class ClaudeAi implements Ai {
   private readonly client: Anthropic;
 
-  constructor(apiKey: string, private readonly model: string, client?: Anthropic) {
+  constructor(
+    apiKey: string, private readonly model: string, client?: Anthropic,
+    /** Translation and spelling checks run on this smaller, much cheaper model (config LITE_MODEL). */
+    private readonly liteModel: string = model,
+  ) {
     this.client = client ?? new Anthropic({ apiKey, maxRetries: 2, timeout: 5 * 60_000 });
   }
 
@@ -216,7 +224,7 @@ export class ClaudeAi implements Ai {
     try {
       const stream = this.client.beta.messages.stream(
         {
-          model: this.model,
+          model: params.model ?? this.model,
           max_tokens: params.maxTokens ?? MAX_TOKENS,
           betas: [FALLBACK_BETA],
           fallbacks: "default",
@@ -248,7 +256,7 @@ export class ClaudeAi implements Ai {
     return {
       text: textOf(msg),
       truncated: msg.stop_reason === "max_tokens",
-      usage: usageOf(msg.usage),
+      usage: { ...usageOf(msg.usage), model: params.model ?? this.model },
     };
   }
 
@@ -293,7 +301,7 @@ export class ClaudeAi implements Ai {
     const queued = (n: number) => excel
       ? `Queued as action ${n}. It runs in the user's workbook when your answer ends, after the actions before it.`
       : `Queued as action ${n}. It runs in the user's document as a tracked change when your answer ends.`;
-    const usage: Required<Usage> = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
+    const usage: Required<Omit<Usage, "model">> = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
     /** Pictures insert_image may name: the ones attached in the conversation. */
     const images = new Set(input.messages.flatMap((m) => (m.attachments ?? []).filter((a) => a.kind === "image").map((a) => a.name)));
     let text = "";
@@ -366,7 +374,7 @@ export class ClaudeAi implements Ai {
     };
     const items = JSON.stringify({ items: input.texts });
     const out = await this.run(
-      { system: translateSystem(input.source, input.target), messages: [{ role: "user", content: items }], effort: "low", json: schema },
+      { model: this.liteModel, system: translateSystem(input.source, input.target), messages: [{ role: "user", content: items }], effort: "low", json: schema },
       opts,
     );
     let parsed: z.infer<typeof Translations>;
@@ -408,6 +416,7 @@ export class ClaudeAi implements Ai {
     if (!items.length) return { issues: [], usage: { input: 0, output: 0 } };
     const out = await this.run(
       {
+        model: this.liteModel,
         system: spellcheckSystem(),
         messages: [{ role: "user", content: JSON.stringify({ paragraphs: items }) }],
         effort: "medium",
