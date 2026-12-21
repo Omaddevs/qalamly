@@ -9,6 +9,7 @@ import { useXr } from "../modules/excelReview/texts";
 import { TRANSLATION_LANGUAGES, type SourceLanguage, type TranslationLanguage } from "../modules/translation/languages";
 import { readTextCells, writeTextCells, type CellScope, type TextCell } from "../services/office/excelReview";
 import type { Ctx } from "./kit";
+import { bindGlossary, glossaryCard } from "./glossary";
 import { logActivity } from "./history";
 import { setShimLocale } from "./i18n-shim";
 import { bindProblem, describe, problemHtml, type Problem } from "./ui";
@@ -70,7 +71,7 @@ export function xTranslateView(c: Ctx): string {
       "<span>" + c.esc(note.text) + "</span></div>";
   }
   if (undo && undo.length) h += '<button type="button" class="tr-chip" id="ql-xtundo">' + c.icon("ArrowCounterClockwise", 13, "bold") + c.esc(x("undo")) + "</button>";
-  return h + '<p class="sp-hint">' + c.esc(x("tr.note")) + "</p></section></div>";
+  return h + '<p class="sp-hint">' + c.esc(x("tr.note")) + "</p></section>" + glossaryCard(c) + "</div>";
 }
 
 function excelError(c: Ctx, err: unknown) {
@@ -168,6 +169,7 @@ function run(c: Ctx) {
 }
 
 export function bindXTranslate(c: Ctx) {
+  bindGlossary(c);
   bindProblem(c);
   c.onEach("data-xtscope", (v) => {
     scope = v as CellScope;

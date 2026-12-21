@@ -7,6 +7,7 @@ import { AiProblem, useDescribeProblem, type Problem } from "../../components/Ai
 import { batchItems, translateTexts } from "../../services/ai/textApi";
 import { readTextCells, writeTextCells, type CellScope, type TextCell } from "../../services/office/excelReview";
 import { languageLabelKey, TRANSLATION_LANGUAGES, type SourceLanguage, type TranslationLanguage } from "../translation/languages";
+import { GlossaryCard } from "../translation/GlossaryCard";
 import { ScopePicker } from "../excelReview/ScopePicker";
 import { useXk } from "./texts";
 
@@ -152,6 +153,8 @@ export function ExcelTranslateView({ onOpenAccount }: { onOpenAccount?: () => vo
         ) : null}
         <p className="sp-hint">{x("tr.note")}</p>
       </section>
+
+      <GlossaryCard />
     </div>
   );
 }

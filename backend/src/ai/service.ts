@@ -10,7 +10,7 @@ import { AppError } from "../errors.js";
 import {
   asDocument, asSelection, asWorkbook, CHAT_SYSTEM, compareSystem, EXCEL_CHAT_SYSTEM, formulaSystem, scanSystem, spellcheckSystem, translateSystem,
   WORD_CHAT_SYSTEM, writerSystem,
-  type Language, type WriterOperation,
+  type GlossaryPair, type Language, type WriterOperation,
 } from "./prompts.js";
 import {
   isLong, PLAN_SCHEMA, planSystem, planUser, sectionSystem, sectionUser, SECTION_KINDS, singleSystem, singleUser,
@@ -110,6 +110,8 @@ export interface TranslateInput {
   texts: string[];
   source: Language | "auto";
   target: Language;
+  /** The user's terms that occur in the texts (me/glossary.ts). */
+  glossary?: GlossaryPair[];
 }
 
 export interface TemplateInput {
@@ -372,9 +374,9 @@ export class ClaudeAi implements Ai {
       required: ["translations"],
       additionalProperties: false,
     };
-    const items = JSON.stringify({ items: input.texts });
+    const items = JSON.stringify({ ...(input.glossary?.length ? { glossary: input.glossary } : {}), items: input.texts });
     const out = await this.run(
-      { model: this.liteModel, system: translateSystem(input.source, input.target), messages: [{ role: "user", content: items }], effort: "low", json: schema },
+      { model: this.liteModel, system: translateSystem(input.source, input.target, !!input.glossary?.length), messages: [{ role: "user", content: items }], effort: "low", json: schema },
       opts,
     );
     let parsed: z.infer<typeof Translations>;

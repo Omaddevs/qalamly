@@ -17,6 +17,7 @@ import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
 import { QalamlyBot } from "./bot/bot.js";
 import { AppError, errorMessage, langOf } from "./errors.js";
+import { glossaryRoutes } from "./me/glossary.js";
 import { historyRoutes } from "./me/history.js";
 import { inboxRoutes } from "./inbox/routes.js";
 import { meRoutes } from "./me/routes.js";
@@ -103,6 +104,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   }
   await meRoutes(app, s);
   await historyRoutes(app, s);
+  await glossaryRoutes(app, s);
   await inboxRoutes(app, s);
   await aiRoutes(app, s);
   await billingRoutes(app, s);

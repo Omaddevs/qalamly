@@ -6,6 +6,7 @@
 import { batchItems, TRANSLATE_CHARS } from "../services/ai/batch";
 import { MAX_SOURCE_CHARS, swapLanguages, TRANSLATION_LANGUAGES, type SourceLanguage, type TranslationLanguage } from "../modules/translation/languages";
 import type { ApiErr, Ctx } from "./kit";
+import { bindGlossary, glossaryCard } from "./glossary";
 import { logActivity } from "./history";
 import { mdToWordHtml } from "./md";
 import { bindPickers, bindProblem, describe, picker, problemHtml, type PickItem, type Problem } from "./ui";
@@ -107,7 +108,7 @@ export function translateView(c: Ctx): string {
   else h += '<button type="button" class="tr-go" id="ql-trgo"' + (canRun(c) ? "" : " disabled") + ">" + c.icon("Translate", 18, "bold") + c.esc(c.t(scope === "document" ? "tr.docRun" : "tr.run")) + "</button>";
   if (scope === "document" && !inWord) h += '<p class="tr-hint">' + c.esc(c.t("tl.notInWord")) + "</p>";
   if (sameLang) h += '<p class="tr-hint">' + c.esc(c.t("tr.sameLang")) + "</p>";
-  return h + "</section></div>";
+  return h + "</section>" + glossaryCard(c) + "</div>";
 }
 
 function count(c: Ctx): string {
@@ -243,6 +244,7 @@ function run(c: Ctx) {
 }
 
 export function bindTranslate(c: Ctx) {
+  bindGlossary(c);
   bindPickers(c, (id, v) => {
     if (id === "trsrc") source = v as SourceLanguage;
     else target = v as TranslationLanguage;

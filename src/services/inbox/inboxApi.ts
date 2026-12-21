@@ -53,7 +53,7 @@ export const SUPPORT_MAX = 2000;
 const client = new ApiClient();
 
 /** A request with the access token; an expired one is refreshed once and the request retried. */
-async function authed<T>(path: string, lang: string, init: { method?: "GET" | "POST"; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
+export async function authed<T>(path: string, lang: string, init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
   const send = () => client.request<T>(path, { timeoutMs: 20_000, ...init, accessToken: getAccessToken() ?? undefined, lang });
   try {
     return await send();

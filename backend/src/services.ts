@@ -14,6 +14,7 @@ import { Subscriptions } from "./billing/subscriptions.js";
 import { PaymentAlerts } from "./bot/payments.js";
 import { BotUsers } from "./bot/users.js";
 import { Inbox } from "./inbox/inbox.js";
+import { Glossary } from "./me/glossary.js";
 import { Quota } from "./me/quota.js";
 import { AppSettings } from "./settings.js";
 import type { TelegramApi } from "./auth/telegram.js";
@@ -26,6 +27,8 @@ export interface Services {
   /** One device per paid app (auth/devices.ts). */
   devices: Devices;
   quota: Quota;
+  /** Term pairs translations must use (me/glossary.ts). */
+  glossary: Glossary;
   subs: Subscriptions;
   payments: Payments;
   /** The AI receipt check: reads each new receipt and approves the clean ones (billing/check.ts). */
@@ -63,6 +66,7 @@ export function makeServices(
     sessions,
     devices: new Devices(db, sessions, subs, settings),
     quota: new Quota(db, settings, subs, config.ANTHROPIC_MODEL),
+    glossary: new Glossary(db),
     subs,
     payments,
     paymentAlerts,

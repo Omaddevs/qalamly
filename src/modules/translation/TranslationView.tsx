@@ -14,6 +14,7 @@ import { insertBlocksAfterSelection, readSelectionText, replaceSelectionText, re
 import { copyRich } from "../chat/clipboard";
 import { parseMarkdown } from "../chat/markdown";
 import { PickerButton, type PickerItem } from "../../components/PickerButton";
+import { GlossaryCard } from "./GlossaryCard";
 import type { Scope } from "../../types/scope";
 import {
   languageLabelKey, swapLanguages, TRANSLATION_LANGUAGES, MAX_SOURCE_CHARS,
@@ -263,6 +264,8 @@ export function TranslationView({ inWord = false, onOpenAccount }: { inWord?: bo
         {scope === "document" && !inWord ? <p className="tr-hint">{t("tl.notInWord")}</p> : null}
         {sameLang ? <p className="tr-hint">{t("tr.sameLang")}</p> : null}
       </section>
+
+      <GlossaryCard />
 
       <ConnectionAlert compact />
     </div>

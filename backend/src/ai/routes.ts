@@ -27,6 +27,7 @@ import type { UserRow } from "../auth/users.js";
 import { productOf, type DailyKind, type Product } from "../billing/products.js";
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
+import { pickTerms } from "../me/glossary.js";
 import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
@@ -339,7 +340,9 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const signal = abortOnClose(reply);
     const texts = idx.map((i) => body.texts[i] as string);
     const chars = texts.reduce((n, t) => n + t.length, 0);
-    const out = await metered(req, translateCost(texts), signal, (ai) => ai.translate({ ...body, texts }, { signal }), productOf(req),
+    const out = await metered(req, translateCost(texts), signal, (ai, user) => ai.translate(
+      { ...body, texts, glossary: pickTerms(s.glossary.list(user.id), texts, body.source, body.target) }, { signal },
+    ), productOf(req),
       { kind: "translate", chars });
     const translations = [...body.texts];
     idx.forEach((i, k) => (translations[i] = out.translations[k] as string));

@@ -109,8 +109,8 @@ describe("saved plans", () => {
     const db = openDb(":memory:");
     db.prepare("INSERT INTO app_settings VALUES ('plans', ?, '')").run(JSON.stringify({ word: plan(80), excel: plan(100) }));
     const v = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-    // Back to before the plans' new units (the last migration but two): both later unit changes apply.
-    db.exec(`DROP TABLE daily_chars; DROP TABLE ai_spend; DROP TABLE bot_users; ALTER TABLE payments DROP COLUMN bot_messages; PRAGMA user_version = ${v - 3}`);
+    // Back to before the plans' new units (the last migration but three): both later unit changes apply.
+    db.exec(`DROP TABLE glossary; DROP TABLE daily_chars; DROP TABLE ai_spend; DROP TABLE bot_users; ALTER TABLE payments DROP COLUMN bot_messages; PRAGMA user_version = ${v - 4}`);
     migrate(db);
     const out = JSON.parse((db.prepare("SELECT value FROM app_settings WHERE key = 'plans'").get() as { value: string }).value);
     expect(out.word.tiers).toMatchObject({ basic: { monthlyUnits: 65 }, standard: { monthlyUnits: 160 }, pro: { monthlyUnits: 355 } });

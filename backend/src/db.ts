@@ -415,6 +415,17 @@ const MIGRATIONS: string[] = [
      WHERE key = 'plans' AND json_extract(value, '$.word.tiers.basic.price') = 49000 AND json_extract(value, '$.word.tiers.basic.monthlyUnits') = 90 AND json_extract(value, '$.word.tiers.standard.price') = 99000 AND json_extract(value, '$.word.tiers.standard.monthlyUnits') = 185 AND json_extract(value, '$.word.tiers.pro.price') = 199000 AND json_extract(value, '$.word.tiers.pro.monthlyUnits') = 380;
    UPDATE app_settings SET value = json_set(value, '$.excel.tiers.basic.monthlyUnits', 65, '$.excel.tiers.standard.monthlyUnits', 160, '$.excel.tiers.pro.monthlyUnits', 355)
      WHERE key = 'plans' AND json_extract(value, '$.excel.tiers.basic.price') = 49000 AND json_extract(value, '$.excel.tiers.basic.monthlyUnits') = 90 AND json_extract(value, '$.excel.tiers.standard.price') = 99000 AND json_extract(value, '$.excel.tiers.standard.monthlyUnits') = 185 AND json_extract(value, '$.excel.tiers.pro.price') = 199000 AND json_extract(value, '$.excel.tiers.pro.monthlyUnits') = 380;`,
+  // The user's glossary: term pairs translations must use (me/glossary.ts).
+  `CREATE TABLE glossary (
+     id          TEXT PRIMARY KEY,
+     user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     source      TEXT NOT NULL,
+     source_lang TEXT NOT NULL,
+     target      TEXT NOT NULL,
+     target_lang TEXT NOT NULL,
+     updated_at  TEXT NOT NULL
+   );
+   CREATE INDEX glossary_user ON glossary(user_id, updated_at);`,
 ];
 
 export function migrate(db: Db): void {

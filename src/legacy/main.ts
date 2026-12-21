@@ -40,6 +40,7 @@ import { bindTemplates, resetTemplates, templatesView } from "./templates";
 import { bindWriter, resetWriter, writerView } from "./writer";
 import { applyActions, cardHtml, CARD_CSS, readActions, readOutline, type Outline } from "./wordchat";
 import { bindProblem, closeMenus, describe, problemHtml, UI_CSS, wrapText, type Problem } from "./ui";
+import { resetGlossary } from "./glossary";
 import { bindTranslate, resetTranslate, translateView } from "./translate";
 import { bindTranslit, syncAutoConvert, translitView } from "./translit";
 import { wrote } from "./autoconvert";
@@ -1716,6 +1717,7 @@ function logout(done: () => void) {
   chatImages = {};
   resetWriter();
   resetTranslate();
+  resetGlossary();
   resetReview();
   resetXTranslate();
   resetFormulas();

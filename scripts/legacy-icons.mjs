@@ -19,14 +19,14 @@ const NAMES = [
   "Wallet", "Receipt", "Users", "Package", "CalendarCheck", "Bank", "ListChecks", "ChartLineUp",
   "CloudCheck", "CloudSlash", "CaretDown", "GearSix", "UserCircle", "Layout", "MagicWand", "ArrowUp", "ShieldCheck",
   "Globe", "Key", "PaperPlaneTilt", "FloppyDiskBack", "Eye", "LockSimple", "NotePencil", "X", "FileImage", "FilePdf",
-  "WarningCircle", "CircleNotch", "Lightning",
+  "WarningCircle", "CircleNotch", "Lightning", "BookBookmark", "Plus",
 ];
 const DUO = new Set([
   "ChatCircleDots", "Translate", "TextAa", "Function", "PenNib", "TextAUnderline", "SealCheck", "Crown", "FilePlus", "FileText",
   "Paragraph", "ClockCounterClockwise", "Bell", "Table", "Broom", "PaintBrush",
   "Wallet", "Receipt", "Users", "Package", "CalendarCheck", "Bank", "ListChecks", "ChartLineUp", "Hourglass",
   "CloudCheck", "CloudSlash", "GearSix", "UserCircle", "Layout", "MagicWand", "ShieldCheck", "Sparkle", "Key", "PaperPlaneTilt",
-  "FloppyDiskBack", "Eye", "FileImage", "FilePdf", "Globe", "LockSimple",
+  "FloppyDiskBack", "Eye", "FileImage", "FilePdf", "Globe", "LockSimple", "BookBookmark",
 ]);
 
 /** Weights besides regular and duotone, as the React views use them (weight="bold" / "fill"). */

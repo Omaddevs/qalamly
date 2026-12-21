@@ -11,6 +11,11 @@ const MESSAGES = {
   VALIDATION: {
     uz: "Maʼlumotlar notoʻgʻri: {details}", en: "Invalid data: {details}", ru: "Неверные данные: {details}",
   },
+  GLOSSARY_FULL: {
+    uz: "Glossariy toʻldi: {limit} ta atama. Yangisini qoʻshish uchun keraksizini oʻchiring yoki obuna oling.",
+    en: "The glossary is full: {limit} terms. Delete one you don't need or subscribe to add more.",
+    ru: "Глоссарий заполнен: {limit} терминов. Удалите ненужный или оформите подписку.",
+  },
   NOT_FOUND: { uz: "Topilmadi.", en: "Not found.", ru: "Не найдено." },
   HISTORY_SYNC_OFF: {
     uz: "Tarixni sinxronlash oʻchirilgan.", en: "History sync is off.", ru: "Синхронизация истории выключена.",
