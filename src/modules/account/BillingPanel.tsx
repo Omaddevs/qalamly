@@ -133,6 +133,10 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
           <small>{t("bl.planLine", { tier: t(`bl.tier.${tierId}` as MessageKey), units: formatSom(period?.units ?? 0), days: period?.days ?? plan.periodDays })}</small>
         </span>
       </div>
+      {/* Only on the dev server (dropped from the build): its receipts stay in the local database. */}
+      {import.meta.env.DEV ? (
+        <div className="tl-notice error" role="alert"><XCircle size={16} weight="fill" /><span>SINOV NUSXASI (localhost): çek qalamly.uz admin paneliga bormaydi.</span></div>
+      ) : null}
       {renewing ? <p className="bl-hint">{t("bl.renewHint")}</p> : null}
 
       {!billing.cards.length ? (
