@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/fonts.css?v=3">
   <link rel="stylesheet" href="assets/site.css?v=8">
-  <link rel="stylesheet" href="assets/doc.css?v=2">
+  <link rel="stylesheet" href="assets/doc.css?v=3">
   <link rel="stylesheet" href="assets/page.css?v=3">
   <link rel="stylesheet" href="assets/guide.css?v=4">
 </head>
@@ -45,7 +45,15 @@
     <nav class="d-links" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu">
       <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <div class="nav-drop">
+        <a class="nav-drop-btn" href="install.html" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.install">Oʻrnatish</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <div class="nav-drop-menu" hidden>
+          <p data-i18n="in.menu">Instruksiya</p>
+          <a href="install.html"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span><em data-i18n="d.soon">Tez orada</em></a>
+        </div>
+      </div>
       <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="support.html" class="here" aria-current="page" data-i18n="ft.support">Yordam markazi</a>
     </nav>
@@ -67,7 +75,10 @@
   <div class="mobile-menu" id="mobile-menu">
       <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="install.html" data-i18n="in.nav">Oʻrnatish instruksiyasi</a>
+      <a class="mm-app" href="install.html"><img src="assets/apps/word.png" alt="">Word</a>
+      <a class="mm-app" href="install.html?app=excel"><img src="assets/apps/excel.png" alt="">Excel</a>
+      <a class="mm-app" href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt="">PowerPoint<small data-i18n="d.soon">Tez orada</small></a>
       <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="support.html" class="here" aria-current="page" data-i18n="ft.support">Yordam markazi</a>
   </div>
@@ -85,6 +96,7 @@
   <!-- ─────────── O'zbekcha ─────────── -->
   <article data-lang="uz" class="on" lang="uz">
     <h3>Plaginni oʻrnatish</h3>
+    <p><a class="btn btn-brand" href="install.html">Video instruksiyani ochish</a></p>
     <p>Hozircha qalamly kichik fayl (manifest) orqali oʻrnatiladi: u Word va Excel'ga qalamly tugmasini qoʻshadi. Dastur oʻrnatilmaydi, administrator huquqi kerak emas.</p>
     <ol>
       <li><b>Windows:</b> <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> faylini yuklab oling va iki marta bosing. Bitta fayl Word va Excel'ga birdaniga qoʻshadi. Keyin ikkalasini toʻliq yopib, qayta oching.</li>
@@ -127,9 +139,9 @@
         <li>Papkaning tarmoq manzilini kiriting (masalan, <code>\\KOMPYUTER\qalam</code>), <b>Katalog qoʻshish</b> ni bosing va <b>Menyuda koʻrsatish</b> belgisini qoʻying.</li>
         <li>Ilovani qayta oching: <b>Qoʻshish</b> → <b>Mening qoʻshimchalarim</b> → <b>Umumiy papka</b> (Shared Folder) → <b>qalamly</b> → <b>Qoʻshish</b>.</li>
       </ol>
-    </details>
     <p id="video" style="margin-top:14px">Windows'dagi Word va Excel uchun qoʻlda qoʻshishni boshidan oxirigacha videoda koʻrsatdik — Word yoki Excel'ni tanlang va <b>▶</b> ni bosing. Istalgan qadamni roʻyxatdan bosib, shu joydan koʻrishingiz mumkin.</p>
     <div class="wg" data-wg></div>
+    </details>
 
     <h3>Obuna va toʻlov</h3>
     <p>Har bir ilovada haftasiga maʼlum miqdorda bepul AI soʻrov beriladi. Koʻproq kerak boʻlsa — obuna oling. Word va Excel obunalari alohida: bir oy, uch oy yoki bir yilga olsa boʻladi, muddat uzunroq boʻlsa arzonroq. Obuna plagin ichidagi <b>Hisob</b> → <b>Obunalar</b> boʻlimidan karta orqali toʻlanadi; toʻlov tekshirilgach (odatda bir necha soatda) obuna yoqiladi.</p>
@@ -152,6 +164,7 @@
   <!-- ─────────── Русский ─────────── -->
   <article data-lang="ru" lang="ru">
     <h3>Установка надстройки</h3>
+    <p><a class="btn btn-brand" href="install.html">Открыть видеоинструкцию</a></p>
     <p>Пока qalamly устанавливается через небольшой файл (манифест): он добавляет в Word и Excel кнопку qalamly. Программа не устанавливается, права администратора не нужны.</p>
     <ol>
       <li><b>Windows:</b> скачайте файл <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> и дважды щёлкните по нему. Один файл добавляет надстройку сразу в Word и Excel. Затем полностью закройте их и откройте снова.</li>
@@ -193,9 +206,9 @@
         <li>Введите сетевой путь к папке (например, <code>\\КОМПЬЮТЕР\qalam</code>), нажмите <b>Добавить каталог</b> и отметьте <b>Показывать в меню</b>.</li>
         <li>Перезапустите приложение: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> → <b>qalamly</b> → <b>Добавить</b>.</li>
       </ol>
-    </details>
     <p id="video-ru" style="margin-top:14px">Ручную установку в Word и Excel для Windows мы показали в видео от начала до конца — выберите Word или Excel и нажмите <b>▶</b>. Можно нажать любой шаг в списке и смотреть с него.</p>
     <div class="wg" data-wg></div>
+    </details>
     <h3>Подписка и оплата</h3>
     <p>В каждом приложении есть бесплатные AI-запросы на неделю. Если нужно больше — оформите подписку. Подписки на Word и Excel отдельные: их можно взять на месяц, три месяца или год — чем дольше срок, тем дешевле. Оплата картой в самой надстройке: <b>Аккаунт</b> → <b>Подписки</b>; после проверки платежа (обычно за несколько часов) подписка включается.</p>
     <h3>Решение проблем</h3>
@@ -215,6 +228,7 @@
   <!-- ─────────── English ─────────── -->
   <article data-lang="en" lang="en">
     <h3>Installing the add-in</h3>
+    <p><a class="btn btn-brand" href="install.html">Open the video guide</a></p>
     <p>For now qalamly is installed with a small file (a manifest) that adds the qalamly button to Word and Excel. No program is installed and no administrator rights are needed.</p>
     <ol>
       <li><b>Windows:</b> download <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> and double-click it. One file adds qalamly to both Word and Excel. Then close both completely and open them again.</li>
@@ -256,9 +270,9 @@
         <li>Enter the folder's network path (for example <code>\\COMPUTER\qalam</code>), click <b>Add catalog</b> and tick <b>Show in Menu</b>.</li>
         <li>Restart the app: <b>Insert</b> → <b>My Add-ins</b> → <b>Shared Folder</b> → <b>qalamly</b> → <b>Add</b>.</li>
       </ol>
-    </details>
     <p id="video-en" style="margin-top:14px">We show the manual setup for Word and Excel on Windows from start to finish — pick Word or Excel and press <b>▶</b>. Click any step in the list to watch from there.</p>
     <div class="wg" data-wg></div>
+    </details>
     <h3>Subscription and payment</h3>
     <p>Each app comes with free AI requests every week. If you need more, take a subscription. Word and Excel are subscribed to separately: take one for a month, three months or a year — the longer, the cheaper. Pay by card inside the add-in under <b>Account</b> → <b>Subscriptions</b>; the subscription turns on once the payment is checked (usually within a few hours).</p>
     <h3>Troubleshooting</h3>
@@ -312,8 +326,8 @@
   <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
 </footer>
 
-<script src="assets/site.js?v=9" defer></script>
-<script src="assets/guide.js?v=7" defer></script>
+<script src="assets/site.js?v=10" defer></script>
+<script src="assets/guide.js?v=8" defer></script>
 <script src="assets/page.js?v=2" defer></script>
 </body>
 </html>

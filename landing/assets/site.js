@@ -364,19 +364,29 @@ document.querySelectorAll(".mobile-menu a").forEach((a) => a.addEventListener("c
   burger?.setAttribute("aria-expanded", "false");
 }));
 
-/* ───────── nav: the "Ilovalar" menu (Word, Excel, PowerPoint) ───────── */
+/* ───────── nav: "Install" opens the guides (Word, Excel, PowerPoint) ───────── */
 
 document.querySelectorAll(".nav-drop").forEach((box) => {
   const btn = box.querySelector(".nav-drop-btn");
   const menu = box.querySelector(".nav-drop-menu");
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  const mouse = matchMedia("(hover: hover)").matches;
+  // The name is a link to the guide. Without a mouse the first tap opens the menu instead.
   btn.addEventListener("click", (e) => {
+    if (mouse || !menu.hidden) return;
+    e.preventDefault();
     e.stopPropagation();
-    setOpen(menu.hidden);
-    if (!menu.hidden) menu.querySelector("a")?.focus();
+    setOpen(true);
   });
-  // Hover opens it too, on devices with a mouse.
-  if (matchMedia("(hover: hover)").matches) {
+  btn.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown") return;
+    e.preventDefault();
+    e.stopPropagation();
+    setOpen(true);
+    menu.querySelector("a")?.focus();
+  });
+  box.addEventListener("focusout", (e) => { if (!box.contains(e.relatedTarget)) setOpen(false); });
+  if (mouse) {
     let t;
     box.addEventListener("pointerenter", () => { clearTimeout(t); setOpen(true); });
     box.addEventListener("pointerleave", () => { t = setTimeout(() => setOpen(false), 160); });

@@ -12,6 +12,22 @@ html { scroll-padding-top: 108px; }
 .d-links { display: flex; align-self: stretch; gap: 4px; margin-right: auto; }
 .d-links a { display: flex; align-items: center; padding: 0 14px; font-size: 16.5px; font-weight: 500; text-decoration: none; box-shadow: inset 0 0 0 var(--word); transition: box-shadow .2s; }
 .d-links a:hover, .d-links a.here { box-shadow: inset 0 -4px 0 var(--word); }
+/* "Install" opens the guides: one per app */
+.d-links .nav-drop { display: flex; }
+.d-links .nav-drop-btn { gap: 6px; height: auto; border-radius: 0; color: inherit; }
+.d-links .nav-drop-btn:hover, .d-links .nav-drop-btn[aria-expanded="true"] { background: none; box-shadow: inset 0 -4px 0 var(--word); }
+.d-links .nav-drop-menu { top: 100%; width: 316px; padding: 8px; border-radius: 0 0 16px 16px; z-index: 10; }
+.d-links .nav-drop-menu > p { padding: 8px 12px 6px; font-size: 13.5px; font-weight: 600; color: #5b616b; }
+.d-links .nav-drop-menu a { gap: 14px; padding: 12px; border-radius: 11px; box-shadow: none; }
+.d-links .nav-drop-menu a:hover, .d-links .nav-drop-menu a:focus-visible { background: #f1f3f6; box-shadow: none; }
+.d-links .nav-drop-menu img { width: 38px; height: 38px; }
+.d-links .nav-drop-menu a > span { flex: 1; }
+.d-links .nav-drop-menu b { font-size: 16.5px; line-height: 1.25; }
+.d-links .nav-drop-menu small { font-size: 13.5px; line-height: 1.35; color: #5b616b; }
+.d-links .nav-drop-menu em { flex: none; padding: 3px 9px; border-radius: 999px; background: #e3e6eb; font-size: 12.5px; font-style: normal; font-weight: 600; color: #4a505a; }
+.d-nav .mobile-menu a.mm-app { padding: 11px 0 11px 14px; font-size: 17px; }
+.d-nav .mobile-menu a.mm-app img { width: 26px; height: 26px; }
+.d-nav .mobile-menu a.mm-app small { margin-left: auto; color: #5b616b; }
 .d-nav .lang-btn { height: 44px; font-size: 15px; }
 .d-nav .btn { height: 44px; font-size: 16px; box-shadow: none; }
 .d-nav .burger { display: none; width: 44px; height: 44px; place-items: center; }

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>qalamly'ni Word va Excel'ga o'rnatish: video instruksiya</title>
+  <meta name="description" content="Video instruksiya: qalamly'ni Windows, Mac va brauzerdagi Word va Excel'ga qo'shish. Tugmalar o'zbekcha, ruscha yoki inglizcha, xuddi sizdagidek ko'rsatiladi.">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/fonts.css?v=3">
+  <link rel="stylesheet" href="assets/site.css?v=8">
+  <link rel="stylesheet" href="assets/doc.css?v=3">
+  <link rel="stylesheet" href="assets/page.css?v=3">
+  <link rel="stylesheet" href="assets/guide.css?v=4">
+  <link rel="stylesheet" href="assets/install.css?v=1">
+</head>
+<body class="d p in">
+<a class="skip" href="#main" data-i18n="skip">Asosiy qismga oʻtish</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="nib-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
+  <symbol id="nib" viewBox="-8 -8 216 366">
+    <path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>
+    <path d="M40 152q20-24 40 0M114 142q20-24 40 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
+    <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="nb" viewBox="-8 -8 216 366">
+    <path d="M30 12C80 2 140 0 170 6c16 4 20 16 19 34l3 110c0 50-32 130-64 190-4 8-12 8-16 0C80 280 30 220 12 160 2 120 0 70 4 40 7 22 16 15 30 12z" fill="url(#nib-fill)" stroke="#5f6168" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M26 72C24 44 44 24 78 20" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="108" cy="230" r="9" fill="#6b6e75"/>
+    <path d="M111 250l6 76" stroke="#6b6e75" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M20.5 4.2L3.4 10.8c-1 .4-1 1.6 0 1.9l4.3 1.4 1.6 5c.3.8 1.3 1 1.9.4l2.4-2.3 4.4 3.2c.8.6 1.9.1 2.1-.9l2.6-13.9c.2-1.1-.9-1.9-1.9-1.4zM9.6 14.2l7.6-6.8-9.3 5.7" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="d-nav" id="nav">
+  <div class="d-bar">
+    <a class="wordmark" href="./" aria-label="qalamly"><svg viewBox="-8 -8 216 366" aria-hidden="true"><use href="#nib"/></svg><span class="wm-qalam" aria-hidden="true">qalam</span><span class="wm-ly" aria-hidden="true">ly</span></a>
+    <nav class="d-links" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu">
+      <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <div class="nav-drop">
+        <a class="nav-drop-btn here" aria-current="page" href="install.html" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.install">Oʻrnatish</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <div class="nav-drop-menu" hidden>
+          <p data-i18n="in.menu">Instruksiya</p>
+          <a href="install.html"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span><em data-i18n="d.soon">Tez orada</em></a>
+        </div>
+      </div>
+      <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
+    </nav>
+        <div class="lang">
+          <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Язык / Language"><svg><use href="#i-globe"/></svg><span class="lang-code">UZ</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <div class="lang-menu" role="menu" hidden>
+          <a role="menuitemradio" data-set-lang="uz" href="/install.html" hreflang="uz" lang="uz" aria-checked="true">Oʻzbekcha <b>UZ</b></a>
+          <a role="menuitemradio" data-set-lang="kaa" href="/kaa/install.html" hreflang="kaa" lang="kaa" aria-checked="false">Qaraqalpaqsha <b>QQ</b></a>
+          <a role="menuitemradio" data-set-lang="kk" href="/kk/install.html" hreflang="kk" lang="kk" aria-checked="false">Қазақша <b>KZ</b></a>
+          <a role="menuitemradio" data-set-lang="ky" href="/ky/install.html" hreflang="ky" lang="ky" aria-checked="false">Кыргызча <b>KG</b></a>
+          <a role="menuitemradio" data-set-lang="tg" href="/tg/install.html" hreflang="tg" lang="tg" aria-checked="false">Тоҷикӣ <b>TJ</b></a>
+          <a role="menuitemradio" data-set-lang="ru" href="/ru/install.html" hreflang="ru" lang="ru" aria-checked="false">Русский <b>RU</b></a>
+          <a role="menuitemradio" data-set-lang="en" href="/en/install.html" hreflang="en" lang="en" aria-checked="false">English <b>EN</b></a>
+          </div>
+          </div>
+    <a class="btn btn-primary" href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+    <button class="burger" type="button" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
+  </div>
+  <div class="mobile-menu" id="mobile-menu">
+      <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
+      <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="install.html" data-i18n="in.nav">Oʻrnatish instruksiyasi</a>
+      <a class="mm-app" href="install.html"><img src="assets/apps/word.png" alt="">Word</a>
+      <a class="mm-app" href="install.html?app=excel"><img src="assets/apps/excel.png" alt="">Excel</a>
+      <a class="mm-app" href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt="">PowerPoint<small data-i18n="d.soon">Tez orada</small></a>
+      <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
+      <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
+  </div>
+  <div class="d-rule" aria-hidden="true"><i></i></div>
+</header>
+
+<div class="d-desk">
+<main class="d-sheets" id="main">
+  <section class="d-sheet p-sheet">
+    <div class="p-file p-apps" role="group" aria-label="Word / Excel / PowerPoint"><button type="button" data-pick="app:word" aria-pressed="true"><img src="assets/apps/word.png" alt=""><span>Word</span></button><button type="button" data-pick="app:excel" aria-pressed="false"><img src="assets/apps/excel.png" alt=""><span>Excel</span></button><button type="button" data-pick="app:ppt" aria-pressed="false"><img src="assets/apps/powerpoint.png" alt=""><span>PowerPoint</span><em data-i18n="d.soon">Tez orada</em></button></div>
+    <div class="in-body">
+      <header class="p-head">
+        <h1 class="p-h1" data-i18n="in.h1">qalamly'ni <span data-app-name>Word</span>'ga <em>oʻrnatish</em></h1>
+        <p class="d-p" data-i18n="in.lead">Videoni koʻring va yonidagi qadamlarni birma-bir takrorlang.</p>
+      </header>
+      <p class="in-phone" data-i18n="in.phone">Oʻrnatishni kompyuterda qilasiz. Videoni esa shu yerda koʻrsa boʻladi.</p>
+      <div class="in-pick">
+        <div><p id="in-pc" data-i18n="in.pc">Kompyuteringiz</p><div class="in-seg" role="group" aria-labelledby="in-pc">
+          <button type="button" data-pick="os:win" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2l7.4-1v7.3H3zM11.4 4l9.6-1.4v8.9h-9.6zM3 12.5h7.4v7.3L3 18.8zM11.4 12.5H21v8.9l-9.6-1.4z" fill="currentColor"/></svg>Windows</button><button type="button" data-pick="os:mac" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>Mac</button><button type="button" data-pick="os:web" aria-pressed="false"><svg aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="inst.web">Brauzer</span></button>
+        </div></div>
+        <div><p id="in-ui" data-i18n="in.ui"><span data-app-name>Word</span>'ingiz yuqorisida nima yozilgan?</p><div class="in-seg" role="group" aria-labelledby="in-ui">
+          <button type="button" data-pick="ui:ru" aria-pressed="false" lang="ru">Главная <small>Русский</small></button><button type="button" data-pick="ui:en" aria-pressed="true" lang="en">Home <small>English</small></button><button type="button" data-pick="ui:uz" aria-pressed="false" lang="uz">Bosh sahifa <small>Oʻzbekcha</small></button>
+        </div></div>
+      </div>
+      <div class="in-main">
+        <div class="in-video"></div>
+        <div>
+        <ol class="in-steps" data-os="win">
+        <li>
+          <h3 data-i18n="in.w1.t">Faylni yuklab oling</h3>
+          <p data-i18n="in.w1.d">Bitta fayl Word va Excel uchun yetadi. Brauzer soʻrasa, <b data-u="Keep">Keep</b> ni bosing.</p>
+          <a class="btn btn-brand" href="qalamly-windows.cmd" download><svg aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="gt.w1.btn">Faylni yuklab olish</span></a>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.w2.t">Faylni iki marta bosing</h3>
+          <p data-i18n="in.w2.d"><b data-u="Downloads">Downloads</b> papkasini oching va <b>qalamly-windows.cmd</b> faylini ikki marta bosing.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.w3.t">Koʻk oyna chiqsa, ruxsat bering</h3>
+          <p data-i18n="in.w3.d">Avval <b data-u="More info">More info</b>, keyin <b data-u="Run anyway">Run anyway</b> ni bosing. Oyna chiqmasa, keyingi qadamga oʻting.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.w4.t">„Tayyor!” yozuvini kuting</h3>
+          <p data-i18n="in.w4.d">Qora oyna hammasini oʻzi qiladi va Word'ni ochadi. Word yoki Excel ochiq boʻlsa, hujjatni saqlang va <b>2</b> raqamini bosing.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.w5.t">qalamly tugmasini bosing</h3>
+          <p data-i18n="in.w5.d"><span data-app-name>Word</span>'ni oching. <b data-u="Home">Home</b> varagʻining oʻng chetida <b>qalamly</b> turadi.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        </ol>
+        <ol class="in-steps" data-os="mac" hidden>
+        <li>
+          <h3 data-i18n="in.m1.t">Faylni yuklab oling</h3>
+          <p data-i18n="in.m1.d">Bu fayl faqat <span data-app-name>Word</span> uchun.</p>
+          <a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl><svg aria-hidden="true"><use href="#i-down"/></svg><span><span data-i18n="in.dlx">Yuklab olish</span> <span data-app-file>qalamly.xml</span></span></a>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.m2.t">wef papkasini yarating</h3>
+          <p data-i18n="in.m2.d">Finder'da <b data-u="Go">Go</b> → <b data-u="Go to Folder…">Go to Folder…</b> ni bosing va shu manzilni qoʻying. Ochilgan joyda <b>wef</b> nomli papka yarating. U bor boʻlsa, shuni oching.</p>
+          <div class="in-path"><code data-app-path>~/Library/Containers/com.microsoft.Word/Data/Documents</code><button type="button" data-copy><span data-i18n="gt.copy">Manzilni nusxalash</span><span data-i18n="beta.copied" hidden>Nusxalandi</span></button></div>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.m3.t">Faylni wef papkasiga koʻchiring</h3>
+          <p data-i18n="in.m3.d"><b data-u="Downloads">Downloads</b> dagi <b data-app-file>qalamly.xml</b> faylini nusxalang va <b>wef</b> papkasiga qoʻying.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.m4.t"><span data-app-name>Word</span>'ni qayta oching</h3>
+          <p data-i18n="in.m4.d"><b>⌘ Q</b> bilan toʻliq yoping va qayta oching. Oynani yopishning oʻzi yetmaydi.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.m5.t">qalamly tugmasini bosing</h3>
+          <p data-i18n="in.m5.d"><b data-u="Insert">Insert</b> → <b data-u="My Add-ins">My Add-ins</b> ni ochib, <b>qalamly</b> ni tanlang.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        </ol>
+        <ol class="in-steps" data-os="web" hidden>
+        <li>
+          <h3 data-i18n="in.b1.t">Faylni yuklab oling</h3>
+          <p data-i18n="in.b1.d">Bu fayl faqat <span data-app-name>Word</span> uchun.</p>
+          <a class="btn btn-brand" href="manifest.xml" download="qalamly.xml" data-app-dl><svg aria-hidden="true"><use href="#i-down"/></svg><span><span data-i18n="in.dlx">Yuklab olish</span> <span data-app-file>qalamly.xml</span></span></a>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.b2.t">Brauzerda <span data-app-name>Word</span>'ni oching</h3>
+          <p data-i18n="in.b2.d"><a data-app-new href="https://word.new" target="_blank" rel="noopener">word.new</a> ni oching. Keyin <b data-u="Home">Home</b> → <b data-u="Add-ins">Add-ins</b> → <b data-u="More Add-ins">More Add-ins</b> ni bosing.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.b3.t">Faylni qoʻshing</h3>
+          <p data-i18n="in.b3.d"><b data-u="Manage My Add-ins">Manage My Add-ins</b> → <b data-u="Upload My Add-in">Upload My Add-in</b> → <b data-u="Browse…">Browse…</b> ni bosing. Yuklab olgan faylni tanlang va <b data-u="Upload">Upload</b> ni bosing.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        <li>
+          <h3 data-i18n="in.b4.t">qalamly tugmasini bosing</h3>
+          <p data-i18n="in.b4.d"><b data-u="Home">Home</b> varagʻida <b>qalamly</b> paydo boʻladi.</p>
+          <button type="button" data-i18n="in.watch">Videoda koʻrish</button>
+        </li>
+        </ol>
+        </div>
+      </div>
+      <section class="in-tips">
+        <h2 data-i18n="in.tips">Boshqacha chiqdimi?</h2>
+        <details><summary><span data-i18n="in.q1">Brauzer faylni yuklamadi</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="in.a1">Yuklanmalar roʻyxatida fayl yonidagi <b>⋯</b> ni bosing va <b data-u="Keep">Keep</b> ni tanlang.</p></details>
+        <details><summary><span data-i18n="in.q2">Koʻk oynada ruxsat berish tugmasi yoʻq</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="in.a2">Avval <b data-u="More info">More info</b> yozuvini bosing: tugma shundan keyin chiqadi. Baribir chiqmasa, kompyuteringiz bunday fayllarga ruxsat bermaydi. Unda yuqoridan <b>Brauzer</b> usulini tanlang.</p></details>
+        <details><summary><span data-i18n="in.q3">qalamly tugmasi koʻrinmayapti</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="in.a3">Word va Excel'ni toʻliq yoping va qayta oching. Yordam bermasa, faylni yana bir marta ishga tushiring.</p></details>
+        <details><summary><span data-i18n="in.q4">Mendagi tugmalar boshqacha nomlangan</span><svg aria-hidden="true"><use href="#i-chev"/></svg></summary><p data-i18n="in.a4">Nomlar Office versiyasiga qarab biroz farq qiladi, joyi esa bir xil. Yuqoridan boshqa tilni tanlab koʻring.</p></details>
+        <div class="in-help"><a class="btn btn-primary" href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg><span data-i18n="pg.ask.btn">Telegram orqali yozish</span></a><a class="btn btn-soft" href="support.html" data-i18n="ft.support">Yordam markazi</a></div>
+      </section>
+    </div>
+    <div class="in-soon" hidden>
+      <header class="p-head"><h2 class="p-h1" data-i18n="in.soon.t">PowerPoint tez orada</h2><p class="d-p" data-i18n="in.soon.p">Hozircha qalamly Word va Excel ichida ishlaydi. PowerPoint tayyor boʻlganda instruksiyasi shu yerda chiqadi.</p><a class="btn btn-primary" href="install.html" data-i18n="in.soon.b">Word instruksiyasini koʻrish</a></header>
+    </div>
+  </section>
+</main>
+</div>
+<div class="in-say" hidden><span data-k="bit" data-i18n="in.bit">Word va Excel uchun AI yordamchi</span><span data-k="dl" data-i18n="gt.w1.btn">Faylni yuklab olish</span></div>
+
+<footer class="d-foot">
+  <nav aria-label="Sahifalar" data-i18n-attr="aria-label:d.a.pages">
+    <a href="./" data-i18n="doc.back">Bosh sahifa</a>
+    <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
+    <a href="https://t.me/qalamai_uz" target="_blank" rel="noopener" data-i18n="ft.channel">Telegram kanal</a>
+    <a href="privacy.html" data-i18n="ft.privacy">Maxfiylik siyosati</a>
+    <a href="terms.html" data-i18n="ft.terms">Foydalanish shartlari</a>
+  </nav>
+  <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
+</footer>
+
+<script src="assets/site.js?v=10" defer></script>
+<script src="assets/guide.js?v=8" defer></script>
+<script src="assets/install.js?v=1" defer></script>
+</body>
+</html>

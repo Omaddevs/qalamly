@@ -532,10 +532,12 @@
   const dur = (s) => ({ m: 650, c: 300, r: 300, d: 450, key: 950, w: s[1] || 0, t: 300 + (s[3] || 110) * (s[2] || "").length }[s[0]] || 0);
 
   /* ─── player ─── */
-  function mount(root) {
+  /* `ext` (install.js) brings its own scenes and captions and picks the app, the system and the language
+     of the simulated screen: { app(), mac(), ui(), scenes(c), steps(), loc(el), onStep(i), onEnd() }. */
+  function mount(root, ext) {
     const lang = (root.closest("[lang]") || document.documentElement).getAttribute("lang") || "uz";
     const os = root.dataset.wg === "mac" ? "mac" : "win";
-    const L = Object.assign({}, TX[lang] || TX.uz, os === "mac" ? (MX[lang] || MX.uz) : {});
+    let L = Object.assign({}, TX[lang] || TX.uz, os === "mac" ? (MX[lang] || MX.uz) : {});
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
     const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor"/></svg>';
     const REPLAY = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -550,6 +552,8 @@
     const $ = (s) => root.querySelector(s);
     const frame = $(".wg-frame"), screen = $(".wg-screen"), big = $(".wg-big"), pp = $(".wg-pp"), bar = $(".wg-bar"), time = $(".wg-time"), chs = $(".wg-ch");
     screen.classList.toggle("macos", os === "mac");
+    if (ext) root.classList.add("ext");
+    const loc = (el) => ext && ext.loc(el);
     let scale = 1, app = "word", list = [], durs = [], total = 0;
     let si = 0, inT = 0, playing = false, started = false, ended = false, token = 0;
     let cx = 400, cy = 250, cur, keyBox;
@@ -577,8 +581,13 @@
     const fill = (s) => s.replace(/\{app\}/g, app === "word" ? "Word" : "Excel").replace(/\{file\}/g, app === "word" ? "qalamly.xml" : "qalamly-excel.xml").replace(/\{btn\}/g, L.btn[app]);
 
     function build() {
+      if (ext) {
+        app = ext.app();
+        L = Object.assign({}, L, TX[ext.ui()] || TX.en, { steps: ext.steps() });
+        screen.classList.toggle("macos", ext.mac());
+      }
       const c = { app, A: app === "word" ? "Word" : "Excel", file: app === "word" ? "qalamly.xml" : "qalamly-excel.xml", L };
-      list = os === "mac" ? macScenes(c) : scenes(c);
+      list = ext ? ext.scenes(c) : os === "mac" ? macScenes(c) : scenes(c);
       durs = list.map((s) => PAD_IN + PAD_OUT + s.steps.reduce((a, x) => a + dur(x), 0));
       total = durs.reduce((a, b) => a + b, 0);
       bar.innerHTML = durs.map((d) => `<span style="flex:${d}"><i></i></span>`).join("");
@@ -587,11 +596,13 @@
 
     function render(i) {
       screen.innerHTML = list[i].html + '<div class="wg-key"></div><svg class="wg-cur" viewBox="0 0 20 26"><path d="M2 2v19l5-4.5 3.4 7.3 3-1.4-3.3-7.1H17z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+      loc(screen);
       cur = screen.querySelector(".wg-cur"); keyBox = screen.querySelector(".wg-key");
       place();
       $(".wg-cap b").textContent = `${i + 1}/${list.length}`;
       $(".wg-cap span").innerHTML = fill(L.steps[i][1]);
       chs.querySelectorAll("li").forEach((li, j) => { li.classList.toggle("on", j === i); li.classList.toggle("done", j < i); });
+      if (ext) ext.onStep(i, started);
     }
     const place = () => { cur.style.transform = `translate(${cx - 2}px,${cy - 2}px)`; };
 
@@ -658,7 +669,7 @@
         case "off": el.classList.remove("on"); break;
         case "cl": el.classList.toggle(b, c2 !== false); break;
         case "one": for (const x of el.parentElement.children) x.classList.toggle(b, x === el); break;
-        case "txt": el.innerHTML = b; break;
+        case "txt": el.innerHTML = b; loc(el); break;
         case "t": {
           el.innerHTML = '<span class="caret"></span>';
           await span(300);
@@ -711,6 +722,7 @@
         setPlaying(false); paint();
         big.classList.add("replay"); big.firstChild.innerHTML = REPLAY;
         chs.querySelectorAll("li").forEach((li) => { li.classList.remove("on"); li.classList.add("done"); });
+        if (ext) ext.onEnd();
       } catch (e) { if (e !== STOP) throw e; }
     }
 
@@ -750,8 +762,10 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && root.classList.contains("max")) setMax(false); });
 
     reset();
+    return { play: runFrom, reset };
   }
 
-  const init = () => document.querySelectorAll("[data-wg]").forEach(mount);
+  window.qalamGuide = { mount, expand, desk, menu, view, item, explorer, crumb, office, officeBody, macScenes, NIB, ICON_DOWN };
+  const init = () => document.querySelectorAll("[data-wg]").forEach((el) => mount(el));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

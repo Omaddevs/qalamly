@@ -9,12 +9,14 @@ folder per language: `/kaa/` (Karakalpak), `/kk/`, `/ky/`, `/tg/`, `/ru/`, `/en/
 |---|---|
 | `index.html` | Landing page |
 | `privacy.html` | Privacy policy (AppSource requires one) |
+| `install.html` | Install guide with video, opened from the menu (`?app=excel`, `?app=ppt`, `&os=win`, `mac` or `web`). Its texts are the `in.*` keys |
 | `support.html` | Install guide, beta manifest instructions, troubleshooting (AppSource requires a support URL) |
 | `assets/site.js` | Language menu, product mock, tabs, install buttons, prices |
 | `texts.mjs` | Russian and English texts (build only, not published) |
 | `texts/*.mjs` | Karakalpak, Kazakh, Kyrgyz and Tajik: titles, texts and the support, privacy and terms documents, one file per language (build only) |
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/doc.js`, `assets/doc.css` | The landing page: it is a document that qalamly edits. The first sheet turns into Word, Excel and PowerPoint; the pane's buttons change the page itself. Texts the script says are at its top (`SAYS`) |
+| `assets/install.js`, `assets/install.css` | The guide's choices and its Windows and browser videos, played by `assets/guide.js`. `WORDS` holds what Office and Windows call each button in Russian and Uzbek; a `data-u` in a text is a button's English name and is shown in the visitor's Office language |
 | `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
 | `assets/page.js`, `assets/page.css` | Support, privacy, terms and 404 in the landing's look: a Word sheet on the desk, the dark pane holds the contents and its pen sits on the section being read. The script cuts each article into sections at its `h3`s, so the per-language documents in `texts/` need no special markup. New texts are the `pg.*` keys |
 
@@ -24,7 +26,7 @@ The other languages are in `texts/<code>.mjs`. When a text changes, change it in
 stops the build, an outdated one does not.
 
 To add a language: a file in `texts/`, its lines at the top of `scripts/build-site.mjs`, `LANGS` in `assets/site.js`,
-`SAYS` in `assets/doc.js`, `TX` and `MX` in `assets/guide.js`, the menu in the four pages, `assets/og-<code>.png`,
+`SAYS` in `assets/doc.js`, `TX` and `MX` in `assets/guide.js`, the menu in the five pages, `assets/og-<code>.png`,
 and the redirect in `deploy/nginx.conf`.
 
 ## Search engines

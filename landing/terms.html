@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/fonts.css?v=3">
   <link rel="stylesheet" href="assets/site.css?v=8">
-  <link rel="stylesheet" href="assets/doc.css?v=2">
+  <link rel="stylesheet" href="assets/doc.css?v=3">
   <link rel="stylesheet" href="assets/page.css?v=3">
 </head>
 <body class="d p">
@@ -44,7 +44,15 @@
     <nav class="d-links" aria-label="Menyu" data-i18n-attr="aria-label:d.a.menu">
       <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <div class="nav-drop">
+        <a class="nav-drop-btn" href="install.html" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.install">Oʻrnatish</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <div class="nav-drop-menu" hidden>
+          <p data-i18n="in.menu">Instruksiya</p>
+          <a href="install.html"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span><em data-i18n="d.soon">Tez orada</em></a>
+        </div>
+      </div>
       <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
     </nav>
@@ -66,7 +74,10 @@
   <div class="mobile-menu" id="mobile-menu">
       <a href="./#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="./#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
-      <a href="./#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="install.html" data-i18n="in.nav">Oʻrnatish instruksiyasi</a>
+      <a class="mm-app" href="install.html"><img src="assets/apps/word.png" alt="">Word</a>
+      <a class="mm-app" href="install.html?app=excel"><img src="assets/apps/excel.png" alt="">Excel</a>
+      <a class="mm-app" href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt="">PowerPoint<small data-i18n="d.soon">Tez orada</small></a>
       <a href="./#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="support.html" data-i18n="ft.support">Yordam markazi</a>
   </div>
@@ -298,7 +309,7 @@
   <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
 </footer>
 
-<script src="assets/site.js?v=9" defer></script>
+<script src="assets/site.js?v=10" defer></script>
 <script src="assets/page.js?v=2" defer></script>
 </body>
 </html>

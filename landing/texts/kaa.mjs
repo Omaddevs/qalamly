@@ -4,12 +4,64 @@ import { CMD_Z, CTRL_Z, EXCEL_NEW, MAC_CACHE, TG, WEF_EXCEL, WEF_WORD, WIN_CACHE
 
 export const meta = {
   "index.html": ["Word hám Excel ushın AI járdemshi: awdarma, formulalar | qalamly", "Word hám Excel ishindegi AI járdemshi: tekstti awdaradı, qátelerdi dúzetedi, hújjet jazadı, formula qoyadı hám diagramma sızadı. Biypul baslań."],
+  "install.html": ["Word hám Excel'ge qalamly ornatıw: video qollanba", "Video qollanba: qalamly plaginin Windows, Mac hám brauzerdegi Word hám Excel'ge qosıw. Túymeler rus, inglis yamasa ózbek tilinde kórsetiledi."],
   "support.html": ["qalamly'di Word hám Excel'ge ornatıw — járdem", "qalamly plaginin Windows, Mac hám brauzerdegi Word hám Excel'ge ornatıw: qádemli hám video qollanba, mashqalalardı sheshiw, jazılıw hám tólem."],
   "privacy.html": ["Qupıyalıq siyasatı — qalamly", "Word hám Excel ushın qalamly plagininiń qupıyalıq siyasatı: qanday maǵlıwmatlar jıynaladı, ne ushın kerek hám qansha waqıt saqlanadı."],
   "terms.html": ["Paydalanıw shártleri — qalamly", "Word hám Excel ushın qalamly plagininen paydalanıw shártleri: akkaunt, jazılıw, tólem hám puldı qaytarıw."],
 };
 
 export const t = {
+  "in.menu": "Qollanba",
+  "in.menu.d": "Ornatıw qollanbası",
+  "in.nav": "Ornatıw qollanbası",
+  "in.h1": "qalamly <em>ornatıw</em>: <span data-app-name>Word</span>",
+  "in.lead": "Videonı kóriń hám janındaǵı qádemlerdi birim-birim tákirarlań.",
+  "in.pc": "Kompyuterińiz",
+  "in.ui": "<span data-app-name>Word</span> joqarısında ne jazılǵan?",
+  "in.watch": "Videoda kóriw",
+  "in.bit": "Word hám Excel ushın AI járdemshi",
+  "in.dlx": "Júklep alıw",
+  "in.phone": "Ornatıw kompyuterde islenedi. Videonı bolsa usı jerde kóriwge boladı.",
+  "in.soon.t": "PowerPoint jaqında",
+  "in.soon.p": "Házirshe qalamly Word hám Excel ishinde isleydi. PowerPoint tayar bolǵanda qollanbası usı jerde shıǵadı.",
+  "in.soon.b": "Word qollanbasın ashıw",
+  "in.tips": "Basqasha shıqtı ma?",
+  "in.w1.t": "Fayldı júklep alıń",
+  "in.w1.d": "Bir fayl Word hám Excel ushın jetedi. Brauzer sorasa, <b data-u=\"Keep\">Keep</b> túymesin basıń.",
+  "in.w2.t": "Fayldı eki márte basıń",
+  "in.w2.d": "<b data-u=\"Downloads\">Downloads</b> papkasın ashıń hám <b>qalamly-windows.cmd</b> faylın eki márte basıń.",
+  "in.w3.t": "Kók ayna shıqsa, ruqsat beriń",
+  "in.w3.d": "Aldın <b data-u=\"More info\">More info</b>, keyin <b data-u=\"Run anyway\">Run anyway</b> túymesin basıń. Ayna shıqpasa, keyingi qádemge ótiń.",
+  "in.w4.t": "«Tayyor!» jazıwın kútiń",
+  "in.w4.d": "Qara ayna hámmesin ózi isleydi hám Word qosımshasın ashadı. Word yamasa Excel ashıq bolsa, hújjetti saqlań hám <b>2</b> sanın basıń.",
+  "in.w5.t": "qalamly túymesin basıń",
+  "in.w5.d": "<span data-app-name>Word</span> qosımshasın ashıń. <b>qalamly</b> túymesi <b data-u=\"Home\">Home</b> betiniń oń shetinde turadı.",
+  "in.m1.t": "Fayldı júklep alıń",
+  "in.m1.d": "Bul fayl tek <span data-app-name>Word</span> ushın.",
+  "in.m2.t": "wef papkasın jaratıń",
+  "in.m2.d": "Finder'de <b data-u=\"Go\">Go</b> → <b data-u=\"Go to Folder…\">Go to Folder…</b> basıń hám usı mánzildi qoyıń. Ashılǵan jerde <b>wef</b> atlı papka jaratıń. Ol bar bolsa, sonı ashıń.",
+  "in.m3.t": "Fayldı wef papkasına kóshiriń",
+  "in.m3.d": "<b data-u=\"Downloads\">Downloads</b> papkasındaǵı <b data-app-file>qalamly.xml</b> faylın kóshirip, <b>wef</b> papkasına qoyıń.",
+  "in.m4.t": "<span data-app-name>Word</span> qosımshasın qayta ashıń",
+  "in.m4.d": "<b>⌘ Q</b> menen tolıq jabıń hám qayta ashıń. Aynanı jabıwdıń ózi jetpeydi.",
+  "in.m5.t": "qalamly túymesin basıń",
+  "in.m5.d": "<b data-u=\"Insert\">Insert</b> → <b data-u=\"My Add-ins\">My Add-ins</b> ashıp, <b>qalamly</b> tańlań.",
+  "in.b1.t": "Fayldı júklep alıń",
+  "in.b1.d": "Bul fayl tek <span data-app-name>Word</span> ushın.",
+  "in.b2.t": "Brauzerde <span data-app-name>Word</span> ashıń",
+  "in.b2.d": "<a data-app-new href=\"https://word.new\" target=\"_blank\" rel=\"noopener\">word.new</a> ashıń. Keyin <b data-u=\"Home\">Home</b> → <b data-u=\"Add-ins\">Add-ins</b> → <b data-u=\"More Add-ins\">More Add-ins</b> basıń.",
+  "in.b3.t": "Fayldı qosıń",
+  "in.b3.d": "<b data-u=\"Manage My Add-ins\">Manage My Add-ins</b> → <b data-u=\"Upload My Add-in\">Upload My Add-in</b> → <b data-u=\"Browse…\">Browse…</b> basıń. Júklep alǵan fayldı tańlań hám <b data-u=\"Upload\">Upload</b> basıń.",
+  "in.b4.t": "qalamly túymesin basıń",
+  "in.b4.d": "<b data-u=\"Home\">Home</b> betinde <b>qalamly</b> payda boladı.",
+  "in.q1": "Brauzer fayldı júklemedi",
+  "in.a1": "Júklengenler diziminde fayl janındaǵı <b>⋯</b> basıń hám <b data-u=\"Keep\">Keep</b> tańlań.",
+  "in.q2": "Kók aynada ruqsat beriw túymesi joq",
+  "in.a2": "Aldın <b data-u=\"More info\">More info</b> jazıwın basıń: túyme sonnan keyin shıǵadı. Sonda da shıqpasa, kompyuterińiz bunday fayllarǵa ruqsat bermeydi. Onda joqarıdan <b>Brauzer</b> usılın tańlań.",
+  "in.q3": "qalamly túymesi kórinbey atır",
+  "in.a3": "Word hám Excel qosımshaların tolıq jabıń hám qayta ashıń. Járdem bermese, fayldı jáne bir márte iske túsiriń.",
+  "in.q4": "Mende túymeler basqasha atalǵan",
+  "in.a4": "Atlar Office versiyasına qarap azmaz ózgeshe boladı, ornı bolsa birdey. Joqarıdan basqa tildi tańlap kóriń.",
   "d.nav.use": "Qalay isletiledi",
   "d.a.menu": "Menyu",
   "d.a.app": "Qosımsha",
@@ -182,6 +234,7 @@ export const t = {
 export const docs = {
   "support.html": `
     <h3>Plagindi ornatıw</h3>
+    <p><a class="btn btn-brand" href="install.html">Video qollanbanı ashıw</a></p>
     <p>Házirshe qalamly kishkene fayl (manifest) arqalı ornatıladı: ol Word hám Excel'ge qalamly túymesin qosadı. Baǵdarlama ornatılmaydı, administrator huqıqı kerek emes.</p>
     <ol>
       <li><b>Windows:</b> <a href="qalamly-windows.cmd" download><b>qalamly-windows.cmd</b></a> faylın júklep alıń hám eki márte basıń. Bir fayl Word hám Excel'ge birden qosadı. Keyin ekewin de tolıq jabıp, qayta ashıń.</li>
@@ -224,9 +277,9 @@ export const docs = {
         <li>Papkanıń tarmaqtaǵı mánzilin kirgiziń (mısalı, <code>\\\\KOMPYUTER\\qalam</code>), <b>Добавить каталог</b> (Add catalog) tı basıń hám <b>Показывать в меню</b> (Show in Menu) belgisin qoyıń.</li>
         <li>Qosımshanı qayta ashıń: <b>Вставка</b> → <b>Мои надстройки</b> → <b>Общая папка</b> (Shared Folder) → <b>qalamly</b> → <b>Добавить</b>.</li>
       </ol>
-    </details>
     <p id="video-kaa" style="margin-top:14px">Windows'taǵı Word hám Excel'ge qolda qosıwdı basınan aqırına shekem videoda kórsettik — Word yamasa Excel'di tańlań hám <b>▶</b> ni basıń. Dizimdegi qálegen qádemdi basıp, sol jerden kóriwińizge boladı.</p>
     <div class="wg" data-wg></div>
+    </details>
 
     <h3>Jazılıw hám tólem</h3>
     <p>Hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw beriledi. Kóbirek kerek bolsa, jazılıw alıń. Word hám Excel jazılıwları bólek: bir ayǵa, úsh ayǵa yamasa bir jılǵa alıwǵa boladı, múddet uzaǵıraq bolsa arzanıraq. Tólem karta menen plagin ishinde islenedi: <b>Hisob</b> → <b>Obunalar</b>; tólem tekserilgennen keyin (ádette bir neshe saatta) jazılıw qosıladı.</p>

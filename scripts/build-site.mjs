@@ -27,18 +27,20 @@ const HREFLANGS = LANGS.filter((l) => l.length === 2);
 const LOCALE = { uz: "uz_UZ", kaa: "kaa_UZ", kk: "kk_KZ", ky: "ky_KG", tg: "tg_TJ", ru: "ru_RU", en: "en_US" };
 // What the language button shows.
 const CODE = { uz: "UZ", kaa: "QQ", kk: "KZ", ky: "KG", tg: "TJ", ru: "RU", en: "EN" };
-const PAGES = ["index.html", "support.html", "privacy.html", "terms.html"];
+const PAGES = ["index.html", "install.html", "support.html", "privacy.html", "terms.html"];
 
 // Uzbek titles and descriptions are in the pages themselves.
 const META = {
   ru: {
     "index.html": ["AI-помощник для Word и Excel: перевод, формулы | qalamly", "AI-помощник внутри Word и Excel: переводит текст, меняет кириллицу на латиницу, проверяет орфографию, пишет формулы и строит диаграммы. Начните бесплатно."],
+    "install.html": ["Как установить qalamly в Word и Excel: видеоинструкция", "Видеоинструкция: как добавить qalamly в Word и Excel на Windows, Mac и в браузере. Кнопки показаны на русском, английском или узбекском, как у вас."],
     "support.html": ["Как установить qalamly в Word и Excel — помощь", "Установка надстройки qalamly в Word и Excel на Windows, Mac и в браузере: пошаговая и видеоинструкция, решение проблем, подписка и оплата."],
     "privacy.html": ["Политика конфиденциальности — qalamly", "Политика конфиденциальности надстройки qalamly для Word и Excel: какие данные собираются, зачем они нужны и сколько хранятся."],
     "terms.html": ["Условия использования — qalamly", "Условия использования надстройки qalamly для Word и Excel: аккаунт, подписка, оплата и возврат денег."],
   },
   en: {
     "index.html": ["AI assistant for Word and Excel: translate, write | qalamly", "An AI assistant inside Word and Excel: translates text, converts Uzbek Cyrillic to Latin, checks spelling, writes formulas and builds charts. Start free."],
+    "install.html": ["Install qalamly in Word and Excel: video guide", "Video guide: add qalamly to Word and Excel on Windows, Mac and the web. Buttons are shown in English, Russian or Uzbek, as on your computer."],
     "support.html": ["How to install qalamly in Word and Excel — help", "Install the qalamly add-in in Word and Excel on Windows, Mac and the web: step-by-step and video guides, troubleshooting, subscription and payment."],
     "privacy.html": ["Privacy policy — qalamly", "Privacy policy of the qalamly add-in for Word and Excel: what data is collected, why it is needed and how long it is kept."],
     "terms.html": ["Terms of use — qalamly", "Terms of use of the qalamly add-in for Word and Excel: account, subscription, payment and refunds."],

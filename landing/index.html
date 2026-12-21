@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/fonts.css?v=3">
   <link rel="stylesheet" href="assets/site.css?v=8">
   <link rel="stylesheet" href="assets/get.css?v=1">
-  <link rel="stylesheet" href="assets/doc.css?v=2">
+  <link rel="stylesheet" href="assets/doc.css?v=3">
   <noscript><style>.d-name { position: static; } .d-name ~ .d-name, .d-scrib { display: none; } .d-rot .d-name { visibility: visible; } .d-name img { opacity: 1; transform: none; } .d-tint, .s-excel, .s-ppt { display: none; }</style></noscript>
 </head>
 <body class="d" data-app="word">
@@ -69,7 +69,15 @@
       <a href="#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
       
-      <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <div class="nav-drop">
+        <a class="nav-drop-btn" href="install.html" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.install">Oʻrnatish</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <div class="nav-drop-menu" hidden>
+          <p data-i18n="in.menu">Instruksiya</p>
+          <a href="install.html"><img src="assets/apps/word.png" alt=""><span><b>Word</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=excel"><img src="assets/apps/excel.png" alt=""><span><b>Excel</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span></a>
+          <a href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt=""><span><b>PowerPoint</b><small data-i18n="in.menu.d">Oʻrnatish instruksiyasi</small></span><em data-i18n="d.soon">Tez orada</em></a>
+        </div>
+      </div>
       <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="#savollar" data-i18n="nav.faq">Savollar</a>
     </nav>
@@ -92,7 +100,10 @@
       <a href="#foydalanish" data-i18n="d.nav.use">Foydalanish</a>
       <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
       
-      <a href="#ornatis" data-i18n="nav.install">Oʻrnatish</a>
+      <a href="install.html" data-i18n="in.nav">Oʻrnatish instruksiyasi</a>
+      <a class="mm-app" href="install.html"><img src="assets/apps/word.png" alt="">Word</a>
+      <a class="mm-app" href="install.html?app=excel"><img src="assets/apps/excel.png" alt="">Excel</a>
+      <a class="mm-app" href="install.html?app=ppt"><img src="assets/apps/powerpoint.png" alt="">PowerPoint<small data-i18n="d.soon">Tez orada</small></a>
       <a href="#narxlar" data-i18n="nav.pricing">Narxlar</a>
       <a href="#savollar" data-i18n="nav.faq">Savollar</a>
   </div>
@@ -243,7 +254,7 @@
             <li><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="gt.f1">Administrator huquqi kerak emas</span></li>
             <li id="get-plain"><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="gt.f2">Fayl oddiy matn: Bloknot'da ochib koʻrsa boʻladi</span></li>
           </ul>
-          <div><a href="support.html#manifest" data-i18n="gt.guide">Batafsil va video qoʻllanma</a><a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" data-i18n="gt.help">Yordam: Telegram</a></div>
+          <div><a href="install.html" data-i18n="gt.guide">Batafsil va video qoʻllanma</a><a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener" data-i18n="gt.help">Yordam: Telegram</a></div>
         </div>
       </div>
       <div class="gt-phone" data-dev="phone" hidden>
@@ -323,7 +334,7 @@
   <small><span data-i18n="ft.rights">© qalamly. Barcha huquqlar himoyalangan.</span><br><span data-i18n="ft.tm">Microsoft, Word, Excel va PowerPoint — Microsoft Corporation'ning savdo belgilari. qalamly Microsoft bilan bogʻliq emas.</span></small>
 </footer>
 
-<script src="assets/site.js?v=9" defer></script>
+<script src="assets/site.js?v=10" defer></script>
 <script src="assets/doc.js?v=2" defer></script>
 </body>
 </html>
