@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle, Coins, DeviceMobile, PaperPlaneTilt, TelegramLogo, XCircle } from "@phosphor-icons/react";
-import { admin, AdminError, type Economics, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
+import { admin, AdminError, type Economics, type Periods, type Settings, PRODUCT_LABEL, PRODUCTS, TIER_LABEL, TIERS, type Product, type ProductPlan, type Tier, type TierPlan } from "./api";
 import { dateTime, fmt } from "./format";
 import { Card, ErrorBox, Field, PageHead, Skeleton, useAction, useLoad, useToast } from "./ui";
 
@@ -15,7 +15,7 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
       <PageHead title="Sozlamalar" sub="Narxlar, server holati va admin paroli (toʻlov kartalari — Toʻlovlar sahifasida)" />
       {s.error && !s.data ? <ErrorBox error={s.error} onRetry={s.reload} /> : !s.data ? <Skeleton h={260} /> : (
         <div className="ad-grid-2">
-          <Plans initial={s.data.plans} defaults={s.data.defaultPlans} days={s.data.periodDays} unitCost={s.data.unitCost} />
+          <Plans initial={s.data.plans} initialPeriods={s.data.periods} defaults={s.data.defaultPlans} days={s.data.periodDays} unitCost={s.data.unitCost} />
           <Card title="Server holati">
             <ul className="ad-status">
               <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : "ANTHROPIC_API_KEY yoʻq"} />
@@ -152,10 +152,11 @@ const TAX = 0.04;
 const margin = (t: TierPlan, share: number, unitCost: number) =>
   t.price ? Math.round(((t.price * (1 - TAX) - t.monthlyUnits * share * unitCost) / t.price) * 100) : 0;
 
-function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product, ProductPlan>; defaults: Record<Product, ProductPlan>; days: number; unitCost: number }) {
+function Plans({ initial, initialPeriods, defaults, days, unitCost }: { initial: Record<Product, ProductPlan>; initialPeriods: Periods; defaults: Record<Product, ProductPlan>; days: number; unitCost: number }) {
   const [plans, setPlans] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  useEffect(() => { setSaved(initial); setPlans(initial); }, [initial]);
+  const [periods, setPeriods] = useState(initialPeriods);
+  useEffect(() => { setSaved(initial); setPlans(initial); setPeriods(initialPeriods); }, [initial, initialPeriods]);
   const { busy, run } = useAction();
   const dirty = JSON.stringify(plans) !== JSON.stringify(saved);
   const n = (v: string) => Math.max(0, Math.round(Number(v) || 0));
@@ -164,10 +165,10 @@ function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product,
   const setFree = (p: Product, v: string) => setPlans((cur) => ({ ...cur, [p]: { ...cur[p], freeWeekly: n(v) } }));
   const save = async () => {
     const out = await run(() => admin.savePlans(plans), "Narxlar saqlandi");
-    if (out) setSaved(out.plans);
+    if (out) { setSaved(out.plans); setPeriods(out.periods); }
   };
   return (
-    <Card title="Obuna narxlari" sub={`Har bir ilova alohida, 3 tarifda. Bir toʻlov ${days} kun va tarifning birliklarini qoʻshadi; yangi toʻlovlarga taʼsir qiladi.`}>
+    <Card title="Obuna narxlari" sub={`Har bir ilova alohida, 3 tarifda. Oylik toʻlov ${days} kun va tarifning birliklarini qoʻshadi; yangi toʻlovlarga taʼsir qiladi.`}>
       {PRODUCTS.map((p) => (
         <div key={p} className="ad-plan-row">
           <b>{PRODUCT_LABEL[p]}</b>
@@ -188,6 +189,11 @@ function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product,
                 <p className={`ad-small ${full < 0 ? "ad-bad-ink" : "ad-muted"}`}>
                   Kamida foyda: toʻliq ishlatsa {full}%, yarmini ishlatsa {margin(x, 0.5, unitCost)}% · birligi {fmt(x.price / Math.max(1, x.monthlyUnits))} soʻm
                 </p>
+                <p className="ad-small ad-muted">
+                  {JSON.stringify(x) === JSON.stringify(saved[p].tiers[t])
+                    ? periods[p][t].filter((q) => q.months > 1).map((q) => `${q.months === 12 ? "1 yil" : `${q.months} oy`}: ${fmt(q.price)} soʻm (${q.save > 0 ? `−${q.save}%` : "chegirmasiz"})`).join(" · ")
+                    : "3 oylik va yillik narx saqlangandan keyin hisoblanadi"}
+                </p>
               </div>
             );
           })}
@@ -200,6 +206,7 @@ function Plans({ initial, defaults, days, unitCost }: { initial: Record<Product,
       ))}
       <p className="ad-muted ad-small">
         Hisob: 1 birlik koʻpi bilan {unitCost} soʻm xarajat (qimmatroq soʻrovdan koʻproq birlik yechiladi), aylanma soligʻi {TAX * 100}%. Foyda narxdan foizda.
+        3 oy va yil narxi oylikdan oʻzi hisoblanadi (−5% va −12%); zarar boʻladigan joyda chegirma kamayadi.
         Taxminan: tarjima 1, yozish 1, chat 2+, shablon boʻlimi 3, skan 2+ birlik.
       </p>
       <div className="ad-row-gap">

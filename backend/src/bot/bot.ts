@@ -14,7 +14,7 @@ import type { FastifyBaseLogger } from "fastify";
 import type { TelegramApi, TelegramCallback, TelegramMessage, TelegramUpdate, TelegramUser } from "../auth/telegram.js";
 import { normalizePhone, type UserRow } from "../auth/users.js";
 import { fmtSom } from "../billing/payments.js";
-import { DAILY_CHARS, PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL } from "../billing/products.js";
+import { DAILY_CHARS, PERIOD_DAYS, periodPlans, PRODUCTS, PRODUCT_LABEL, TIERS, TIER_LABEL } from "../billing/products.js";
 import { AppError, errorMessage, type Lang } from "../errors.js";
 import { IMAGE_MAX_MB, readPicture, type Picture } from "../inbox/inbox.js";
 import type { Services } from "../services.js";
@@ -237,7 +237,13 @@ export class QalamlyBot {
       t(lang, "pricesTitle", { days: PERIOD_DAYS }),
       ...PRODUCTS.flatMap((p) => [
         "", `<b>${PRODUCT_LABEL[p]}</b>`,
-        ...TIERS.map((tier) => t(lang, "priceLine", { tier: TIER_LABEL[tier], price: fmtSom(plans[p].tiers[tier].price), units: plans[p].tiers[tier].monthlyUnits })),
+        ...TIERS.flatMap((tier) => {
+          const [, quarter, year] = periodPlans(plans[p].tiers[tier]);
+          return [
+            t(lang, "priceLine", { tier: TIER_LABEL[tier], price: fmtSom(plans[p].tiers[tier].price), units: plans[p].tiers[tier].monthlyUnits }),
+            t(lang, "priceLong", { m3: fmtSom(quarter?.price ?? 0), m12: fmtSom(year?.price ?? 0) }),
+          ];
+        }),
         t(lang, "priceDaily", { tr: fmtSom(DAILY_CHARS.translate), sp: fmtSom(DAILY_CHARS.spellcheck) }),
         t(lang, "priceFree", { n: plans[p].freeWeekly }),
       ]),

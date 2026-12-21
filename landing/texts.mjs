@@ -95,7 +95,7 @@ export const T = {
     "d.q5": "Как оплатить подписку?",
     "d.a5": "В самой надстройке: <b>Аккаунт → Подписки</b>. Переведите деньги на карту и отправьте чек. Подписка включается после проверки оплаты, обычно за несколько часов.",
     "d.q6": "Можно ли вернуть деньги?",
-    "d.a6": "Да. Если вы обратились <mark style=\"--i:0\">в течение 3 дней</mark> после начала подписки и использовали меньше 10 % AI-единиц, деньги возвращаются полностью. Подробнее: <a href=\"terms.html\">условия использования</a>.",
+    "d.a6": "Да. Если вы обратились <mark style=\"--i:0\">в течение 3 дней</mark> после начала подписки и использовали меньше 10 % AI-единиц одного месяца, деньги возвращаются полностью. Подробнее: <a href=\"terms.html\">условия использования</a>.",
     "d.q.more": "Остались вопросы? <a href=\"https://t.me/omadbek_egamberdiyev\" target=\"_blank\" rel=\"noopener\">Напишите в Telegram</a>.",
     "d.end": "Напишите.<br>Остальное сделает qalamly.",
     "d.hi": "Привет! Дайте задание, выполню прямо на этой странице.",
@@ -150,7 +150,7 @@ export const T = {
     "nav.features": "Возможности", "nav.install": "Установка", "nav.faq": "Вопросы",
     "nav.pricing": "Цены",
 
-    "pr.free.t": "Бесплатно", "pr.sum": "сумов",
+    "pr.free.t": "Бесплатно", "pr.sum": "сумов", "pr.m3": "3 месяца", "pr.y1": "1 год",
     "pr.basic.t": "Базовый",
     "pr.standard.t": "Стандарт",
 
@@ -281,7 +281,7 @@ export const T = {
     "d.q5": "How do I pay for a subscription?",
     "d.a5": "Inside the add-in: <b>Account → Subscriptions</b>. Transfer the money to the card and send the receipt. The subscription starts once the payment is checked, usually within a few hours.",
     "d.q6": "Can I get a refund?",
-    "d.a6": "Yes. If you ask <mark style=\"--i:0\">within 3 days</mark> of the subscription starting and have used less than 10% of the AI units, you get all the money back. More: <a href=\"terms.html\">terms of use</a>.",
+    "d.a6": "Yes. If you ask <mark style=\"--i:0\">within 3 days</mark> of the subscription starting and have used less than 10% of one month's AI units, you get all the money back. More: <a href=\"terms.html\">terms of use</a>.",
     "d.q.more": "Still have a question? <a href=\"https://t.me/omadbek_egamberdiyev\" target=\"_blank\" rel=\"noopener\">Write to us on Telegram</a>.",
     "d.end": "Just type.<br>qalamly does the rest.",
     "d.hi": "Hi! Give me a task and I’ll do it right on this page.",
@@ -336,7 +336,7 @@ export const T = {
     "nav.features": "Features", "nav.install": "Install", "nav.faq": "FAQ",
     "nav.pricing": "Pricing",
 
-    "pr.free.t": "Free", "pr.sum": "UZS",
+    "pr.free.t": "Free", "pr.sum": "UZS", "pr.m3": "3 months", "pr.y1": "1 year",
     "pr.basic.t": "Basic",
     "pr.standard.t": "Standard",
 

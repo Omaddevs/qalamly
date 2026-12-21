@@ -102,7 +102,7 @@ export const t = {
   "d.q5": "Jazılıw ushın qalay tóleymen?",
   "d.a5": "Plagin ishinde: <b>Hisob → Obunalar</b>. Puldı kartaǵa ótkeresiz hám chekti jiberesiz. Tólem tekserilgennen keyin, ádette bir neshe saatta, jazılıw qosıladı.",
   "d.q6": "Puldı qaytarıp alsa bola ma?",
-  "d.a6": 'Awa. Jazılıw baslanǵannan keyin <mark style="--i:0">3 kún ishinde</mark> sorasańız hám AI birlikleriniń 10 procentinen azın isletken bolsańız, pul tolıq qaytarıladı. Tolıǵıraq: <a href="terms.html">paydalanıw shártleri</a>.',
+  "d.a6": 'Awa. Jazılıw baslanǵannan keyin <mark style="--i:0">3 kún ishinde</mark> sorasańız hám bir aylıq AI birlikleriniń 10 procentinen azın isletken bolsańız, pul tolıq qaytarıladı. Tolıǵıraq: <a href="terms.html">paydalanıw shártleri</a>.',
   "d.q.more": 'Basqa sorawıńız bar ma? <a href="https://t.me/omadbek_egamberdiyev" target="_blank" rel="noopener">Telegram arqalı jazıń</a>.',
   "d.end": "Jazıń.<br>Qalǵanın qalamly isleydi.",
   "d.hi": "Sálem! Tapsırma beriń, usı bettiń ózinde orınlayman.",
@@ -152,7 +152,7 @@ export const t = {
   "gi.home": "Главная", "gi.file": "Файл", "gi.mfile": "Файл", "gi.ins": "Вставка",
   "skip": "Tiykarǵı bólimge ótiw",
   "nav.features": "Imkaniyatlar", "nav.install": "Ornatıw", "nav.faq": "Sorawlar", "nav.pricing": "Bahalar",
-  "pr.free.t": "Biypul", "pr.sum": "sum", "pr.basic.t": "Baslanǵısh", "pr.standard.t": "Standart", "pr.month": "sum / ay",
+  "pr.free.t": "Biypul", "pr.sum": "sum", "pr.m3": "3 ay", "pr.y1": "1 jıl", "pr.basic.t": "Baslanǵısh", "pr.standard.t": "Standart", "pr.month": "sum / ay",
   "inst.web": "Brauzer",
   "ft.support": "Járdem orayı", "ft.channel": "Telegram kanalı", "ft.privacy": "Qupıyalıq siyasatı", "ft.terms": "Paydalanıw shártleri",
   "ft.rights": "© qalamly. Barlıq huqıqlar qorǵalǵan.",
@@ -229,14 +229,14 @@ export const docs = {
     <div class="wg" data-wg></div>
 
     <h3>Jazılıw hám tólem</h3>
-    <p>Hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw beriledi. Kóbirek kerek bolsa, aylıq jazılıw alıń. Word hám Excel jazılıwları bólek: hár biri 30 kúnge AI birlikler qosadı. Tólem karta menen plagin ishinde islenedi: <b>Hisob</b> → <b>Obunalar</b>; tólem tekserilgennen keyin (ádette bir neshe saatta) jazılıw qosıladı.</p>
+    <p>Hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw beriledi. Kóbirek kerek bolsa, jazılıw alıń. Word hám Excel jazılıwları bólek: bir ayǵa, úsh ayǵa yamasa bir jılǵa alıwǵa boladı, múddet uzaǵıraq bolsa arzanıraq. Tólem karta menen plagin ishinde islenedi: <b>Hisob</b> → <b>Obunalar</b>; tólem tekserilgennen keyin (ádette bir neshe saatta) jazılıw qosıladı.</p>
 
     <h3>Mashqalalardı sheshiw</h3>
     <ul>
       <li><b>«Shared Folder» dizimi bos.</b> «Shared Folder» tek qolda qosıw usılı ushın — fayl arqalı qosılǵan plagin lentada (<b>Главная → qalamly</b>) yamasa <b>Мои надстройки → Developer Add-ins</b> ishinde shıǵadı.</li>
       <li><b>Panel bos yamasa ashılmay atır.</b> Internetti tekseriń, qosımshanı jawıp, qayta ashıń. Járdem bermese, Office keshin tazalań: Windows — ${WIN_CACHE}, Mac — ${MAC_CACHE} (Excel ushın <code>com.microsoft.Excel</code>) papkasın óshirip, qosımshanı qayta ashıń.</li>
       <li><b>Server menen baylanıs joq.</b> Biraz kútip, «Qayta urinish» túymesin basıń. Korporativ tarmaqta plagin mánzilin firewall bloklap atırǵan bolıwı múmkin.</li>
-      <li><b>Háptelik limit tamamlandı.</b> Biypul AI sorawlar dúyshembi kúni (UTC boyınsha 00:00 de) jańalanadı. Kútkińiz kelmese, usı qosımshaǵa aylıq jazılıw alıń.</li>
+      <li><b>Háptelik limit tamamlandı.</b> Biypul AI sorawlar dúyshembi kúni (UTC boyınsha 00:00 de) jańalanadı. Kútkińiz kelmese, usı qosımshaǵa jazılıw alıń.</li>
       <li><b>Excel'degi ózgeristi qaytarıw.</b> Plaginniń Excel'degi ózgerisleri ${CTRL_Z} menen qaytarılmaydı — chattaǵı ámeldiń qasındaǵı <b>Bekor qilish</b> túymesin basıń.</li>
       <li><b>Álipbe almastırıw bir neshe háripti nadurıs jazdı.</b> Word'ta ${CTRL_Z} (Mac'ta ${CMD_Z}) menen, Excel'de <b>Bekor qilish</b> túymesi menen qaytarıń hám bizge mısalın jiberiń — qaǵıydalardı jaqsılaymız.</li>
     </ul>
@@ -280,7 +280,7 @@ export const docs = {
     <p>Siyasat ózgerse, jańa redakciyası usı bette járiyalanadı hám joqarıdaǵı sáne jańalanadı.</p>`,
 
   "terms.html": `
-    <p class="updated">Sońǵı jańalanıw: 2026-jıl 19-dekabr</p>
+    <p class="updated">Sońǵı jańalanıw: 2026-jıl 21-dekabr</p>
     <h3>1. Kelisim</h3>
     <p>Bul shártler Microsoft Word hám Excel ushın «qalamly» plaginine, onıń serverine hám qalamly.uz saytına (birgelikte — «xızmet») tiyisli. Xızmetten paydalanıp, siz usı shártlerdi hám <a href="privacy.html">qupıyalıq siyasatın</a> qabıl etesiz. Razı bolmasańız, xızmetten paydalanbań.</p>
     <h3>2. Xızmet</h3>
@@ -288,20 +288,20 @@ export const docs = {
     <h3>3. Akkaunt</h3>
     <p>AI imkaniyatları ushın akkaunt kerek. Maǵlıwmatlardı durıs kirgiziń, parolińizdi basqalarǵa bermeń. Akkauntıńız arqalı orınlanǵan ámeller ushın siz juwapkersiz. Kimdir akkauntıńızdan paydalanıp atırǵanın sezseńiz, dárhal bizge xabar beriń.</p>
     <h3>4. Tarifler, jazılıw hám tólem</h3>
-    <p>Hár bir akkaunt hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw aladı; jazılıw islep turǵanda biypul sorawlar qosılmaydı. Barlıq paydalanıwshılar ushın ulıwma biypul limit tamamlansa, biypul AI waqıtsha toqtatılıwı múmkin. Sorawlar AI birlik penen ólshenedi: awır soraw kútilgennen kóp resurs talap etse, qosımsha birlik alınadı. Kóbirek kerek bolsa, aylıq jazılıw satıp alıwǵa boladı. Word hám Excel bólek satıladı; ámeldegi tarifler hám bahalar plaginde hám qalamly.uz saytında kórsetilgen.</p>
+    <p>Hár bir akkaunt hár bir qosımshada háptesine belgili muǵdarda biypul AI soraw aladı; jazılıw islep turǵanda biypul sorawlar qosılmaydı. Barlıq paydalanıwshılar ushın ulıwma biypul limit tamamlansa, biypul AI waqıtsha toqtatılıwı múmkin. Sorawlar AI birlik penen ólshenedi: awır soraw kútilgennen kóp resurs talap etse, qosımsha birlik alınadı. Kóbirek kerek bolsa, jazılıw satıp alıwǵa boladı. Word hám Excel bólek satıladı; ámeldegi tarifler hám bahalar plaginde hám qalamly.uz saytında kórsetilgen.</p>
     <ul>
       <li>Tólem plaginde kórsetilgen kartaǵa (HUMO, UZCARD, VISA) pul ótkeriw hám chekti plaginge júklew arqalı islenedi. Jazılıw komandamız tólemdi tekserip, tastıyıqlaǵannan keyin baslanadı.</li>
-      <li>Jazılıw bir ayǵa beriledi hám ózinen ózi uzaytılmaydı: dawam etiw ushın qayta tóleysiz. Jazılıw islep turǵanda tóleseńiz, jáne bir ay hám onıń AI birlikleri qosıladı.</li>
-      <li>Jazılıw bir ayǵa belgili muǵdarda AI birlik beredi. Jazılıw tamamlanǵanda isletilmegen birlikler de kúyedi.</li>
+      <li>Jazılıw bir ayǵa, úsh ayǵa yamasa bir jılǵa beriledi hám ózinen ózi uzaytılmaydı: dawam etiw ushın qayta tóleysiz. Jazılıw islep turǵanda tóleseńiz, tólengen múddet hám onıń AI birlikleri qosıladı.</li>
+      <li>Jazılıw belgili muǵdarda AI birlik beredi; úsh aylıq hám jıllıq tólemde olardıń hámmesi birden beriledi. Jazılıw tamamlanǵanda isletilmegen birlikler de kúyedi.</li>
       <li>Pullı jazılıw bir waqıtta bir qurılmada isleydi. Jańa qurılmadan kirseńiz, eskisin óshiriw usınıladı; bunday almastırıwlar sanı sheklengen.</li>
       <li>Tólemdi tastıyıqlaw múmkin bolmasa (summa sáykes kelmese, chek aldın isletilgen bolsa h.t.b.), ol biykar etiledi hám jazılıw baslanbaydı.</li>
-      <li>Tarifler, bahalar hám limitler ózgeriwi múmkin; ózgeris keyingi tólemnen baslap qollanıladı hám tólengen ayǵa tásir etpeydi.</li>
+      <li>Tarifler, bahalar hám limitler ózgeriwi múmkin; ózgeris keyingi tólemnen baslap qollanıladı hám tólengen múddetke tásir etpeydi.</li>
     </ul>
     <p><b>Puldı qaytarıw.</b> Ótinish <a href="support.html">járdem beti</a> arqalı jiberiledi.</p>
     <ul>
-      <li>Jazılıw baslanǵannan keyin 3 kún ishinde sorasańız hám usı tólem ushın berilgen AI birlikleriniń 10 procentinen azı isletilgen bolsa, pul tolıq qaytarıladı.</li>
+      <li>Jazılıw baslanǵannan keyin 3 kún ishinde sorasańız hám usı tarifte bir ayǵa berilgen AI birlikleriniń 10 procentinen azı isletilgen bolsa, pul tolıq qaytarıladı.</li>
       <li>Bir tólem eki márte ótip ketse yamasa tólem tastıyıqlanıp, jazılıw qosılmasa, pul hámiyshe qaytarıladı.</li>
-      <li>Basqa jaǵdaylarda, sonıń ishinde 3 kúnnen keyin yamasa birliklerdiń 10 procentinen kóbi isletilgennen keyin, nızamda basqasha belgilenbegen bolsa, tólengen aydıń pulı qaytarılmaydı.</li>
+      <li>Basqa jaǵdaylarda, sonıń ishinde 3 kúnnen keyin yamasa bir aylıq birliklerdiń 10 procentinen kóbi isletilgennen keyin, nızamda basqasha belgilenbegen bolsa, tólengen múddettiń pulı qaytarılmaydı.</li>
       <li>Qaytarıw maqullansa, jazılıw dárhal toqtatıladı hám pul tólem islengen kartaǵa 5 jumıs kúni ishinde ótkeriledi.</li>
     </ul>
     <h3>5. Qadaǵan etilgen paydalanıw</h3>

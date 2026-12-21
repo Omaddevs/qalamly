@@ -7,7 +7,7 @@ import { authService, getAccessToken, type AuthUser } from "../auth/authService"
 
 export type Product = "word" | "excel";
 
-/** The three monthly plans each app is sold at. */
+/** The three plans each app is sold at. */
 export type Tier = "basic" | "standard" | "pro";
 
 export interface TierPlan {
@@ -15,6 +15,19 @@ export interface TierPlan {
   /** Söm a month. */
   price: number;
   monthlyUnits: number;
+  /** What a month, three months and a year cost (periods.ts reads them). */
+  periods?: PeriodPlan[];
+}
+
+export interface PeriodPlan {
+  months: number;
+  days: number;
+  /** For the whole period. */
+  price: number;
+  /** All of them, given at once. */
+  units: number;
+  /** % cheaper than paying monthly. */
+  save: number;
 }
 
 export interface ProductPlan {
@@ -94,12 +107,12 @@ export const getBilling = (lang: string) => authed<Billing>("billing", lang);
 export const getMe = (lang: string) => authed<{ user: AuthUser }>("me", lang);
 
 export function sendPayment(
-  req: { product: Product; tier: Tier; method: PayCard["id"]; receipt: string; note?: string },
+  req: { product: Product; tier: Tier; months: number; method: PayCard["id"]; receipt: string; note?: string },
   lang: string,
 ): Promise<{ payment: Payment; checking?: boolean }> {
   return authed("billing/payments", lang, {
     method: "POST",
-    body: { product: req.product, tier: req.tier, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },
+    body: { product: req.product, tier: req.tier, months: req.months, method: req.method, receipt: { data: req.receipt }, ...(req.note ? { note: req.note } : {}) },
     timeoutMs: 60_000,
   });
 }

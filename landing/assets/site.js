@@ -413,6 +413,7 @@ function renderPrices() {
     const set = (attr, v) => document.querySelectorAll(`[${attr}="${t.id}"]`).forEach((el) => { el.textContent = som(v); });
     set("data-pr-price", t.price);
     set("data-pr-units", t.monthlyUnits);
+    for (const x of t.periods ?? []) if (x.months > 1) set(x.months === 12 ? "data-pr-y1" : "data-pr-m3", x.price);
     set("data-pr-chat", Math.floor(t.monthlyUnits / 2));
   }
 }

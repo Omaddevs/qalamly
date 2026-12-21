@@ -143,6 +143,7 @@ html { scroll-padding-top: 108px; }
 .d-cost th { font: 700 23px/1.2 var(--display); letter-spacing: -.02em; }
 .d-cost td:nth-child(2) { white-space: nowrap; color: #4a505a; }
 .d-cost td:nth-child(2) b { font: 700 34px/1 var(--display); letter-spacing: -.04em; color: var(--ink); }
+.d-cost td small { display: block; margin-top: 8px; font-size: 15px; white-space: nowrap; color: #4a505a; } .d-cost td small + small { margin-top: 0; } .d-cost .best td small { color: var(--ink); }
 .d-cost .best > * { background: var(--brand); border-color: var(--brand); } .d-cost .best td:nth-child(2) { color: var(--ink); }
 
 /* ───────── questions ───────── */

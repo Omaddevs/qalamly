@@ -345,9 +345,13 @@ export interface Economics {
   freeShare: number;
 }
 
+export type Periods = Record<Product, Record<Tier, { months: number; days: number; price: number; units: number; save: number }[]>>;
+
 export interface Settings {
   plans: Record<Product, ProductPlan>;
   defaultPlans: Record<Product, ProductPlan>;
+  /** What a month, three months and a year cost at the saved prices. */
+  periods: Periods;
   periodDays: number;
   cards: Partial<Record<PayMethod, PayCard>>;
   check: CheckSettings;
@@ -528,7 +532,7 @@ export const admin = {
   settings: () => request<Settings>("GET", "/settings"),
   saveEconomics: (e: Economics) => request<{ economics: Economics }>("PUT", "/settings/economics", e),
   saveDevices: (rules: Settings["devices"]) => request<{ devices: Settings["devices"] }>("PUT", "/settings/devices", rules),
-  savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"] }>("PUT", "/settings/plans", plans),
+  savePlans: (plans: Record<Product, ProductPlan>) => request<{ plans: Settings["plans"]; periods: Periods }>("PUT", "/settings/plans", plans),
   savePaymentsChat: (chatId: string | null) => request<{ chat: Settings["telegram"]["chat"] }>("PUT", "/settings/telegram", { chatId }),
   testPaymentsChat: () => request<{ ok: true }>("POST", "/settings/telegram/test"),
   saveCards: (cards: Partial<Record<PayMethod, PayCard>>) => request<{ cards: Settings["cards"] }>("PUT", "/settings/cards", cards),

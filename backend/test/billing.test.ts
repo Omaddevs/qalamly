@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_TIERS, MIN_PERIOD_PROFIT, periodCost, periodPlans, TIERS } from "../src/billing/products.js";
 import { makeApp, register, type TestApp } from "./helpers.js";
 
 const PASS = "admin-parol-123";
@@ -65,7 +66,7 @@ describe("paying by card transfer", () => {
     const b = (await t.app.inject({ url: "/billing", headers: auth })).json();
     expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
     expect(b.products[0]).toMatchObject({ periodDays: 30, freeWeekly: 6 });
-    expect(b.products[0].tiers).toEqual([
+    expect(b.products[0].tiers).toMatchObject([
       { id: "basic", price: 49_000, monthlyUnits: 65 },
       { id: "standard", price: 99_000, monthlyUnits: 160 },
       { id: "pro", price: 199_000, monthlyUnits: 355 },
@@ -161,7 +162,7 @@ describe("public price list", () => {
     const body = res.json();
     expect(body.periodDays).toBe(30);
     expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
-    expect(body.products[0].tiers).toEqual([
+    expect(body.products[0].tiers).toMatchObject([
       { id: "basic", price: 49_000, monthlyUnits: 65 },
       { id: "standard", price: 99_000, monthlyUnits: 160 },
       { id: "pro", price: 199_000, monthlyUnits: 355 },
@@ -201,5 +202,42 @@ describe("daily characters of a subscription", () => {
     t.ai.fail = new Error("down");
     expect((await translate(1_000)).statusCode).not.toBe(200);
     expect((await usage()).daily.translate.used).toBe(0);
+  });
+});
+
+describe("three months and a year", () => {
+  const left = (x: { price: number; units: number; days: number }) => x.price * 0.96 - periodCost(x.units, x.days);
+
+  it("cost what was agreed", () => {
+    expect(TIERS.map((t) => periodPlans(DEFAULT_TIERS[t]).map((x) => x.price))).toEqual([
+      [49_000, 140_000, 517_000], [99_000, 282_000, 1_045_000], [199_000, 567_000, 2_100_000],
+    ]);
+    expect(periodPlans(DEFAULT_TIERS.basic)[2]).toEqual({ months: 12, days: 365, units: 780, price: 517_000, save: 12 });
+  });
+
+  it("never lose money by the discount, whatever the admin sets", () => {
+    for (let price = 5_000; price <= 400_000; price += 5_000) {
+      for (let units = 5; units <= 600; units += 5) {
+        const [month, ...long] = periodPlans({ price, monthlyUnits: units });
+        for (const x of long) {
+          expect(x.price).toBeLessThanOrEqual(price * x.months);
+          // Either it leaves a profit, or there is no discount at all.
+          if (left(x) < MIN_PERIOD_PROFIT) expect(x.price).toBe((month?.price ?? 0) * x.months);
+        }
+      }
+    }
+    for (const t of TIERS) for (const x of periodPlans(DEFAULT_TIERS[t])) expect(left(x)).toBeGreaterThan(MIN_PERIOD_PROFIT);
+  });
+
+  it("are paid at once and turn the whole period on", async () => {
+    await withCards();
+    const tail = (await t.app.inject({ url: "/billing", headers: auth })).json().tail;
+    const p = (await pay({ product: "word", tier: "basic", months: 12, method: "humo", receipt: { data: png("y") } })).json().payment;
+    expect(p).toMatchObject({ amount: 517_000, payAmount: 517_000 + tail, units: 780, days: 365 });
+    await adminSend("POST", `/admin/payments/${p.id}/approve`);
+    const sub = t.s.subs.get(userId, "word");
+    expect(sub?.units_left).toBe(780);
+    expect(Math.round((Date.parse(sub?.expires_at ?? "") - Date.now()) / 86_400_000)).toBe(365);
+    expect((await pay({ product: "word", tier: "basic", months: 6, method: "humo", receipt: { data: png("z") } })).statusCode).toBe(400);
   });
 });

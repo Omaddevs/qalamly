@@ -1,9 +1,10 @@
 // Subscriptions in the Office 2016/2019 pane, as the main app has them (src/modules/account/BillingPanel.tsx,
-// src/hooks/usePlan.ts): each app (Word, Excel) has its own monthly plan; paying is a card transfer of
-// the exact sum shown, then the receipt (photo or PDF) is sent, and the AI or the team turns the month on.
+// src/hooks/usePlan.ts): each app (Word, Excel) has its own plan for a month, three months or a year; paying is a card transfer of
+// the exact sum shown, then the receipt (photo or PDF) is sent, and the AI or the team turns it on.
 // The header's plan button and its window (popovers.ts) read the same answer.
 
-import type { Billing, PayCard, Payment, Product, ProductPlan, ProductQuota, Tier, TierPlan } from "../services/billing/billingApi";
+import type { Billing, PayCard, Payment, PeriodPlan, Product, ProductPlan, ProductQuota, Tier, TierPlan } from "../services/billing/billingApi";
+import { periodOf, periodsOf } from "../services/billing/periods";
 import { notePayments } from "../services/billing/paymentWatch";
 import type { Ctx } from "./kit";
 
@@ -18,6 +19,7 @@ let failed = false;
 let askedAt = 0;
 let paying: Product | null = null;
 let tierId = "basic";
+let months = 1;
 let method = "";
 let file: { name: string; data: string } | null = null;
 let note = "";
@@ -92,6 +94,7 @@ export function tickBilling(c: Ctx) {
 export function checkout(product: Product, tier?: Tier) {
   paying = product;
   tierId = tier || "";
+  months = 1;
   sent = null;
   file = null;
   payError = "";
@@ -180,29 +183,41 @@ function chosenCard(b: Billing): PayCard | null {
 
 function payView(c: Ctx, b: Billing, plan: ProductPlan): string {
   const tier = chosenTier(plan);
+  const period = periodOf(tier, months);
   if (sent) {
     return '<div class="bl-pay"><div class="bl-done"><span class="bl-done-ic">' + (sent === "checking" ? spinner(c, 24) : sent === "approved" ? c.icon("CheckCircle", 24, "fill") : c.icon("Hourglass", 24, true)) + "</span>" +
       "<h4>" + c.esc(c.t(sent === "checking" ? "bl.checkingTitle" : sent === "approved" ? "bl.okTitle" : "bl.sentTitle")) + "</h4>" +
-      "<p>" + c.esc(sent === "checking" ? c.t("bl.checkingText") : sent === "approved" ? c.t("bl.okText", { app: plan.label, units: tier.monthlyUnits }) : c.t("bl.sentText", { app: plan.label })) + "</p>" +
+      "<p>" + c.esc(sent === "checking" ? c.t("bl.checkingText") : sent === "approved" ? c.t("bl.okText", { app: plan.label, units: formatSom(period.units) }) : c.t("bl.sentText", { app: plan.label })) + "</p>" +
       '<button type="button" class="bl-btn" data-bback="1">' + c.esc(c.t("bl.back")) + "</button></div></div>";
   }
   const q = b.usage.products[plan.id] as ProductQuota | undefined;
   const renewing = !!(q && q.subscription && q.subscription.active);
   let h = '<div class="bl-pay"><div class="bl-pay-head"><button type="button" class="bl-icon-btn" data-bback="1" aria-label="' + c.esc(c.t("bl.back")) + '">' + c.icon("ArrowLeft", 16, "bold") + "</button>" + appIcon(c, plan.id, 20) +
-    '<span class="bl-pay-title"><b>' + c.esc(c.t(renewing ? "bl.renewTitle" : "bl.buyTitle", { app: plan.label })) + "</b><small>" + c.esc(c.t("bl.planLine", { tier: c.t("bl.tier." + tier.id), units: tier.monthlyUnits, days: plan.periodDays })) + "</small></span></div>" +
+    '<span class="bl-pay-title"><b>' + c.esc(c.t(renewing ? "bl.renewTitle" : "bl.buyTitle", { app: plan.label })) + "</b><small>" + c.esc(c.t("bl.planLine", { tier: c.t("bl.tier." + tier.id), units: formatSom(period.units), days: period.days })) + "</small></span></div>" +
     (renewing ? '<p class="bl-hint">' + c.esc(c.t("bl.renewHint")) + "</p>" : "");
   const card = chosenCard(b);
   if (!card) return h + '<div class="tl-notice info" role="status">' + c.icon("CreditCard", 16, "bold") + "<span>" + c.esc(c.t("bl.noCards")) + "</span></div></div>";
   const stepHtml = (n: number, title: string, body: string) => '<div class="bl-step"><span class="bl-step-n">' + n + '</span><div class="bl-step-body"><b>' + c.esc(c.t(title)) + "</b>" + body + "</div></div>";
   const check = (key: string, size: number) => (copied === key ? c.icon("Check", size, "bold") : c.icon("Copy", size, "bold"));
 
-  let tiers = '<div class="bl-tiers" role="radiogroup" aria-label="' + c.esc(c.t("bl.step0")) + '">';
+  let tiers = "";
+  const all = periodsOf(tier);
+  if (all.length > 1) {
+    tiers = '<div class="bl-methods" role="radiogroup" aria-label="' + c.esc(c.t("bl.period")) + '">';
+    for (let i = 0; i < all.length; i++) {
+      const x = all[i] as PeriodPlan;
+      tiers += '<button type="button" role="radio" aria-checked="' + (x.months === months) + '" class="bl-method' + (x.months === months ? " on" : "") + '" data-bmonths="' + x.months + '">' + c.esc(c.t("bl.p" + x.months) + (x.save > 0 ? " \u2212" + x.save + "%" : "")) + "</button>";
+    }
+    tiers += "</div>";
+  }
+  tiers += '<div class="bl-tiers" role="radiogroup" aria-label="' + c.esc(c.t("bl.step0")) + '">';
   for (let i = 0; i < plan.tiers.length; i++) {
     const x = plan.tiers[i] as TierPlan;
+    const at = periodOf(x, months);
     tiers += '<button type="button" role="radio" aria-checked="' + (x.id === tier.id) + '" class="bl-tier' + (x.id === tier.id ? " on" : "") + '" data-btier="' + x.id + '"><span class="bl-tier-txt"><b>' + c.esc(c.t("bl.tier." + x.id)) + "</b>" +
-      "<small>" + c.esc(c.t("bl.units", { n: x.monthlyUnits }) + " \u00b7 " + c.t("bl.perUnit", { n: formatSom(x.price / Math.max(1, x.monthlyUnits)) })) + '</small></span><span class="bl-tier-price"><b>' + formatSom(x.price) + "</b> " + c.esc(c.t("bl.perMonth")) + "</span></button>";
+      "<small>" + c.esc(c.t("bl.units", { n: formatSom(at.units) }) + " \u00b7 " + c.t("bl.perUnit", { n: formatSom(at.price / Math.max(1, at.units)) })) + '</small></span><span class="bl-tier-price"><b>' + formatSom(at.price) + "</b> " + c.esc(c.t("bl.per" + at.months)) + "</span></button>";
   }
-  h += stepHtml(1, "bl.step0", tiers + "</div>");
+  h += stepHtml(1, "bl.step0", tiers + "</div>" + (period.months > 1 ? '<p class="bl-hint">' + c.esc(c.t("bl.atOnce", { units: formatSom(period.units), days: period.days })) + "</p>" : ""));
 
   let cards = "";
   if (b.cards.length > 1) {
@@ -213,7 +228,7 @@ function payView(c: Ctx, b: Billing, plan: ProductPlan): string {
     }
     cards += "</div>";
   }
-  const sum = tier.price + b.tail;
+  const sum = period.price + b.tail;
   h += stepHtml(2, "bl.step1", cards + '<div class="bl-card"><span class="bl-card-brand">' + c.esc(METHOD_LABEL[card.id] || card.id) + '</span><button type="button" class="bl-card-num" data-bcopy="card|' + c.esc(card.number) + '" title="' + c.esc(c.t("acc.copy")) + '">' +
     c.esc(formatCard(card.number)) + check("card", 14) + "</button>" + (card.holder ? '<span class="bl-card-holder">' + c.esc(card.holder) + "</span>" : "") + "</div>" +
     '<div class="bl-sum"><span>' + c.esc(c.t("bl.sum")) + '</span><button type="button" data-bcopy="sum|' + sum + '" title="' + c.esc(c.t("acc.copy")) + '"><b>' + formatSom(sum) + "</b> " + c.esc(c.t("bl.som")) + check("sum", 13) + "</button></div>" +
@@ -279,7 +294,7 @@ function send(c: Ctx) {
   const plan = paying ? planOf(paying) : null;
   const card = billing ? chosenCard(billing) : null;
   if (!plan || !card || !file || sending) return;
-  const body: { product: string; tier: string; method: string; receipt: { data: string }; note?: string } = { product: plan.id, tier: chosenTier(plan).id, method: card.id, receipt: { data: file.data } };
+  const body: { product: string; tier: string; months: number; method: string; receipt: { data: string }; note?: string } = { product: plan.id, tier: chosenTier(plan).id, months: periodOf(chosenTier(plan), months).months, method: card.id, receipt: { data: file.data } };
   const words = note.replace(/^\s+|\s+$/g, "");
   if (words) body.note = words;
   sending = true;
@@ -317,6 +332,10 @@ export function bindBilling(c: Ctx) {
   });
   c.onEach("data-btier", (v) => {
     tierId = v;
+    c.rerender();
+  });
+  c.onEach("data-bmonths", (v) => {
+    months = Number(v);
     c.rerender();
   });
   c.onEach("data-bcard", (v) => {

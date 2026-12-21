@@ -9,7 +9,7 @@ import { donationAdminRoutes } from "../billing/donations.js";
 import { inboxAdminRoutes } from "../inbox/routes.js";
 import { checkOut, paymentOut, type PaymentRow } from "../billing/payments.js";
 import { readCheckSettings, saveCheckSettings } from "../billing/check.js";
-import { PERIOD_DAYS, PRODUCTS, TIERS, UNIT_COST_SOM } from "../billing/products.js";
+import { PERIOD_DAYS, periodPlans, PRODUCTS, TIERS, UNIT_COST_SOM } from "../billing/products.js";
 import { PAY_METHODS, digits } from "../settings.js";
 import { nowIso, tx } from "../db.js";
 import { AppError } from "../errors.js";
@@ -533,11 +533,18 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
 
       /* ───────── settings ───────── */
 
+      /** The three-month and yearly prices that follow from the saved monthly ones. */
+      const periods = () => {
+        const plans = s.settings.plans();
+        return Object.fromEntries(PRODUCTS.map((p) => [p, Object.fromEntries(TIERS.map((t) => [t, periodPlans(plans[p].tiers[t])]))]));
+      };
+
       a.get("/settings", async () => {
         const auth = s.settings.get<{ changedAt?: string }>("admin_auth");
         return {
           plans: s.settings.plans(),
           defaultPlans: s.settings.defaultPlans(),
+          periods: periods(),
           devices: s.settings.devices(),
           economics: s.settings.economics(),
           unitCost: UNIT_COST_SOM,
@@ -560,7 +567,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
         const before = s.settings.plans();
         s.settings.set("plans", body);
         audit(req, "settings.plans", null, { from: before, to: body });
-        return { plans: s.settings.plans() };
+        return { plans: s.settings.plans(), periods: periods() };
       });
 
       a.put("/settings/economics", async (req) => {

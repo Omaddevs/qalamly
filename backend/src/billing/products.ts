@@ -8,7 +8,7 @@ export type Product = (typeof PRODUCTS)[number];
 
 export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
 
-/** Days one payment adds. */
+/** Days a one-month payment adds. */
 export const PERIOD_DAYS = 30;
 
 export const isProduct = (v: unknown): v is Product => typeof v === "string" && (PRODUCTS as readonly string[]).includes(v);
@@ -79,3 +79,39 @@ export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeWeekly">> = {
   word: { tiers: DEFAULT_TIERS },
   excel: { tiers: DEFAULT_TIERS },
 };
+
+/** What one payment may cover: a month, three months or a year, the longer ones with a discount (% off). */
+export const PERIODS = [
+  { months: 1, days: PERIOD_DAYS, off: 0 },
+  { months: 3, days: 90, off: 5 },
+  { months: 12, days: 365, off: 12 },
+] as const;
+export type Months = (typeof PERIODS)[number]["months"];
+
+/** Turnover tax, of the price. */
+const TAX = 0.04;
+/** The least a discounted payment must leave after tax and the most its AI can cost, söm. */
+export const MIN_PERIOD_PROFIT = 5_000;
+
+/** The most the AI of this payment can cost us: every unit, and DAILY_CHARS fully every day. */
+export const periodCost = (units: number, days: number) => units * UNIT_COST_SOM + (DAILY_CHARS_MONTH_SOM / PERIOD_DAYS) * days;
+
+export interface PeriodPlan { months: Months; days: number; price: number; units: number; /** % cheaper than paying monthly. */ save: number }
+
+/**
+ * A plan's price for each period. The discount shrinks where the full one would lose money, whatever
+ * price and units the admin set: it never goes below cost + tax + MIN_PERIOD_PROFIT (and never
+ * above the monthly price, where that itself is too low). All the units come at once.
+ */
+export function periodPlans(plan: TierPlan): PeriodPlan[] {
+  return PERIODS.map(({ months, days, off }) => {
+    const units = plan.monthlyUnits * months;
+    const full = plan.price * months;
+    if (months === 1) return { months, days, units, price: full, save: 0 };
+    const step = full >= 1_000_000 ? 5_000 : 1_000;
+    const wished = Math.round((full * (100 - off)) / 100 / step) * step;
+    const floor = Math.ceil((periodCost(units, days) + MIN_PERIOD_PROFIT) / (1 - TAX) / 1_000) * 1_000;
+    const price = Math.min(full, Math.max(wished, floor));
+    return { months, days, units, price, save: full > 0 ? Math.round((1 - price / full) * 100) : 0 };
+  });
+}

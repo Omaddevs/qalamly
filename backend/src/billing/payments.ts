@@ -20,7 +20,7 @@ import { randomId } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
 import type { Services } from "../services.js";
 import { PAY_METHODS } from "../settings.js";
-import { DAILY_CHARS, PERIOD_DAYS, PRODUCTS, PRODUCT_LABEL, TIERS, productOf, type Product, type Tier } from "./products.js";
+import { DAILY_CHARS, PERIOD_DAYS, periodPlans, PRODUCTS, PRODUCT_LABEL, TIERS, productOf, type PeriodPlan, type Product, type Tier } from "./products.js";
 import type { Subscriptions } from "./subscriptions.js";
 import type { PaymentAlerts } from "../bot/payments.js";
 import type { CheckResult } from "./check.js";
@@ -146,7 +146,7 @@ export class Payments {
 
   create(user: UserRow, input: {
     product: Product; tier: Tier; method: string; card: { number: string; holder: string };
-    price: number; units: number; bytes: Buffer; mime: string; note: string | null;
+    price: number; units: number; days: number; bytes: Buffer; mime: string; note: string | null;
   }): PaymentRow {
     const pending = (this.db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'pending'").get(user.id) as { n: number }).n;
     if (pending >= MAX_PENDING) throw new AppError("PAYMENTS_PENDING", 429, { max: MAX_PENDING });
@@ -163,7 +163,7 @@ export class Payments {
         INSERT INTO payments (id, user_id, product, tier, amount, pay_amount, units, days, method, card, receipt_mime, receipt_size, receipt_hash, note, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        id, user.id, input.product, input.tier, input.price, input.price + payTail(user.id, tailSecret(this.s.config)), input.units, PERIOD_DAYS,
+        id, user.id, input.product, input.tier, input.price, input.price + payTail(user.id, tailSecret(this.s.config)), input.units, input.days,
         input.method, JSON.stringify(input.card), input.mime, input.bytes.length, hash, input.note, now,
       );
       this.db.prepare("INSERT INTO payment_receipts (payment_id, data) VALUES (?, ?)").run(id, input.bytes);
@@ -249,6 +249,8 @@ const payBody = z.object({
   product: z.enum(PRODUCTS),
   /** Add-ins from before the three plans send none: the basic one. */
   tier: z.enum(TIERS).default("basic"),
+  /** Months paid for at once; add-ins from before the periods send none. */
+  months: z.union([z.literal(1), z.literal(3), z.literal(12)]).default(1),
   method: z.enum(PAY_METHODS),
   receipt: z.object({ data: z.string().min(1).regex(/^[A-Za-z0-9+/]+={0,2}$/, "base64") }),
   note: z.string().trim().max(300).optional(),
@@ -264,7 +266,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
       dailyChars: DAILY_CHARS,
       products: PRODUCTS.map((id) => ({
         id, label: PRODUCT_LABEL[id], freeWeekly: plans[id].freeWeekly,
-        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
+        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t], periods: periodPlans(plans[id].tiers[t]) })),
       })),
     };
   });
@@ -275,7 +277,7 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     return {
       products: PRODUCTS.map((id) => ({
         id, label: PRODUCT_LABEL[id], periodDays: PERIOD_DAYS, freeWeekly: plans[id].freeWeekly,
-        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t] })),
+        tiers: TIERS.map((t) => ({ id: t, ...plans[id].tiers[t], periods: periodPlans(plans[id].tiers[t]) })),
       })),
       dailyChars: DAILY_CHARS,
       cards: s.settings.liveCards(),
@@ -298,10 +300,10 @@ export async function billingRoutes(app: FastifyInstance, s: Services) {
     if (bytes.length > RECEIPT_MAX_MB * 1024 * 1024) throw new AppError("RECEIPT_TOO_BIG", 413, { mb: RECEIPT_MAX_MB });
     const type = receiptType(bytes);
     if (!type) throw new AppError("RECEIPT_TYPE", 415);
-    const plan = s.settings.plans()[body.product].tiers[body.tier];
+    const plan = periodPlans(s.settings.plans()[body.product].tiers[body.tier]).find((x) => x.months === body.months) as PeriodPlan;
     const payment = s.payments.create(user, {
       product: body.product, tier: body.tier, method: card.id, card: { number: card.number, holder: card.holder },
-      price: plan.price, units: plan.monthlyUnits, bytes, mime: type.mime, note: body.note || null,
+      price: plan.price, units: plan.units, days: plan.days, bytes, mime: type.mime, note: body.note || null,
     });
     // The AI reads the receipt in the background; the add-in asks /billing again to see the result.
     void s.paymentCheck.process(payment);

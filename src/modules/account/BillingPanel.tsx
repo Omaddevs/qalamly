@@ -1,7 +1,7 @@
-// Subscriptions in the account page: each app (Word, Excel) has its own monthly subscription,
-// sold at three plans (more units, each a little cheaper). Paying is a card transfer: the buyer
-// picks a plan, sends exactly the sum shown (price + their own last söm) to one of the team's
-// cards, uploads the receipt, and the team turns the month on.
+// Subscriptions in the account page: each app (Word, Excel) has its own subscription, sold at
+// three plans (more units, each a little cheaper) for a month, three months or a year. Paying is
+// a card transfer: the buyer picks a plan, sends exactly the sum shown (price + their own last söm) to one of the team's
+// cards, uploads the receipt, and the team turns the subscription on.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -16,6 +16,7 @@ import {
   type Billing, type PayCard, type Payment, type Product, type ProductPlan, type Tier,
 } from "../../services/billing/billingApi";
 import { onCheckout, takeCheckout } from "../../services/billing/checkoutIntent";
+import { periodOf, periodsOf } from "../../services/billing/periods";
 import { onPaymentDecided } from "../../services/billing/paymentWatch";
 
 const METHOD_LABEL: Record<PayCard["id"], string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
@@ -47,6 +48,8 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
     plan.tiers.some((x) => x.id === initialTier) ? initialTier! : plan.tiers[0]?.id ?? "basic",
   );
   const tier = plan.tiers.find((x) => x.id === tierId) ?? plan.tiers[0];
+  const [months, setMonths] = useState(1);
+  const period = tier ? periodOf(tier, months) : null;
   const [method, setMethod] = useState<PayCard["id"] | null>(billing.cards[0]?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
@@ -56,7 +59,7 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
   const [sent, setSent] = useState<null | "checking" | "approved" | "waiting">(null);
   const input = useRef<HTMLInputElement>(null);
   const card = billing.cards.find((c) => c.id === method) ?? null;
-  const sum = (tier?.price ?? 0) + billing.tail;
+  const sum = (period?.price ?? 0) + billing.tail;
   const sub = billing.usage.products[plan.id]?.subscription;
   const renewing = !!sub?.active;
 
@@ -90,11 +93,11 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
   };
 
   const submit = async () => {
-    if (!card || !file || !tier) return;
+    if (!card || !file || !tier || !period) return;
     setBusy(true);
     setError(null);
     try {
-      const out = await sendPayment({ product: plan.id, tier: tier.id, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
+      const out = await sendPayment({ product: plan.id, tier: tier.id, months: period.months, method: card.id, receipt: await fileToBase64(file), note: note.trim() || undefined }, locale);
       setSent(out.checking ? "checking" : "waiting");
       onSent();
       if (out.checking) void watch(out.payment.id);
@@ -113,7 +116,7 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
             {sent === "checking" ? <CircleNotch size={24} className="au-spin" /> : sent === "approved" ? <CheckCircle size={24} weight="fill" /> : <Hourglass size={24} weight="duotone" />}
           </span>
           <h4>{t(sent === "checking" ? "bl.checkingTitle" : sent === "approved" ? "bl.okTitle" : "bl.sentTitle")}</h4>
-          <p>{sent === "checking" ? t("bl.checkingText") : sent === "approved" ? t("bl.okText", { app: plan.label, units: tier?.monthlyUnits ?? 0 }) : t("bl.sentText", { app: plan.label })}</p>
+          <p>{sent === "checking" ? t("bl.checkingText") : sent === "approved" ? t("bl.okText", { app: plan.label, units: formatSom(period?.units ?? 0) }) : t("bl.sentText", { app: plan.label })}</p>
           <button type="button" className="bl-btn" onClick={onClose}>{t("bl.back")}</button>
         </div>
       </div>
@@ -127,7 +130,7 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
         <AppIcon product={plan.id} size={20} />
         <span className="bl-pay-title">
           <b>{renewing ? t("bl.renewTitle", { app: plan.label }) : t("bl.buyTitle", { app: plan.label })}</b>
-          <small>{t("bl.planLine", { tier: t(`bl.tier.${tierId}` as MessageKey), units: tier?.monthlyUnits ?? 0, days: plan.periodDays })}</small>
+          <small>{t("bl.planLine", { tier: t(`bl.tier.${tierId}` as MessageKey), units: formatSom(period?.units ?? 0), days: period?.days ?? plan.periodDays })}</small>
         </span>
       </div>
       {renewing ? <p className="bl-hint">{t("bl.renewHint")}</p> : null}
@@ -140,18 +143,32 @@ function PayFlow({ billing, plan, initialTier, onClose, onSent }: {
             <span className="bl-step-n">1</span>
             <div className="bl-step-body">
               <b>{t("bl.step0")}</b>
+              {tier && periodsOf(tier).length > 1 ? (
+                <div className="bl-methods" role="radiogroup" aria-label={t("bl.period")}>
+                  {periodsOf(tier).map((x) => (
+                    <button key={x.months} type="button" role="radio" aria-checked={x.months === months}
+                      className={`bl-method${x.months === months ? " on" : ""}`} onClick={() => setMonths(x.months)}>
+                      {t(`bl.p${x.months}` as MessageKey)}{x.save > 0 ? ` −${x.save}%` : ""}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="bl-tiers" role="radiogroup" aria-label={t("bl.step0")}>
-                {plan.tiers.map((x) => (
+                {plan.tiers.map((x) => {
+                  const at = periodOf(x, months);
+                  return (
                   <button key={x.id} type="button" role="radio" aria-checked={x.id === tierId}
                     className={`bl-tier${x.id === tierId ? " on" : ""}`} onClick={() => setTierId(x.id)}>
                     <span className="bl-tier-txt">
                       <b>{t(`bl.tier.${x.id}` as MessageKey)}</b>
-                      <small>{t("bl.units", { n: x.monthlyUnits })} · {t("bl.perUnit", { n: formatSom(x.price / Math.max(1, x.monthlyUnits)) })}</small>
+                      <small>{t("bl.units", { n: formatSom(at.units) })} · {t("bl.perUnit", { n: formatSom(at.price / Math.max(1, at.units)) })}</small>
                     </span>
-                    <span className="bl-tier-price"><b>{formatSom(x.price)}</b> {t("bl.perMonth")}</span>
+                    <span className="bl-tier-price"><b>{formatSom(at.price)}</b> {t(`bl.per${at.months}` as MessageKey)}</span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
+              {period && period.months > 1 ? <p className="bl-hint">{t("bl.atOnce", { units: formatSom(period.units), days: period.days })}</p> : null}
             </div>
           </div>
 
