@@ -428,10 +428,37 @@ function still(css) {
   return sels.size ? `${css}\n${[...sels].map((x) => `${x}{animation:none!important}`).join("\n")}\n` : css;
 }
 
+/**
+ * Logical sides (margin-inline-start, inset-inline-end…) as physical ones. The pane is left to right
+ * only (uz, ru, en). Left to Lightning CSS they become `:not(:is(:lang(ar)…))` rules, which IE11
+ * drops whole, so `margin-inline-start: auto` (a button pushed to the right) was lost there.
+ */
+function physical(root) {
+  const side = { start: "left", end: "right" };
+  root.walkDecls(/^(text-align|float|clear)$/, (d) => {
+    d.value = d.value.replace(/\bstart\b/, "left").replace(/\bend\b/, "right");
+  });
+  root.walkDecls(/^(margin|padding|inset|border)-inline(-(start|end))?(-(width|style|color))?$/, (d) => {
+    const m = /^(margin|padding|inset|border)-inline(?:-(start|end))?(-(?:width|style|color))?$/.exec(d.prop);
+    if (!m) return;
+    const [, box, which, rest = ""] = m;
+    const prop = (s) => (box === "inset" ? s : `${box}-${s}${rest}`);
+    if (which) {
+      d.prop = prop(side[which]);
+      return;
+    }
+    const [a, b = a] = box === "border" ? [d.value, d.value] : words(d.value);
+    d.cloneBefore({ prop: prop("left"), value: a });
+    d.cloneBefore({ prop: prop("right"), value: b });
+    d.remove();
+  });
+}
+
 /** The stylesheets as one IE11-readable stylesheet. report gets what could not be converted. */
 export function legacyCss(files, report = new Set()) {
   // Variables from every file first: donate.css uses qalam.css's palette.
   const roots = files.map((f) => postcss.parse(readFileSync(f, "utf8"), { from: f }));
+  for (const root of roots) physical(root);
   const shared = { vars: {}, locals: {} };
   for (const root of roots) {
     Object.assign(shared.vars, rootVars(root));
@@ -450,5 +477,7 @@ export function legacyCss(files, report = new Set()) {
     errorRecovery: true,
     targets: { ie: 11 << 16 },
   });
-  return code.toString();
+  // Lightning CSS writes Edge's ::-ms-input-placeholder; IE11 reads only :-ms-input-placeholder and
+  // drops the rule otherwise.
+  return code.toString().replace(/::-ms-input-placeholder/g, ":-ms-input-placeholder");
 }
