@@ -2,7 +2,7 @@
 //
 //   node scripts/make-manifest.mjs --addin https://addin.example.uz --api https://api.example.uz [--in manifest.excel.xml] [--out x.xml]
 //
-// --in picks the development manifest (manifest.xml for Word, manifest.excel.xml for Excel). Writes manifest.prod.xml (validate it with: npx office-addin-manifest validate manifest.prod.xml).
+// --in picks the development manifest (manifest.xml for Word, manifest.excel.xml for Excel, manifest.store.xml for AppSource). Writes manifest.prod.xml (validate it with: npx office-addin-manifest validate manifest.prod.xml).
 // The add-in must also be built with the same API address: VITE_API_BASE_URL=<api> npm run build.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -32,11 +32,11 @@ const addin = origin("addin");
 const api = origin("api");
 const out = args.out ?? "manifest.prod.xml";
 const input = args.in ?? "manifest.xml";
-if (!/^manifest(\.excel)?\.xml$/.test(input)) {
-  console.error("--in must be manifest.xml or manifest.excel.xml");
+if (!/^manifest(\.excel|\.store)?\.xml$/.test(input)) {
+  console.error("--in must be manifest.xml, manifest.excel.xml or manifest.store.xml");
   process.exit(1);
 }
-const app = input === "manifest.xml" ? "Word" : "Excel";
+const app = input === "manifest.xml" ? "Word" : input === "manifest.excel.xml" ? "Excel" : "Word and Excel (store)";
 
 let xml = readFileSync(new URL(`../${input}`, import.meta.url), "utf8")
   .replaceAll("https://localhost:8787", api)

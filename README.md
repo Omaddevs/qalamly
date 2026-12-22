@@ -91,6 +91,7 @@ changes the workbook, and cell review). Excel has its own manifest, `manifest.ex
 | `npm run start:mac` / `start:web` | Dev server + sideload into Word |
 | `npm run start:excel:mac` / `start:excel:web` | Dev server + sideload into Excel |
 | `npm run validate:excel` | Validate `manifest.excel.xml` |
+| `npm run validate:store` | Make and validate `docs/store/qalamly-store.xml`, the Word + Excel package for Microsoft's store (kit: `docs/store/listing.md`) |
 | `npm run stop` | Stop debugging and remove the sideloaded add-in |
 
 Debugging aid: `OFFICEAI_LOG_REQUESTS=1 npm run dev` logs every request, to
