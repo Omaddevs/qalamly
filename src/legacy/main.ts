@@ -732,8 +732,7 @@ const CSS = [
   ".ql-sub{margin:0;font-size:13px;line-height:1.5;color:#6b7280}",
   ".ql-hero.c .ql-sub{margin:12px auto 0;max-width:300px;color:#3a3f47;font-size:13.5px}",
   // cards and fields
-  // overflow:auto: Internet Explorer draws an empty scroll bar in every textarea otherwise.
-  "textarea{overflow:auto;box-sizing:border-box;display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff;color:#1f2328;font-size:14px;line-height:1.5;resize:vertical}",
+  "textarea{box-sizing:border-box;display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:16px;background:#fff;color:#1f2328;font-size:14px;line-height:1.5;resize:vertical}",
   // chat: the main app's editorial hero (ChatHero.tsx) and composer (Composer.tsx)
   ".ql-hx{position:relative;overflow:hidden;padding:30px 16px 22px;border:1px solid #ebe8e1;border-radius:24px;background:#fcfbf8;color:#0f1115;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 40px 80px -60px rgba(15,17,21,.35)}",
   ".ql-hx-bg{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden}",

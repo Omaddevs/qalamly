@@ -28,32 +28,7 @@
         } catch (e) {
           modern = false;
         }
-        if (modern) {
-          // The built page lists the main app's files here instead of in <head> (vite.config.ts,
-          // modernOnly), so the old engines never download or apply them. Styles first, then the app.
-          var app = window.__qalamModern;
-          if (!app) return;
-          var head = document.getElementsByTagName("head")[0];
-          var waiting = app.css.length;
-          var start = function () {
-            if (--waiting > 0) return;
-            var s = document.createElement("script");
-            s.type = "module";
-            s.crossOrigin = "";
-            s.src = app.js;
-            head.appendChild(s);
-          };
-          if (!waiting) { waiting = 1; start(); }
-          for (var i = 0; i < app.css.length; i++) {
-            var l = document.createElement("link");
-            l.rel = "stylesheet";
-            l.crossOrigin = "";
-            l.href = app.css[i];
-            l.onload = l.onerror = start;
-            head.appendChild(l);
-          }
-          return;
-        }
+        if (modern) return;
         window.__qalamLite = true;
         // Load the pane for this engine; if the network drops it, try again (fresh URL) before saying anything.
         var tries = 0;
