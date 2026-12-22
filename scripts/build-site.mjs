@@ -115,9 +115,20 @@ const FAQ = Object.keys(UZ).filter((k) => /^d\.q\d+$/.test(k)).map((k) => [k, k.
 const FEATURES = Object.keys(UZ).filter((k) => /^d\.r\d+$/.test(k));
 // The page's default prices (the API may later show others): tier → [name key, so'm a month, what it gives].
 const PRICES = Object.fromEntries([...readFileSync(join(SRC, "index.html"), "utf8").matchAll(/data-pr-price="(\w+)">([\d\s\u00a0]+)</g)].map(([, id, n]) => [id, Number(n.replace(/\D/g, ""))]));
-const TIERS = [["free", "pr.free.t", 0, "d.pr.free"], ...Object.entries(PRICES).map(([id, n]) => [id, `pr.${id}.t`, n, `d.pr.${id}`])];
+const INDEX = readFileSync(join(SRC, "index.html"), "utf8");
+const UNITS = Object.fromEntries([...INDEX.matchAll(/data-pr-units="(\w+)">(\d+)</g)].map(([, id, n]) => [id, Number(n)]));
+const DAILY = Number((/data-pr-daily>([\d\s\u00a0]+)</.exec(INDEX)?.[1] ?? "").replace(/\D/g, ""));
+const WEEKLY = Number(/data-pr-free>(\d+)</.exec(INDEX)?.[1]);
+// What a tier gives, in words: the ticks, then what the units come to in Word and in Excel.
+const tierText = (id) => (lang) => {
+  const apps = `Word: ${say(lang, `d.pr.w.${id}`)}. Excel: ${say(lang, `d.pr.x.${id}`)}.`;
+  return id === "free"
+    ? `${say(lang, "d.pr.w.always")}. ${WEEKLY} ${say(lang, "d.pr.week")}. ${apps}`
+    : `${new Intl.NumberFormat("ru-RU").format(DAILY).replace(/\s/g, " ")} ${say(lang, "d.pr.daily")}. ${UNITS[id]} ${say(lang, "d.pr.month")}. ${apps}`;
+};
+const TIERS = [["free", "pr.free.t", 0, tierText("free")], ...Object.entries(PRICES).map(([id, n]) => [id, `pr.${id}.t`, n, tierText(id)])];
 const tierName = (lang, key) => say(lang, key) || key.split(".")[1].replace(/^./, (c) => c.toUpperCase());
-if (!FAQ.length || FEATURES.length < 5 || TIERS.length < 3) throw new Error("index.html: questions, features or prices not found");
+if (!FAQ.length || FEATURES.length < 5 || TIERS.length < 3 || !DAILY || !WEEKLY || Object.keys(UNITS).length !== TIERS.length - 1) throw new Error("index.html: questions, features or prices not found");
 
 function structuredData(lang, page, title, description) {
   const org = {
@@ -144,7 +155,7 @@ function structuredData(lang, page, title, description) {
           name: tierName(lang, name),
           price: String(price),
           priceCurrency: "UZS",
-          description: say(lang, what),
+          description: what(lang),
           ...(price ? { priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "UZS", unitCode: "MON" } } : {}),
         })),
         publisher: { "@id": org["@id"] },
@@ -282,7 +293,7 @@ function about(lang) {
     `### ${say(lang, "d.pr.t")}`,
     say(lang, "d.pr.p"),
     "",
-    ...TIERS.map(([, name, price, what]) => `- **${tierName(lang, name)}**: ${som(price)} ${say(lang, price ? "pr.month" : "pr.sum")}. ${say(lang, what)}`),
+    ...TIERS.map(([, name, price, what]) => `- **${tierName(lang, name)}**: ${som(price)} ${say(lang, price ? "pr.month" : "pr.sum")}. ${what(lang)}`),
     "",
     say(lang, "d.pr.note"),
     "",

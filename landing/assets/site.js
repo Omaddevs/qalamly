@@ -414,9 +414,20 @@ const API = /(^|\.)qalamly\.uz$/.test(location.hostname) ? "https://api.qalamly.
 let plans = null;
 let prApp = "word";
 const som = (n) => new Intl.NumberFormat("ru-RU").format(n).replace(/\s/g, "\u00a0");
+// What a tier buys differs by app (rows' [data-pr-for]); [data-pr-q="basic:2"] is that tier's units ÷ 2:
+// a chat question is 2 units, a ready document 4 (plan 1 + text 3), a formula or a translation 1.
+function showApp() {
+  document.querySelectorAll("[data-pr-for]").forEach((el) => { el.hidden = el.dataset.prFor !== prApp; });
+}
 function renderPrices() {
+  showApp();
   const p = plans?.products.find((x) => x.id === prApp);
   if (!p) return;
+  const units = { free: p.freeWeekly, ...Object.fromEntries(p.tiers.map((t) => [t.id, t.monthlyUnits])) };
+  document.querySelectorAll("[data-pr-q]").forEach((el) => {
+    const [tier, per] = el.dataset.prQ.split(":");
+    if (units[tier] != null) el.textContent = som(Math.floor(units[tier] / Number(per)));
+  });
   document.querySelectorAll("[data-pr-free]").forEach((el) => { el.textContent = som(p.freeWeekly); });
   if (plans.dailyChars) document.querySelectorAll("[data-pr-daily]").forEach((el) => { el.textContent = som(plans.dailyChars.translate); });
   for (const t of p.tiers) {
@@ -424,7 +435,6 @@ function renderPrices() {
     set("data-pr-price", t.price);
     set("data-pr-units", t.monthlyUnits);
     for (const x of t.periods ?? []) if (x.months > 1) set(x.months === 12 ? "data-pr-y1" : "data-pr-m3", x.price);
-    set("data-pr-chat", Math.floor(t.monthlyUnits / 2));
   }
 }
 const prTabs = [...document.querySelectorAll("[data-pr-app]")];
