@@ -131,26 +131,34 @@ export function readWorkbook(done: (w: Workbook | null) => void) {
     sheets.load("items/name,items/visibility");
     const active = sheets.getActiveWorksheet();
     active.load("name");
-    const sel = wb.getSelectedRange();
-    sel.load("address");
-    const names = wb.names;
-    names.load("items/name,items/value,items/visible");
     const out: Workbook = { activeSheet: "", sheets: [] };
     const used: Array<Excel.Range | null> = [];
     result = out;
+    // Only the sheets are a must. The selection (a chart or a picture selected) and the names each
+    // load on their own: when one fails the chat still gets the workbook, and with it its tools.
     return ctx.sync().then(() => {
       out.activeSheet = active.name;
-      out.selection = sel.address;
       for (let i = 0; i < sheets.items.length; i++) {
         const ws = sheets.items[i] as Excel.Worksheet;
         out.sheets.push({ name: ws.name, visible: ws.visibility === "Visible", top: 0, left: 0, rows: 0, columns: 0, cells: [] });
       }
-      const vis: Array<{ name: string; value: string }> = [];
-      for (let i = 0; i < names.items.length && vis.length < 1000; i++) {
-        const n = names.items[i] as Excel.NamedItem;
-        if (n.visible) vis.push({ name: n.name, value: String(n.value).slice(0, 1000) });
-      }
-      if (vis.length) out.names = vis;
+      const sel = wb.getSelectedRange();
+      sel.load("address");
+      return ctx.sync().then(() => {
+        out.selection = sel.address;
+      }, () => undefined);
+    }).then(() => {
+      const names = wb.names;
+      names.load("items/name,items/value,items/visible");
+      return ctx.sync().then(() => {
+        const vis: Array<{ name: string; value: string }> = [];
+        for (let i = 0; i < names.items.length && vis.length < 1000; i++) {
+          const n = names.items[i] as Excel.NamedItem;
+          if (n.visible) vis.push({ name: n.name, value: String(n.value).slice(0, 1000) });
+        }
+        if (vis.length) out.names = vis;
+      }, () => undefined);
+    }).then(() => {
       // Each sheet's used range on its own: an empty sheet fails getUsedRange before ExcelApi 1.4.
       const one = (i: number): P => {
         if (i >= sheets.items.length) return ctx.sync();
@@ -294,7 +302,9 @@ export function readWorkbook(done: (w: Workbook | null) => void) {
             return chunk(r + n);
           });
         };
-        return chunk(0);
+        // A sheet whose cells fail to read keeps the rows read so far (its used range still shows
+        // the data is there); the other sheets go on.
+        return chunk(0).then(undefined, () => sheetCells(k + 1));
       };
       return sheetCells(0);
     });
