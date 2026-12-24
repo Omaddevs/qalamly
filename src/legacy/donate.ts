@@ -5,6 +5,7 @@
 import type { DonateInfo, Donation } from "../services/billing/donateApi";
 import { dateText } from "./billing";
 import type { Ctx } from "./kit";
+import { scrollPane } from "./scroll";
 
 const PRESET_ICONS = ["tea", "croissant", "lunch", "server", "gem"];
 const FALLBACK_PRESETS = [5000, 15000, 30000, 50000, 100000];
@@ -252,7 +253,7 @@ export function bindDonate(c: Ctx) {
     error = "";
     step = next;
     c.rerender();
-    window.scrollTo(0, 0);
+    scrollPane(0);
   };
   c.on("ql-dn-retry", "click", () => load(c));
   c.on("ql-go-login", "click", () => c.openAccount());

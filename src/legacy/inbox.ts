@@ -8,6 +8,7 @@ import type { InboxState, Note, NoteKind, SupportMessage, SupportThread } from "
 import { formatBytes, IMAGE_MAX_MB, pictureIn, preparePicture, type Picture } from "../services/inbox/picture";
 import { dayKey, imageRatio, teamAwake } from "../services/inbox/support";
 import type { Ctx } from "./kit";
+import { scrollPaneEnd } from "./scroll";
 
 type InboxTab = "notes" | "support";
 interface Pending { key: string; body: string; picture: Picture | null; state: "sending" | "failed"; error?: string }
@@ -391,7 +392,7 @@ export function bindInbox(c: Ctx) {
   const total = (messages ? messages.length : 0) + pending.length;
   if (messages && total !== count) {
     count = total;
-    window.scrollTo(0, document.documentElement.scrollHeight);
+    scrollPaneEnd();
   }
   c.onEach("data-ibtopic", (k) => {
     draft = c.t("ib.topic." + k + ".text");

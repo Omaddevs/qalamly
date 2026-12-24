@@ -49,6 +49,7 @@ import { applyXlActions, readWorkbook, readXlActions, sheetsDeleted, undoXlActio
 import type { ExcelAction, ExcelActionResult } from "../services/office/excelActions";
 import type { ActionResult, WordAction } from "../services/office/wordActions";
 import { rememberSignedIn } from "../services/auth/firstVisit";
+import { paneAtEnd, scrollPane, scrollPaneEnd } from "./scroll";
 
 declare const __API_BASE__: string;
 declare const __APP_VERSION__: string;
@@ -652,7 +653,9 @@ const DISPLAY = "'Space Grotesk',Inter,'Segoe UI',sans-serif";
 const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
 
 const CSS = [
-  "html,body{height:100%}",
+  // Office 2016/2019 do not scroll the page in an IE11 pane: #root is the scroll box (scroll.ts).
+  "html,body{height:100%;overflow:hidden}",
+  "#root{height:100%;overflow-x:hidden;overflow-y:auto;-ms-overflow-style:scrollbar;-webkit-overflow-scrolling:touch}",
   "body{margin:0;font-family:" + SANS + ";font-size:14px;line-height:1.45;color:#1f2328;background:#fff;-webkit-font-smoothing:antialiased}",
   "button,input,select,textarea{font-family:" + SANS + "}",
   // The main app's base: every box with its border, 20px lines (Fluent's body text), buttons in the text around them.
@@ -1026,12 +1029,11 @@ const fileIcon = (f: Att) => f.kind === "image" ? icon("FileImage", 13, true) : 
 function showStream(text: string) {
   const box = document.getElementById("ql-stream");
   if (!box) return;
-  const root = document.documentElement;
-  const atEnd = root.scrollHeight - root.clientHeight - window.pageYOffset < 80;
+  const atEnd = paneAtEnd();
   box.innerHTML = text ? mdView(text) : thinking();
-  if (atEnd) window.scrollTo(0, root.scrollHeight);
+  if (atEnd) scrollPaneEnd();
 }
-const scrollEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
+const scrollEnd = scrollPaneEnd;
 
 /** Stop the answer being written; what came so far stays, as in the main app. */
 function stopChat() {
@@ -1196,7 +1198,7 @@ const ctx: Ctx = {
     leave(true);
     accountOpen = true;
     render();
-    window.scrollTo(0, 0);
+    scrollPane(0);
   },
   openInbox: (to) => {
     leave();
@@ -1751,7 +1753,7 @@ function openPage(p: "settings" | "donate" | "account" | "inbox") {
     if (p === "donate") openDonate(ctx);
   }
   render();
-  window.scrollTo(0, 0);
+  scrollPane(0);
 }
 
 function bind() {
@@ -1766,7 +1768,7 @@ function bind() {
   for (let i = 0; i < tabBtns.length; i++) {
     (tabBtns[i] as Element).addEventListener("click", function (this: HTMLElement) {
       go(this.getAttribute("data-tab") as Tab);
-      window.scrollTo(0, 0);
+      scrollPane(0);
     });
   }
   if (tab === "chat" && !page && !accountOpen && !inboxOpen) bindProblem(ctx);
