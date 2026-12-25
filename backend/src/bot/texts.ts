@@ -28,7 +28,7 @@ const uz = {
   intro: [
     "Salom! Men <b>qalamly</b> botiman.",
     "",
-    "qalamly Word va Excel ichida ishlaydigan AI yordamchi: matn yozadi, tarjima qiladi, imloni tekshiradi, formula va jadvallar tuzadi.",
+    "qalamly Word, Excel va PowerPoint ichida ishlaydigan AI yordamchi: matn yozadi, tarjima qiladi, imloni tekshiradi, formula va jadvallar tuzadi, akademik taqdimot yozadi.",
     "",
     "Bu yerda obunangizni koʻrishingiz, matnni Kirill ↔ Lotin oʻgirishingiz va jamoaga yozishingiz mumkin.",
   ].join("\n"),
@@ -39,7 +39,7 @@ const uz = {
   support: "🆘 Yordam",
   prices: "💰 Narxlar",
   lang: "🌐 Til",
-  installText: "<b>qalamly'ni oʻrnatish</b>\n\nKompyuteringizda saytni oching va qurilmangizni tanlang: Windows, Mac yoki brauzerdagi Office. Saytda har bir qadam koʻrsatilgan.\n\nKeyin Word yoki Excel'da qalamly'ni oching va hisobingizga kiring.",
+  installText: "<b>qalamly'ni oʻrnatish</b>\n\nKompyuteringizda saytni oching va qurilmangizni tanlang: Windows, Mac yoki brauzerdagi Office. Saytda har bir qadam koʻrsatilgan.\n\nKeyin Word, Excel yoki PowerPoint'da qalamly'ni oching va hisobingizga kiring.",
   openSite: "🌐 qalamly.uz",
   needPhone: "Buning uchun hisobingizni ulang: pastdagi tugma orqali telefon raqamingizni yuboring.",
   sendPhone: "📱 Raqamni yuborish",
@@ -48,7 +48,7 @@ const uz = {
   linked: "✅ Hisobingiz ulandi.",
   noAccount: "<b>{phone}</b> raqami bilan hisob topilmadi.\n\nAdd-in'ga email yoki Google orqali kirgan boʻlsangiz, obunangiz oʻsha hisobda: uni add-in → Hisob boʻlimida koʻring. Aks holda shu raqam bilan yangi hisob oching.",
   newAccount: "➕ Yangi hisob ochish",
-  created: "✅ Hisob ochildi. Word yoki Excel'da qalamly'ni oching va shu raqam bilan Telegram orqali kiring.",
+  created: "✅ Hisob ochildi. Word, Excel yoki PowerPoint'da qalamly'ni oching va shu raqam bilan Telegram orqali kiring.",
   startAgain: "Soʻrov eskirgan. Raqamingizni qaytadan yuboring.",
   blocked: "Hisobingiz bloklangan. Savolingiz boʻlsa, jamoaga yozing.",
   subTitle: "💳 <b>Obunangiz</b>",
@@ -62,7 +62,7 @@ const uz = {
   priceLong: "      3 oyga {m3} soʻm, 1 yilga {m12} soʻm",
   priceDaily: "Har bir tarifda birlik sarflanmaydi: kuniga {tr} belgi tarjima va {sp} belgi imlo tekshiruvi",
   priceFree: "Bepul: haftasiga {n} AI birlik",
-  pricesHow: "Word va Excel alohida sotib olinadi. Toʻlash: add-in → Hisob → Obuna.",
+  pricesHow: "Word, Excel va PowerPoint alohida sotib olinadi. Toʻlash: add-in → Hisob → Obuna.",
   askText: "Oʻzbekcha matn yuboring. Kirillni lotinga, lotinni kirillga oʻgiraman.",
   askSupport: "Savolingiz yoki muammoni yozing. Skrinshot ham yuborishingiz mumkin. Xabaringiz jamoaga boradi.\n\nTugatish: /cancel",
   supportSent: "✅ Yuborildi. Jamoa javobi shu yerga keladi.",
@@ -74,7 +74,7 @@ const uz = {
   cmdAlifbo: "Kirill ↔ Lotin",
   cmdHelp: "Jamoaga yozish",
   cmdLang: "Tilni oʻzgartirish",
-  short: "Word va Excel uchun AI yordamchi: obuna, Kirill ↔ Lotin va yordam.",
+  short: "Word, Excel va PowerPoint uchun AI yordamchi: obuna, Kirill ↔ Lotin va yordam.",
 };
 
 export type TextKey = keyof typeof uz;
@@ -85,7 +85,7 @@ const ru: Record<TextKey, string> = {
   intro: [
     "Здравствуйте! Я бот <b>qalamly</b>.",
     "",
-    "qalamly — AI-помощник внутри Word и Excel: пишет тексты, переводит, проверяет орфографию, составляет формулы и таблицы.",
+    "qalamly — AI-помощник внутри Word, Excel и PowerPoint: пишет тексты, переводит, проверяет орфографию, составляет формулы и таблицы, пишет академические презентации.",
     "",
     "Здесь можно посмотреть подписку, перевести узбекский текст с кириллицы на латиницу и обратно и написать команде.",
   ].join("\n"),
@@ -96,7 +96,7 @@ const ru: Record<TextKey, string> = {
   support: "🆘 Помощь",
   prices: "💰 Цены",
   lang: "🌐 Язык",
-  installText: "<b>Установка qalamly</b>\n\nОткройте сайт на компьютере и выберите устройство: Windows, Mac или Office в браузере. Каждый шаг показан на сайте.\n\nЗатем откройте qalamly в Word или Excel и войдите в аккаунт.",
+  installText: "<b>Установка qalamly</b>\n\nОткройте сайт на компьютере и выберите устройство: Windows, Mac или Office в браузере. Каждый шаг показан на сайте.\n\nЗатем откройте qalamly в Word, Excel или PowerPoint и войдите в аккаунт.",
   openSite: "🌐 qalamly.uz",
   needPhone: "Для этого подключите аккаунт: отправьте свой номер телефона кнопкой ниже.",
   sendPhone: "📱 Отправить номер",
@@ -105,7 +105,7 @@ const ru: Record<TextKey, string> = {
   linked: "✅ Аккаунт подключён.",
   noAccount: "Аккаунт с номером <b>{phone}</b> не найден.\n\nЕсли вы входите в надстройку через email или Google, подписка находится в том аккаунте: смотрите её в надстройке → Аккаунт. Если нет, создайте новый аккаунт с этим номером.",
   newAccount: "➕ Создать аккаунт",
-  created: "✅ Аккаунт создан. Откройте qalamly в Word или Excel и войдите через Telegram с этим номером.",
+  created: "✅ Аккаунт создан. Откройте qalamly в Word, Excel или PowerPoint и войдите через Telegram с этим номером.",
   startAgain: "Запрос устарел. Отправьте номер ещё раз.",
   blocked: "Ваш аккаунт заблокирован. Если есть вопрос, напишите команде.",
   subTitle: "💳 <b>Ваша подписка</b>",
@@ -119,7 +119,7 @@ const ru: Record<TextKey, string> = {
   priceLong: "      3 месяца: {m3} сум, 1 год: {m12} сум",
   priceDaily: "В каждом тарифе без единиц: {tr} символов перевода и {sp} символов проверки орфографии в день",
   priceFree: "Бесплатно: AI-единиц в неделю: {n}",
-  pricesHow: "Word и Excel покупаются отдельно. Оплата: надстройка → Аккаунт → Подписка.",
+  pricesHow: "Word, Excel и PowerPoint покупаются отдельно. Оплата: надстройка → Аккаунт → Подписка.",
   askText: "Отправьте узбекский текст. Кириллицу переведу в латиницу, латиницу — в кириллицу.",
   askSupport: "Опишите вопрос или проблему. Можно отправить и скриншот. Сообщение получит наша команда.\n\nЗакончить: /cancel",
   supportSent: "✅ Отправлено. Ответ команды придёт сюда.",
@@ -131,7 +131,7 @@ const ru: Record<TextKey, string> = {
   cmdAlifbo: "Кириллица ↔ Латиница",
   cmdHelp: "Написать команде",
   cmdLang: "Сменить язык",
-  short: "AI-помощник для Word и Excel: подписка, Кириллица ↔ Латиница и помощь.",
+  short: "AI-помощник для Word, Excel и PowerPoint: подписка, Кириллица ↔ Латиница и помощь.",
 };
 
 const en: Record<TextKey, string> = {
@@ -140,7 +140,7 @@ const en: Record<TextKey, string> = {
   intro: [
     "Hello! I'm the <b>qalamly</b> bot.",
     "",
-    "qalamly is an AI assistant inside Word and Excel: it writes, translates, checks spelling, and builds formulas and tables.",
+    "qalamly is an AI assistant inside Word, Excel and PowerPoint: it writes, translates, checks spelling, builds formulas and tables, and writes academic presentations.",
     "",
     "Here you can see your subscription, convert Uzbek text between Cyrillic and Latin, and write to the team.",
   ].join("\n"),
@@ -151,7 +151,7 @@ const en: Record<TextKey, string> = {
   support: "🆘 Help",
   prices: "💰 Prices",
   lang: "🌐 Language",
-  installText: "<b>Installing qalamly</b>\n\nOpen the site on your computer and choose your device: Windows, Mac or Office in the browser. The site shows every step.\n\nThen open qalamly in Word or Excel and sign in.",
+  installText: "<b>Installing qalamly</b>\n\nOpen the site on your computer and choose your device: Windows, Mac or Office in the browser. The site shows every step.\n\nThen open qalamly in Word, Excel or PowerPoint and sign in.",
   openSite: "🌐 qalamly.uz",
   needPhone: "Connect your account for this: send your phone number with the button below.",
   sendPhone: "📱 Send my number",
@@ -160,7 +160,7 @@ const en: Record<TextKey, string> = {
   linked: "✅ Your account is connected.",
   noAccount: "There is no account with the number <b>{phone}</b>.\n\nIf you sign in to the add-in with email or Google, your subscription is in that account: see it in the add-in → Account. Otherwise, create a new account with this number.",
   newAccount: "➕ Create an account",
-  created: "✅ Account created. Open qalamly in Word or Excel and sign in through Telegram with this number.",
+  created: "✅ Account created. Open qalamly in Word, Excel or PowerPoint and sign in through Telegram with this number.",
   startAgain: "That request has expired. Please send your number again.",
   blocked: "Your account is blocked. If you have a question, write to the team.",
   subTitle: "💳 <b>Your subscription</b>",
@@ -174,7 +174,7 @@ const en: Record<TextKey, string> = {
   priceLong: "      3 months: {m3} soum, 1 year: {m12} soum",
   priceDaily: "Every plan, without units: {tr} characters of translation and {sp} of spell-check a day",
   priceFree: "Free: {n} AI units a week",
-  pricesHow: "Word and Excel are sold separately. To pay: add-in → Account → Subscription.",
+  pricesHow: "Word, Excel and PowerPoint are sold separately. To pay: add-in → Account → Subscription.",
   askText: "Send Uzbek text. I'll turn Cyrillic into Latin and Latin into Cyrillic.",
   askSupport: "Describe your question or problem. You can send a screenshot too. Your message goes to the team.\n\nTo finish: /cancel",
   supportSent: "✅ Sent. The team's answer will come here.",
@@ -186,7 +186,7 @@ const en: Record<TextKey, string> = {
   cmdAlifbo: "Cyrillic ↔ Latin",
   cmdHelp: "Write to the team",
   cmdLang: "Change language",
-  short: "AI assistant for Word and Excel: subscription, Cyrillic ↔ Latin and help.",
+  short: "AI assistant for Word, Excel and PowerPoint: subscription, Cyrillic ↔ Latin and help.",
 };
 
 const TEXTS: Record<Lang, Record<TextKey, string>> = { uz, ru, en };

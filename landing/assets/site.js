@@ -101,7 +101,8 @@ if (STORE_URL) {
   });
 }
 
-// The folder the Mac steps need, for Word or Excel; it follows the file that was downloaded.
+// The folder the Mac steps need, for Word, Excel or PowerPoint (its container is spelled "Powerpoint");
+// it follows the file that was downloaded.
 const macPath = document.getElementById("gt-path");
 const pathBtns = [...document.querySelectorAll("[data-path]")];
 function setPath(app) {
@@ -109,7 +110,7 @@ function setPath(app) {
   macPath.textContent = `~/Library/Containers/com.microsoft.${app}/Data/Documents`;
 }
 pathBtns.forEach((b) => b.addEventListener("click", () => setPath(b.dataset.path)));
-document.querySelectorAll("[data-app-dl]").forEach((a) => a.addEventListener("click", () => setPath(a.dataset.appDl === "excel" ? "Excel" : "Word")));
+document.querySelectorAll("[data-app-dl]").forEach((a) => a.addEventListener("click", () => setPath({ excel: "Excel", ppt: "Powerpoint" }[a.dataset.appDl] || "Word")));
 
 const copyBtn = document.getElementById("beta-copy");
 async function copyFrom(btn, text) {
@@ -405,7 +406,7 @@ document.querySelectorAll(".nav-drop").forEach((box) => {
   });
 });
 
-/* ───────── pricing: Word / Excel, with the prices the admin set ───────── */
+/* ───────── pricing: Word / Excel / PowerPoint, with the prices the admin set ───────── */
 // The HTML holds the default plans; the API's public list replaces them when it answers.
 // A chat question is 2 units (backend/src/me/quota.ts COST); translation and spell-check have their own
 // characters a day (backend/src/billing/products.ts DAILY_CHARS).
@@ -415,7 +416,8 @@ let plans = null;
 let prApp = "word";
 const som = (n) => new Intl.NumberFormat("ru-RU").format(n).replace(/\s/g, "\u00a0");
 // What a tier buys differs by app (rows' [data-pr-for]); [data-pr-q="basic:2"] is that tier's units ÷ 2:
-// a chat question is 2 units, a ready document 4 (plan 1 + text 3), a formula or a translation 1.
+// a chat question is 2 units, a ready document 4 (plan 1 + text 3), a formula or a translation 1, a
+// 12-slide presentation 5 (backend/src/me/quota.ts slidesCost).
 function showApp() {
   document.querySelectorAll("[data-pr-for]").forEach((el) => { el.hidden = el.dataset.prFor !== prApp; });
 }

@@ -1048,7 +1048,7 @@ export const ru: Messages = {
   "sl.tpl.refresh": "Перечитать",
   "sl.tpl.hint": "Сначала откройте шаблон: скачанный .pptx или .potx. Если в нём есть образцы слайдов, дизайн берётся именно из них.",
   "sl.tpl.error": "Не удалось прочитать шаблон. Проверьте, что презентация открыта, и повторите.",
-  "sl.tpl.old": "Эта версия PowerPoint не умеет добавлять слайды из макетов. Нужен PowerPoint 2021, Microsoft 365 или PowerPoint Online.",
+  "sl.tpl.old": "Эта версия PowerPoint не умеет добавлять слайды из макетов. Нужен Microsoft 365, Office 2024 или PowerPoint Online.",
   "sl.outside": "Этот раздел работает внутри PowerPoint. Откройте qalamly в PowerPoint.",
   "sl.form.topic": "Тема",
   "sl.form.topicPh": "Например: Государственность Амира Темура и её историческое значение",

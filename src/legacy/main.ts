@@ -1948,15 +1948,15 @@ function start(host: string | null) {
 const PPT_NEEDS: Record<Lang, { title: string; text: string }> = {
   uz: {
     title: "PowerPoint uçun qalamly",
-    text: "Taqdimot yaratiş PowerPoint 2021, Microsoft 365 yoki brauzerdagi PowerPoint Online'da işlaydi. Bu versiya şablon maketlaridan slayd qöşa olmaydi.",
+    text: "Taqdimot yaratiş Microsoft 365, Office 2024 yoki brauzerdagi PowerPoint Online'da işlaydi. Bu versiya şablon maketlaridan slayd qöşa olmaydi.",
   },
   ru: {
     title: "qalamly для PowerPoint",
-    text: "Создание презентаций работает в PowerPoint 2021, Microsoft 365 или PowerPoint Online в браузере. Эта версия не умеет добавлять слайды из макетов шаблона.",
+    text: "Создание презентаций работает в Microsoft 365, Office 2024 или PowerPoint Online в браузере. Эта версия не умеет добавлять слайды из макетов шаблона.",
   },
   en: {
     title: "qalamly for PowerPoint",
-    text: "Building presentations works in PowerPoint 2021, Microsoft 365 or PowerPoint on the web. This version can't add slides from a template's layouts.",
+    text: "Building presentations works in Microsoft 365, Office 2024 or PowerPoint on the web. This version can't add slides from a template's layouts.",
   },
 };
 

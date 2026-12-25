@@ -1,4 +1,4 @@
-/* The install guide (install.html): a video beside the steps, for the chosen app (Word, Excel), system
+/* The install guide (install.html): a video beside the steps, for the chosen app (Word, Excel, PowerPoint), system
    (Windows, Mac, browser) and the language of the visitor's own Office. The player is guide.js; here are
    the short Windows and browser scenes, and the words of the simulated screens in Russian and Uzbek.
    The captions are the step cards of the page, so the site's build translates them with the rest. */
@@ -7,7 +7,7 @@
   const G = window.qalamGuide;
   const root = document.querySelector(".in-video");
   if (!G || !root) return;
-  const { expand, desk, menu, view, item, explorer, crumb, office, officeBody, macScenes, NIB, ICON_DOWN } = G;
+  const { expand, desk, menu, view, item, explorer, crumb, office, officeBody, macScenes, NIB, ICON_DOWN, appOf, rib, spans } = G;
 
   /* ───────── what the buttons are called: English → [Russian, Uzbek] ───────── */
   // Uzbek names differ between Office versions, so the page always shows the English one next to them.
@@ -25,7 +25,9 @@
     "See My Add-ins…": ["Просмотреть мои надстройки…"], "Developer Add-ins": ["Надстройки разработчика"], "Office Add-ins": ["Надстройки Office", "Office qoʻshimchalari"], "STORE": ["МАГАЗИН", "DOʻKON"],
     "Manage My Add-ins": ["Управление моими надстройками", "Qoʻshimchalarimni boshqarish"], "Manage My Add-ins ▾": ["Управление моими надстройками ▾", "Qoʻshimchalarimni boshqarish ▾"],
     "Upload My Add-in": ["Отправить мою надстройку", "Qoʻshimchamni yuklash"], "Upload Add-in": ["Отправка надстройки", "Qoʻshimchani yuklash"],
-    "Browse…": ["Обзор…", "Tanlash…"], "Upload": ["Отправить", "Yuklash"], "Cancel": ["Отмена", "Bekor qilish"], "Pages": ["Страницы"], "PivotTable": ["Сводная"], "Table": ["Таблица"], "Pictures": ["Рисунки"], "Shapes": ["Фигуры"], "Chart": ["Диаграмма"],
+    "Browse…": ["Обзор…", "Tanlash…"], "Upload": ["Отправить", "Yuklash"], "Cancel": ["Отмена", "Bekor qilish"], "Pages": ["Страницы"], "PivotTable": ["Сводная"], "New Slide": ["Создать слайд"],
+    "Transitions": ["Переходы", "Oʻtishlar"], "Animations": ["Анимация", "Animatsiya"], "Slide Show": ["Слайд-шоу", "Slayd-shou"], "Slides": ["Слайды", "Slaydlar"],
+    "Reset": ["Сбросить", "Tiklash"], "Section": ["Раздел", "Boʻlim"], "Table": ["Таблица"], "Pictures": ["Рисунки"], "Shapes": ["Фигуры"], "Chart": ["Диаграмма"],
     "Add-ins you add will appear here.": ["Здесь появятся ваши надстройки.", "Qoʻshgan qoʻshimchalaringiz shu yerda chiqadi."],
     "Choose the add-in file from your computer.": ["Выберите файл надстройки на компьютере.", "Kompyuteringizdan qoʻshimcha faylini tanlang."],
     // Windows
@@ -98,7 +100,7 @@
         [["w", 400], ["on", "ss"], ["w", 1300], ["go", "more"], ["off", "more"], ["on", "info"], ["on", "run"], ["w", 1000], ["go", "run"], ["off", "ss"], ["w", 500]]],
 
       [desk(c, office({ ...c, app: "word", A: "Word" }, { on: false, q: true })
-          + `<div class="in-con pop on" data-k="con"><div class="w-bar">${CMD}<span class="ctl"><i>—</i><i>▢</i><i>✕</i></span></div><pre><span>qalamly — Word va Excel uchun plagin qo'shilmoqda...</span><span class="pop" data-k="l2">${DONE.map(([ui, x]) => `<span${ui === st.ui ? ' class="me"' : ""}>${x}</span>`).join("")}</span></pre></div>`),
+          + `<div class="in-con pop on" data-k="con"><div class="w-bar">${CMD}<span class="ctl"><i>—</i><i>▢</i><i>✕</i></span></div><pre><span>qalamly — Word, Excel va PowerPoint uchun plagin qo'shilmoqda...</span><span class="pop" data-k="l2">${DONE.map(([ui, x]) => `<span${ui === st.ui ? ' class="me"' : ""}>${x}</span>`).join("")}</span></pre></div>`),
         [["w", 1700], ["on", "l2"], ["m", "l2"], ["w", 1500], ["on", "app"], ["w", 1500]]],
 
       [desk(c, office(c, { on: st.app === "word", q: true }), st.app === "word" ? ["app"] : []),
@@ -107,13 +109,14 @@
     ];
   }
 
+  const NEW = { word: "word.new", excel: "excel.new", ppt: "powerpoint.new" };
   const webOffice = (c, q) => {
-    const w = c.app === "word";
-    return browser(w ? "word.new" : "excel.new", c.A, `<div class="ap ${c.app} in-web">
-      <div class="ap-tabs"><span class="file">File</span><span class="on">Home</span><span>Insert</span>${w ? "<span>Layout</span><span>References</span>" : "<span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span><span>Help</span></div>
+    const R = rib(c);
+    return browser(NEW[c.app] || NEW.word, c.A, `<div class="ap ${c.app} in-web">
+      <div class="ap-tabs"><span class="file">File</span><span class="on">Home</span><span>Insert</span>${spans(R.web)}<span>Review</span><span>View</span><span>Help</span></div>
       <div class="ap-rib"><div class="rgp"><div class="rr"><span class="rbig"><i class="sq paste"></i>Paste</span></div><span>Clipboard</span></div>
         <div class="rgp"><div class="rr"><span class="inp" style="width:84px;height:20px">Aptos</span><b>B</b><i>I</i><u>U</u></div><span>Font</span></div>
-        <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>${w ? "Paragraph" : "Alignment"}</span></div>
+        <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>${R.para}</span></div>
         <div class="rgp" style="border:0"><div class="rr"><span class="rbig" data-k="addins"><i class="sq add"></i>Add-ins</span><span class="rbig ql pop${q ? " on" : ""}" data-k="qbtn"><i class="sq">${NIB}</i>qalamly</span></div><span>&nbsp;</span></div></div>
       <div class="ap-body">${officeBody(c)}</div></div>`);
   };
@@ -137,7 +140,7 @@
   const wrap = (list) => list.map(([html, steps]) => ({ html, steps: expand(steps) }));
   // The Mac walkthrough of guide.js, its last two scenes in one: choose qalamly, the pane opens.
   function macGuide(c) {
-    const s = macScenes({ ...c, L: { ...c.L, betaH: "qalamly", betaP: say("bit"), btn: { word: "Word: qalamly.xml", excel: "Excel: qalamly-excel.xml" } } });
+    const s = macScenes({ ...c, L: { ...c.L, betaH: "qalamly", betaP: say("bit"), btn: { word: "Word: qalamly.xml", excel: "Excel: qalamly-excel.xml", ppt: "PowerPoint: qalamly-powerpoint.xml" } } });
     return [...s.slice(0, 4), { html: s[4].html, steps: [...s[4].steps, ...expand([["on", "pane"], ["w", 500], ["m", "pmsg"], ["w", 300], ["key", c.L.ready, "ok"], ["w", 2000]])] }];
   }
 
@@ -152,11 +155,13 @@
 
   /** The names of the buttons on the page, in the language of the visitor's Office. */
   function names() {
-    $$("[data-app-name]").forEach((e) => { e.textContent = st.app === "excel" ? "Excel" : "Word"; });
-    $$("[data-app-file]").forEach((e) => { e.textContent = st.app === "excel" ? "qalamly-excel.xml" : "qalamly.xml"; });
-    $$("[data-app-dl]").forEach((a) => { a.href = st.app === "excel" ? "/manifest-excel.xml" : "/manifest.xml"; a.download = st.app === "excel" ? "qalamly-excel.xml" : "qalamly.xml"; });
-    $$("[data-app-new]").forEach((a) => { a.textContent = `${st.app}.new`; a.href = `https://${st.app}.new`; });
-    $$("[data-app-path]").forEach((e) => { e.textContent = `~/Library/Containers/com.microsoft.${st.app === "excel" ? "Excel" : "Word"}/Data/Documents`; });
+    const A = appOf(st.app);
+    const DL = { word: "/manifest.xml", excel: "/manifest-excel.xml", ppt: "/manifest-powerpoint.xml" };
+    $$("[data-app-name]").forEach((e) => { e.textContent = A.A; });
+    $$("[data-app-file]").forEach((e) => { e.textContent = A.file; });
+    $$("[data-app-dl]").forEach((a) => { a.href = DL[st.app] || DL.word; a.download = A.file; });
+    $$("[data-app-new]").forEach((a) => { a.textContent = NEW[st.app] || NEW.word; a.href = `https://${NEW[st.app] || NEW.word}`; });
+    $$("[data-app-path]").forEach((e) => { e.textContent = `~/Library/Containers/com.microsoft.${A.box}/Data/Documents`; });
     $$("[data-u]").forEach((e) => {
       const onMac = !!e.closest('[data-os="mac"]');
       const v = word(e.dataset.u, st.ui, onMac);
@@ -173,7 +178,7 @@
     onEnd: () => cards().forEach((li) => { li.classList.remove("on"); li.classList.add("done"); }),
   });
 
-  const ready = { word: 1, excel: 1 };
+  const ready = { word: 1, excel: 1, ppt: 1 };
   function show() {
     const soon = !ready[st.app];
     document.querySelector(".in-body").hidden = soon;

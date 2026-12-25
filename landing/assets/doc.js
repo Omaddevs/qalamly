@@ -22,7 +22,7 @@
       mark: ["Tayyor. Muhim joylarini belgiladim.", "Tayyor. Belgilar olib tashlandi."],
       word: ["Matnni lotinga oʻgir", "Tayyor. Matn lotinchada."],
       excel: ["Jamini hisobla va diagramma chiz", "Tayyor. Jami va diagramma joyida."],
-      ppt: ["Slaydni chiroyli qil", "PowerPoint ham tez orada qoʻshiladi."],
+      ppt: ["Suvning aylanishi haqida taqdimot tuz", "Tayyor. Slaydlar shabloningizga yozildi."],
       asks: ["Matnni lotinga oʻgir", "Xatolarni tuzat", "Ishga kirish uchun ariza yoz", "Savdoni oy boʻyicha jamla"],
     },
     kaa: {
@@ -32,7 +32,7 @@
       mark: ["Tayar. Áhmiyetli jerlerin belgiledim.", "Tayar. Belgiler alıp taslandı."],
       word: ["Tekstti latınǵa ótker", "Tayar. Tekst latınsha."],
       excel: ["Jámisin esapla hám diagramma sız", "Tayar. Jámi hám diagramma ornında."],
-      ppt: ["Slaydtı shıraylı qıl", "PowerPoint te jaqında qosıladı."],
+      ppt: ["Suwdıń aylanıwı haqqında prezentaciya dúz", "Tayar. Slaydlar shablonıńızǵa jazıldı."],
       asks: ["Qátelerdi dúzet", "Ózbekshege awdar", "Jumısqa kiriw ushın arza jaz", "Satıwdı aylar boyınsha jámle"],
     },
     kk: {
@@ -42,7 +42,7 @@
       mark: ["Дайын. Маңызды жерлерін белгіледім.", "Дайын. Белгілер алып тасталды."],
       word: ["Мәтінді латынға ауыстыр", "Дайын. Мәтін латын әліпбиінде."],
       excel: ["Барлығын есепте де, диаграмма сыз", "Дайын. Қорытынды мен диаграмма орнында."],
-      ppt: ["Слайдты әдемі қыл", "PowerPoint та жақында қосылады."],
+      ppt: ["Судың айналымы туралы презентация жаса", "Дайын. Слайдтар үлгіңізге жазылды."],
       asks: ["Қателерді түзет", "Өзбекшеге аудар", "Жұмысқа өтініш жаз", "Сатылымды ай бойынша қос"],
     },
     ky: {
@@ -52,7 +52,7 @@
       mark: ["Даяр. Маанилүү жерлерин белгиледим.", "Даяр. Белгилер алынып салынды."],
       word: ["Текстти латынга өткөр", "Даяр. Текст латын арибинде."],
       excel: ["Жалпысын эсептеп, диаграмма чий", "Даяр. Жыйынтык жана диаграмма ордунда."],
-      ppt: ["Слайдды кооз кыл", "PowerPoint да жакында кошулат."],
+      ppt: ["Суунун айланышы тууралуу презентация түз", "Даяр. Слайддар шаблонуңузга жазылды."],
       asks: ["Каталарды оңдо", "Өзбекчеге котор", "Жумушка арыз жаз", "Сатууну ай боюнча кош"],
     },
     tg: {
@@ -62,7 +62,7 @@
       mark: ["Тайёр. Ҷойҳои муҳимро ҷудо кардам.", "Тайёр. Қайдҳо гирифта шуданд."],
       word: ["Матнро ба лотинӣ гардон", "Тайёр. Матн бо лотинӣ аст."],
       excel: ["Ҳамагиро ҳисоб кун ва диаграмма соз", "Тайёр. Ҳамагӣ ва диаграмма дар ҷояшон."],
-      ppt: ["Слайдро зебо кун", "PowerPoint низ ба зудӣ илова мешавад."],
+      ppt: ["Дар бораи гардиши об презентатсия соз", "Тайёр. Слайдҳо ба қолаби шумо навишта шуданд."],
       asks: ["Хатоҳоро ислоҳ кун", "Ба ӯзбекӣ тарҷума кун", "Аризаи кор навис", "Фурӯшро аз рӯи моҳҳо ҷамъ кун"],
     },
     ru: {
@@ -72,7 +72,7 @@
       mark: ["Готово. Главное выделено.", "Готово. Выделение убрано."],
       word: ["Переведи на латиницу", "Готово. Текст на латинице."],
       excel: ["Посчитай итог и построй диаграмму", "Готово. Итог и диаграмма на месте."],
-      ppt: ["Сделай слайд красивым", "PowerPoint тоже скоро появится."],
+      ppt: ["Сделай презентацию о круговороте воды", "Готово. Слайды записаны в ваш шаблон."],
       asks: ["Исправь ошибки", "Переведи на узбекский", "Напиши заявление на работу", "Сложи продажи по месяцам"],
     },
     en: {
@@ -82,7 +82,7 @@
       mark: ["Done. The key points are highlighted.", "Done. Highlights removed."],
       word: ["Convert this to Latin script", "Done. The text is in Latin."],
       excel: ["Work out the total and draw a chart", "Done. Total and chart are in place."],
-      ppt: ["Make this slide look good", "PowerPoint is coming soon too."],
+      ppt: ["Make a presentation on the water cycle", "Done. The slides are written into your template."],
       asks: ["Fix the mistakes", "Translate this into Uzbek", "Write a job application", "Add up sales by month"],
     },
   }[lang];

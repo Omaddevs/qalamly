@@ -1048,7 +1048,7 @@ export const uz = {
   "sl.tpl.refresh": "Qayta öqiş",
   "sl.tpl.hint": "Avval şablonni oçing: yuklab olingan .pptx yoki .potx. Namunaviy slaydlar bölsa, dizayn aynan şulardan olinadi.",
   "sl.tpl.error": "Şablonni öqib bölmadi. Taqdimot oçiqligini tekşirib, qayta urinib köring.",
-  "sl.tpl.old": "Bu PowerPoint versiyasi maketlardan slayd qöşa olmaydi. PowerPoint 2021, Microsoft 365 yoki PowerPoint Online kerak.",
+  "sl.tpl.old": "Bu PowerPoint versiyasi maketlardan slayd qöşa olmaydi. Microsoft 365, Office 2024 yoki PowerPoint Online kerak.",
   "sl.outside": "Bu bölim PowerPoint içida işlaydi. qalamly'ni PowerPoint'da oçing.",
   "sl.form.topic": "Mavzu",
   "sl.form.topicPh": "Masalan: Amir Temur davlatçiligi va uning tarixiy ahamiyati",

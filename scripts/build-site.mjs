@@ -32,18 +32,18 @@ const PAGES = ["index.html", "install.html", "support.html", "privacy.html", "te
 // Uzbek titles and descriptions are in the pages themselves.
 const META = {
   ru: {
-    "index.html": ["AI-помощник для Word и Excel: перевод, формулы | qalamly", "AI-помощник внутри Word и Excel: переводит текст, меняет кириллицу на латиницу, проверяет орфографию, пишет формулы и строит диаграммы. Начните бесплатно."],
-    "install.html": ["Как установить qalamly в Word и Excel: видеоинструкция", "Видеоинструкция: как добавить qalamly в Word и Excel на Windows, Mac и в браузере. Кнопки показаны на русском, английском или узбекском, как у вас."],
-    "support.html": ["Как установить qalamly в Word и Excel — помощь", "Установка надстройки qalamly в Word и Excel на Windows, Mac и в браузере: пошаговая и видеоинструкция, решение проблем, подписка и оплата."],
-    "privacy.html": ["Политика конфиденциальности — qalamly", "Политика конфиденциальности надстройки qalamly для Word и Excel: какие данные собираются, зачем они нужны и сколько хранятся."],
-    "terms.html": ["Условия использования — qalamly", "Условия использования надстройки qalamly для Word и Excel: аккаунт, подписка, оплата и возврат денег."],
+    "index.html": ["AI-помощник для Word, Excel и PowerPoint | qalamly", "AI-помощник внутри Word, Excel и PowerPoint: переводит текст, меняет кириллицу на латиницу, проверяет орфографию, пишет формулы и академические презентации. Начните бесплатно."],
+    "install.html": ["Как установить qalamly в Word, Excel и PowerPoint: видеоинструкция", "Видеоинструкция: как добавить qalamly в Word, Excel и PowerPoint на Windows, Mac и в браузере. Кнопки показаны на русском, английском или узбекском, как у вас."],
+    "support.html": ["Как установить qalamly в Word, Excel и PowerPoint — помощь", "Установка надстройки qalamly в Word, Excel и PowerPoint на Windows, Mac и в браузере: пошаговая и видеоинструкция, решение проблем, подписка и оплата."],
+    "privacy.html": ["Политика конфиденциальности — qalamly", "Политика конфиденциальности надстройки qalamly для Word, Excel и PowerPoint: какие данные собираются, зачем они нужны и сколько хранятся."],
+    "terms.html": ["Условия использования — qalamly", "Условия использования надстройки qalamly для Word, Excel и PowerPoint: аккаунт, подписка, оплата и возврат денег."],
   },
   en: {
-    "index.html": ["AI assistant for Word and Excel: translate, write | qalamly", "An AI assistant inside Word and Excel: translates text, converts Uzbek Cyrillic to Latin, checks spelling, writes formulas and builds charts. Start free."],
-    "install.html": ["Install qalamly in Word and Excel: video guide", "Video guide: add qalamly to Word and Excel on Windows, Mac and the web. Buttons are shown in English, Russian or Uzbek, as on your computer."],
-    "support.html": ["How to install qalamly in Word and Excel — help", "Install the qalamly add-in in Word and Excel on Windows, Mac and the web: step-by-step and video guides, troubleshooting, subscription and payment."],
-    "privacy.html": ["Privacy policy — qalamly", "Privacy policy of the qalamly add-in for Word and Excel: what data is collected, why it is needed and how long it is kept."],
-    "terms.html": ["Terms of use — qalamly", "Terms of use of the qalamly add-in for Word and Excel: account, subscription, payment and refunds."],
+    "index.html": ["AI assistant for Word, Excel and PowerPoint | qalamly", "An AI assistant inside Word, Excel and PowerPoint: translates text, converts Uzbek Cyrillic to Latin, checks spelling, writes formulas and academic presentations. Start free."],
+    "install.html": ["Install qalamly in Word, Excel and PowerPoint: video guide", "Video guide: add qalamly to Word, Excel and PowerPoint on Windows, Mac and the web. Buttons are shown in English, Russian or Uzbek, as on your computer."],
+    "support.html": ["How to install qalamly in Word, Excel and PowerPoint — help", "Install the qalamly add-in in Word, Excel and PowerPoint on Windows, Mac and the web: step-by-step and video guides, troubleshooting, subscription and payment."],
+    "privacy.html": ["Privacy policy — qalamly", "Privacy policy of the qalamly add-in for Word, Excel and PowerPoint: what data is collected, why it is needed and how long it is kept."],
+    "terms.html": ["Terms of use — qalamly", "Terms of use of the qalamly add-in for Word, Excel and PowerPoint: account, subscription, payment and refunds."],
   },
 };
 
@@ -119,9 +119,9 @@ const INDEX = readFileSync(join(SRC, "index.html"), "utf8");
 const UNITS = Object.fromEntries([...INDEX.matchAll(/data-pr-units="(\w+)">(\d+)</g)].map(([, id, n]) => [id, Number(n)]));
 const DAILY = Number((/data-pr-daily>([\d\s\u00a0]+)</.exec(INDEX)?.[1] ?? "").replace(/\D/g, ""));
 const WEEKLY = Number(/data-pr-free>(\d+)</.exec(INDEX)?.[1]);
-// What a tier gives, in words: the ticks, then what the units come to in Word and in Excel.
+// What a tier gives, in words: the ticks, then what the units come to in Word, Excel and PowerPoint.
 const tierText = (id) => (lang) => {
-  const apps = `Word: ${say(lang, `d.pr.w.${id}`)}. Excel: ${say(lang, `d.pr.x.${id}`)}.`;
+  const apps = `Word: ${say(lang, `d.pr.w.${id}`)}. Excel: ${say(lang, `d.pr.x.${id}`)}. PowerPoint: ${say(lang, `d.pr.p.${id}`)}.`;
   return id === "free"
     ? `${say(lang, "d.pr.w.always")}. ${WEEKLY} ${say(lang, "d.pr.week")}. ${apps}`
     : `${new Intl.NumberFormat("ru-RU").format(DAILY).replace(/\s/g, " ")} ${say(lang, "d.pr.daily")}. ${UNITS[id]} ${say(lang, "d.pr.month")}. ${apps}`;
@@ -147,7 +147,7 @@ function structuredData(lang, page, title, description) {
         image: `${SITE}/assets/og-${lang}.png`,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Windows, macOS, Web",
-        softwareRequirements: "Microsoft Word / Excel 2016+, Microsoft 365",
+        softwareRequirements: "Microsoft Word / Excel 2016+, PowerPoint (Microsoft 365, Office 2024), Microsoft 365",
         inLanguage: LANGS,
         featureList: FEATURES.map((k) => `${say(lang, k)}: ${say(lang, `${k}.d`)}`),
         offers: TIERS.map(([, name, price, what]) => ({
@@ -304,7 +304,7 @@ function about(lang) {
 }
 
 const pagesList = (lang) => PAGES.map((page) => `- [${plain(metaOf(lang, page)[0])}](${urlOf(lang, page)}): ${plain(metaOf(lang, page)[1])}`).join("\n");
-const intro = `# qalamly\n\n> ${plain(metaOf("en", "index.html")[1])} Made in Uzbekistan for Uzbek, Karakalpak, Kazakh, Kyrgyz, Tajik, Russian and English speakers. Site: ${SITE}/\n\nqalamly is an add-in (plugin) for Microsoft Word and Excel 2016, 2019, 2021, 2024 and Microsoft 365, on Windows, Mac and the web. It is not a separate app: a qalamly button appears inside Word and Excel. The site is also in ${LANGS.filter((l) => !LLM_LANGS.includes(l)).map((l) => urlOf(l, "index.html")).join(", ")}.\n`;
+const intro = `# qalamly\n\n> ${plain(metaOf("en", "index.html")[1])} Made in Uzbekistan for Uzbek, Karakalpak, Kazakh, Kyrgyz, Tajik, Russian and English speakers. Site: ${SITE}/\n\nqalamly is an add-in (plugin) for Microsoft Word and Excel 2016, 2019, 2021, 2024 and Microsoft 365, and for PowerPoint in Microsoft 365 and Office 2024, on Windows, Mac and the web. It is not a separate app: a qalamly button appears inside Word, Excel and PowerPoint. In PowerPoint it writes academic presentations into the user's own template. The site is also in ${LANGS.filter((l) => !LLM_LANGS.includes(l)).map((l) => urlOf(l, "index.html")).join(", ")}.\n`;
 writeFileSync(join(OUT, "llms.txt"), [
   intro,
   "## Pages",

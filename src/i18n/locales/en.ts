@@ -1048,7 +1048,7 @@ export const en: Messages = {
   "sl.tpl.refresh": "Read again",
   "sl.tpl.hint": "Open your template first: a downloaded .pptx or .potx. If it has sample slides, their design is used as it is.",
   "sl.tpl.error": "The template could not be read. Check that the presentation is open and try again.",
-  "sl.tpl.old": "This version of PowerPoint can't add slides from layouts. PowerPoint 2021, Microsoft 365 or PowerPoint on the web is needed.",
+  "sl.tpl.old": "This version of PowerPoint can't add slides from layouts. Microsoft 365, Office 2024 or PowerPoint on the web is needed.",
   "sl.outside": "This section works inside PowerPoint. Open qalamly in PowerPoint.",
   "sl.form.topic": "Topic",
   "sl.form.topicPh": "For example: The state of Amir Temur and its historical significance",

@@ -17,9 +17,9 @@
       chips: ["Xat yozish", "Lotinga oʻgʻirish", "Imloni tekshirish"], ask: "Savol yozing…",
       gh: ["Mahsulot", "Soni", "Narxi", "Jami"], goods: ["Daftar", "Ruchka", "Qalam", "Papka", "Kitob"],
       ptitle: "Yordam markazi — qalamly", betaH: "Beta: manifest faylini qoʻlda qoʻshish",
-      betaP: "Word va Excel uchun fayllar alohida — keraklisini yuklab oling:",
-      btn: { word: "Word uchun manifest", excel: "Excel uchun manifest" },
-      note: "Kompyuteringiz nomi boshqacha boʻladi — <b>Share</b> oynasida koʻrsatilgan manzilni ishlating. Word va Excel ikkalasi uchun bitta papka yetadi: ikkala manifestni ham unga qoʻying va katalogni har bir ilovada bir marta qoʻshing.",
+      betaP: "Word, Excel va PowerPoint uchun fayllar alohida — keraklisini yuklab oling:",
+      btn: { word: "Word uchun manifest", excel: "Excel uchun manifest", ppt: "PowerPoint uchun manifest" },
+      note: "Kompyuteringiz nomi boshqacha boʻladi — <b>Share</b> oynasida koʻrsatilgan manzilni ishlating. Word, Excel va PowerPoint uchun bitta papka yetadi: hamma manifestlarni unga qoʻying va katalogni har bir ilovada bir marta qoʻshing.",
       steps: [
         ["Manifestni yuklab olish", "Saytdagi <b>{btn}</b> tugmasini bosing — <code>{file}</code> fayli <b>Yuklanmalar</b> (Downloads) papkasiga tushadi."],
         ["C diskda papka ochish", "Fayl boshqaruvchisini oching (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Boʻsh joyda oʻng tugma → <b>New</b> → <b>Folder</b>, nomiga <code>qalam</code> deb yozing."],
@@ -40,9 +40,9 @@
       chips: ["Xat jazıw", "Latınǵa ótkeriw", "Imlanı tekseriw"], ask: "Soraw jazıń…",
       gh: ["Ónim", "Sanı", "Bahası", "Jámi"], goods: ["Dápter", "Ruchka", "Qálem", "Papka", "Kitap"],
       ptitle: "Járdem orayı — qalamly", betaH: "Beta: manifest faylın qolda qosıw",
-      betaP: "Word hám Excel ushın fayllar bólek — keregin júklep alıń:",
-      btn: { word: "Word ushın manifest", excel: "Excel ushın manifest" },
-      note: "Kompyuterińizdiń atı basqasha boladı — <b>Share</b> aynasında kórsetilgen mánzildi isletiń. Word hám Excel ushın bir papka jeterli: eki manifestti de oǵan salıń hám katalogtı hár bir qosımshada bir márte qosıń.",
+      betaP: "Word, Excel hám PowerPoint ushın fayllar bólek — keregin júklep alıń:",
+      btn: { word: "Word ushın manifest", excel: "Excel ushın manifest", ppt: "PowerPoint ushın manifest" },
+      note: "Kompyuterińizdiń atı basqasha boladı — <b>Share</b> aynasında kórsetilgen mánzildi isletiń. Word, Excel hám PowerPoint ushın bir papka jeterli: barlıq manifestlerdi oǵan salıń hám katalogtı hár bir qosımshada bir márte qosıń.",
       steps: [
         ["Manifestti júklep alıw", "Sayttaǵı <b>{btn}</b> túymesin basıń — <code>{file}</code> faylı <b>Загрузки</b> (Downloads) papkasına túsedi."],
         ["C diskte papka ashıw", "Provodnikti ashıń (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Bos jerde oń túyme → <b>New</b> → <b>Folder</b>, atına <code>qalam</code> dep jazıń."],
@@ -63,9 +63,9 @@
       chips: ["Хат жазу", "Латынға ауыстыру", "Емлені тексеру"], ask: "Сұрақ жазыңыз…",
       gh: ["Тауар", "Саны", "Бағасы", "Барлығы"], goods: ["Дәптер", "Қалам", "Қарындаш", "Папка", "Кітап"],
       ptitle: "Көмек орталығы — qalamly", betaH: "Бета: манифест файлын қолмен қосу",
-      betaP: "Word пен Excel-дің файлдары бөлек — керегін жүктеп алыңыз:",
-      btn: { word: "Word манифесі", excel: "Excel манифесі" },
-      note: "Компьютеріңіздің аты басқаша болады — <b>Share</b> терезесінде көрсетілген жолды пайдаланыңыз. Word пен Excel-ге бір қалта жеткілікті: екі манифесті де соған салып, каталогты әр қолданбада бір рет қосыңыз.",
+      betaP: "Word, Excel және PowerPoint файлдары бөлек — керегін жүктеп алыңыз:",
+      btn: { word: "Word манифесі", excel: "Excel манифесі", ppt: "PowerPoint манифесі" },
+      note: "Компьютеріңіздің аты басқаша болады — <b>Share</b> терезесінде көрсетілген жолды пайдаланыңыз. Word, Excel және PowerPoint-ке бір қалта жеткілікті: барлық манифестерді соған салып, каталогты әр қолданбада бір рет қосыңыз.",
       steps: [
         ["Манифесті жүктеп алу", "Сайттағы <b>{btn}</b> батырмасын басыңыз — <code>{file}</code> файлы <b>Загрузки</b> (Downloads) қалтасына түседі."],
         ["C дискісінде қалта жасау", "Проводникті ашыңыз (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Бос жерде тінтуірдің оң жағын басыңыз → <b>New</b> → <b>Folder</b>, атын <code>qalam</code> деп қойыңыз."],
@@ -86,9 +86,9 @@
       chips: ["Кат жазуу", "Латынга өткөрүү", "Орфографияны текшерүү"], ask: "Суроо жазыңыз…",
       gh: ["Товар", "Саны", "Баасы", "Жалпы"], goods: ["Дептер", "Калем", "Карандаш", "Папка", "Китеп"],
       ptitle: "Жардам борбору — qalamly", betaH: "Бета: манифест файлын кол менен кошуу",
-      betaP: "Word менен Excel'дин файлдары өзүнчө — керектүүсүн жүктөп алыңыз:",
-      btn: { word: "Word үчүн манифест", excel: "Excel үчүн манифест" },
-      note: "Компьютериңиздин аты башкача болот — <b>Share</b> терезесинде көрсөтүлгөн жолду колдонуңуз. Word менен Excel үчүн бир папка жетиштүү: эки манифестти тең ага салып, каталогду ар бир колдонмодо бир жолу кошуңуз.",
+      betaP: "Word, Excel жана PowerPoint'тин файлдары өзүнчө — керектүүсүн жүктөп алыңыз:",
+      btn: { word: "Word үчүн манифест", excel: "Excel үчүн манифест", ppt: "PowerPoint үчүн манифест" },
+      note: "Компьютериңиздин аты башкача болот — <b>Share</b> терезесинде көрсөтүлгөн жолду колдонуңуз. Word, Excel жана PowerPoint үчүн бир папка жетиштүү: бардык манифесттерди ага салып, каталогду ар бир колдонмодо бир жолу кошуңуз.",
       steps: [
         ["Манифестти жүктөп алуу", "Сайттагы <b>{btn}</b> баскычын басыңыз — <code>{file}</code> файлы <b>Загрузки</b> (Downloads) папкасына түшөт."],
         ["C дискинде папка түзүү", "Проводникти ачыңыз (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Бош жерде чычкандын оң баскычын басыңыз → <b>New</b> → <b>Folder</b>, атын <code>qalam</code> деп коюңуз."],
@@ -109,9 +109,9 @@
       chips: ["Навиштани мактуб", "Ба лотинӣ", "Тафтиши имло"], ask: "Савол нависед…",
       gh: ["Мол", "Миқдор", "Нарх", "Ҳамагӣ"], goods: ["Дафтар", "Ручка", "Қалам", "Папка", "Китоб"],
       ptitle: "Маркази кӯмак — qalamly", betaH: "Бета: бо даст илова кардани файли манифест",
-      betaP: "Файлҳои Word ва Excel алоҳидаанд — кадомаш лозим бошад, боргирӣ кунед:",
-      btn: { word: "Манифест барои Word", excel: "Манифест барои Excel" },
-      note: "Номи компютери шумо дигар мешавад — суроғаеро истифода баред, ки дар тирезаи <b>Share</b> нишон дода шудааст. Барои Word ва Excel як папка кифоя аст: ҳар ду манифестро ба он гузоред ва каталогро дар ҳар барнома як бор илова кунед.",
+      betaP: "Файлҳои Word, Excel ва PowerPoint алоҳидаанд — кадомаш лозим бошад, боргирӣ кунед:",
+      btn: { word: "Манифест барои Word", excel: "Манифест барои Excel", ppt: "Манифест барои PowerPoint" },
+      note: "Номи компютери шумо дигар мешавад — суроғаеро истифода баред, ки дар тирезаи <b>Share</b> нишон дода шудааст. Барои Word, Excel ва PowerPoint як папка кифоя аст: ҳамаи манифестҳоро ба он гузоред ва каталогро дар ҳар барнома як бор илова кунед.",
       steps: [
         ["Боргирии манифест", "Дар сайт тугмаи <b>{btn}</b>-ро пахш кунед — файли <code>{file}</code> ба папкаи <b>Загрузки</b> (Downloads) меафтад."],
         ["Сохтани папка дар диски C", "Проводникро кушоед (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Дар ҷои холӣ тугмаи рости мушро пахш кунед → <b>New</b> → <b>Folder</b>, номашро <code>qalam</code> гузоред."],
@@ -132,9 +132,9 @@
       chips: ["Написать письмо", "В латиницу", "Проверить орфографию"], ask: "Задайте вопрос…",
       gh: ["Товар", "Кол-во", "Цена", "Сумма"], goods: ["Тетрадь", "Ручка", "Карандаш", "Папка", "Книга"],
       ptitle: "Центр помощи — qalamly", betaH: "Бета: добавление файла манифеста вручную",
-      betaP: "Для Word и Excel файлы разные — скачайте нужный:",
-      btn: { word: "Манифест для Word", excel: "Манифест для Excel" },
-      note: "Имя вашего компьютера будет другим — используйте путь из окна <b>Share</b>. Для Word и Excel хватит одной папки: положите в неё оба манифеста и добавьте каталог в каждом приложении один раз.",
+      betaP: "Для Word, Excel и PowerPoint файлы разные — скачайте нужный:",
+      btn: { word: "Манифест для Word", excel: "Манифест для Excel", ppt: "Манифест для PowerPoint" },
+      note: "Имя вашего компьютера будет другим — используйте путь из окна <b>Share</b>. Для Word, Excel и PowerPoint хватит одной папки: положите в неё все манифесты и добавьте каталог в каждом приложении один раз.",
       steps: [
         ["Скачиваем манифест", "Нажмите на сайте <b>{btn}</b> — файл <code>{file}</code> попадёт в папку <b>Загрузки</b> (Downloads)."],
         ["Папка на диске C", "Откройте Проводник (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Правый клик по пустому месту → <b>New</b> → <b>Folder</b>, назовите её <code>qalam</code>."],
@@ -155,9 +155,9 @@
       chips: ["Write a letter", "To Latin", "Check spelling"], ask: "Ask anything…",
       gh: ["Item", "Qty", "Price", "Total"], goods: ["Notebook", "Pen", "Pencil", "Folder", "Book"],
       ptitle: "Help center — qalamly", betaH: "Beta: adding the manifest file by hand",
-      betaP: "Word and Excel have separate files — download the one you need:",
-      btn: { word: "Manifest for Word", excel: "Manifest for Excel" },
-      note: "Your computer's name will differ — use the path the <b>Share</b> window shows. One folder is enough for Word and Excel: put both manifests in it and add the catalog once in each app.",
+      betaP: "Word, Excel and PowerPoint have separate files — download the one you need:",
+      btn: { word: "Manifest for Word", excel: "Manifest for Excel", ppt: "Manifest for PowerPoint" },
+      note: "Your computer's name will differ — use the path the <b>Share</b> window shows. One folder is enough for Word, Excel and PowerPoint: put all the manifests in it and add the catalog once in each app.",
       steps: [
         ["Download the manifest", "Click <b>{btn}</b> on the site — <code>{file}</code> lands in your <b>Downloads</b> folder."],
         ["A folder on drive C", "Open File Explorer (<b>Win + E</b>): <b>This PC</b> → <b>Local Disk (C:)</b>. Right-click an empty spot → <b>New</b> → <b>Folder</b> and name it <code>qalam</code>."],
@@ -175,7 +175,7 @@
   const MX = {
     uz: {
       sub: "Mac · wef papkasi orqali",
-      note: "<code>wef</code> papkasi Word va Excel uchun alohida: Word uchun <code>com.microsoft.Word</code>, Excel uchun <code>com.microsoft.Excel</code> ichida. <b>Library</b> papkasi Finder'da yashirin, shuning uchun unga <b>Go to Folder</b> orqali kiring.",
+      note: "<code>wef</code> papkasi har bir ilova uchun alohida: Word uchun <code>com.microsoft.Word</code>, Excel uchun <code>com.microsoft.Excel</code>, PowerPoint uchun <code>com.microsoft.Powerpoint</code> ichida. <b>Library</b> papkasi Finder'da yashirin, shuning uchun unga <b>Go to Folder</b> orqali kiring.",
       steps: [
         ["Manifestni yuklab olish", "Saytdagi <b>{btn}</b> tugmasini bosing — <code>{file}</code> fayli <b>Downloads</b> (Yuklanmalar) papkasiga tushadi."],
         ["wef papkasini yaratish", "Finder'da <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) ni tanlang va <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code> ni kiriting. Boʻsh joyda oʻng tugma → <b>New Folder</b>, nomiga <code>wef</code> deb yozing va oching. (<code>wef</code> bor boʻlsa, shunchaki oching.)"],
@@ -187,7 +187,7 @@
     },
     kaa: {
       sub: "Mac · wef papkası arqalı",
-      note: "<code>wef</code> papkası Word hám Excel ushın bólek: Word ushın <code>com.microsoft.Word</code>, Excel ushın <code>com.microsoft.Excel</code> ishinde. <b>Library</b> papkası Finder'de jasırın, sonlıqtan oǵan <b>Go to Folder</b> arqalı kiriń.",
+      note: "<code>wef</code> papkası hár bir qosımsha ushın bólek: Word ushın <code>com.microsoft.Word</code>, Excel ushın <code>com.microsoft.Excel</code>, PowerPoint ushın <code>com.microsoft.Powerpoint</code> ishinde. <b>Library</b> papkası Finder'de jasırın, sonlıqtan oǵan <b>Go to Folder</b> arqalı kiriń.",
       steps: [
         ["Manifestti júklep alıw", "Sayttaǵı <b>{btn}</b> túymesin basıń — <code>{file}</code> faylı <b>Downloads</b> (Загрузки) papkasına túsedi."],
         ["wef papkasın jaratıw", "Finder'de <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) ti tańlap, <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code> mánzilin kirgiziń. Bos jerde oń túyme → <b>New Folder</b>, atına <code>wef</code> dep jazıń hám ashıń. (<code>wef</code> bar bolsa, onı ashıwıńız jeterli.)"],
@@ -199,7 +199,7 @@
     },
     kk: {
       sub: "Mac · wef қалтасы арқылы",
-      note: "<code>wef</code> қалтасы Word пен Excel үшін бөлек: Word үшін <code>com.microsoft.Word</code>, Excel үшін <code>com.microsoft.Excel</code> ішінде. <b>Library</b> қалтасы Finder-де жасырын, сондықтан оған <b>Go to Folder</b> арқылы кіріңіз.",
+      note: "<code>wef</code> қалтасы әр қолданба үшін бөлек: Word үшін <code>com.microsoft.Word</code>, Excel үшін <code>com.microsoft.Excel</code>, PowerPoint үшін <code>com.microsoft.Powerpoint</code> ішінде. <b>Library</b> қалтасы Finder-де жасырын, сондықтан оған <b>Go to Folder</b> арқылы кіріңіз.",
       steps: [
         ["Манифесті жүктеп алу", "Сайттағы <b>{btn}</b> батырмасын басыңыз — <code>{file}</code> файлы <b>Downloads</b> (Загрузки) қалтасына түседі."],
         ["wef қалтасын жасау", "Finder-де <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) таңдап, <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code> жолын енгізіңіз. Бос жерде тінтуірдің оң жағын басыңыз → <b>New Folder</b>, атын <code>wef</code> деп қойып, ашыңыз. (<code>wef</code> бар болса, жай ғана ашыңыз.)"],
@@ -211,7 +211,7 @@
     },
     ky: {
       sub: "Mac · wef папкасы аркылуу",
-      note: "<code>wef</code> папкасы Word жана Excel үчүн өзүнчө: Word үчүн <code>com.microsoft.Word</code>, Excel үчүн <code>com.microsoft.Excel</code> ичинде. <b>Library</b> папкасы Finder'де жашырылган, ошондуктан ага <b>Go to Folder</b> аркылуу кириңиз.",
+      note: "<code>wef</code> папкасы ар бир колдонмо үчүн өзүнчө: Word үчүн <code>com.microsoft.Word</code>, Excel үчүн <code>com.microsoft.Excel</code>, PowerPoint үчүн <code>com.microsoft.Powerpoint</code> ичинде. <b>Library</b> папкасы Finder'де жашырылган, ошондуктан ага <b>Go to Folder</b> аркылуу кириңиз.",
       steps: [
         ["Манифестти жүктөп алуу", "Сайттагы <b>{btn}</b> баскычын басыңыз — <code>{file}</code> файлы <b>Downloads</b> (Загрузки) папкасына түшөт."],
         ["wef папкасын түзүү", "Finder'де <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) тандап, <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code> жолун киргизиңиз. Бош жерде чычкандын оң баскычын басыңыз → <b>New Folder</b>, атын <code>wef</code> деп коюп, ачыңыз. (<code>wef</code> бар болсо, жөн гана ачыңыз.)"],
@@ -223,7 +223,7 @@
     },
     tg: {
       sub: "Mac · тавассути папкаи wef",
-      note: "Папкаи <code>wef</code> барои Word ва Excel алоҳида аст: барои Word дар дохили <code>com.microsoft.Word</code>, барои Excel дар дохили <code>com.microsoft.Excel</code>. Папкаи <b>Library</b> дар Finder пинҳон аст, бинобар ин ба он бо <b>Go to Folder</b> дароед.",
+      note: "Папкаи <code>wef</code> барои ҳар барнома алоҳида аст: барои Word дар дохили <code>com.microsoft.Word</code>, барои Excel дар дохили <code>com.microsoft.Excel</code>, барои PowerPoint дар дохили <code>com.microsoft.Powerpoint</code>. Папкаи <b>Library</b> дар Finder пинҳон аст, бинобар ин ба он бо <b>Go to Folder</b> дароед.",
       steps: [
         ["Боргирии манифест", "Дар сайт тугмаи <b>{btn}</b>-ро пахш кунед — файли <code>{file}</code> ба папкаи <b>Downloads</b> (Загрузки) меафтад."],
         ["Сохтани папкаи wef", "Дар Finder <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>)-ро интихоб карда, <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code>-ро ворид кунед. Дар ҷои холӣ тугмаи рости мушро пахш кунед → <b>New Folder</b>, номашро <code>wef</code> гузошта, кушоед. (Агар <code>wef</code> бошад, танҳо онро кушоед.)"],
@@ -235,7 +235,7 @@
     },
     ru: {
       sub: "Mac · через папку wef",
-      note: "Папка <code>wef</code> у Word и Excel своя: для Word — в <code>com.microsoft.Word</code>, для Excel — в <code>com.microsoft.Excel</code>. Папка <b>Library</b> в Finder скрыта, поэтому заходите в неё через <b>Go to Folder</b>.",
+      note: "Папка <code>wef</code> у каждого приложения своя: для Word — в <code>com.microsoft.Word</code>, для Excel — в <code>com.microsoft.Excel</code>, для PowerPoint — в <code>com.microsoft.Powerpoint</code>. Папка <b>Library</b> в Finder скрыта, поэтому заходите в неё через <b>Go to Folder</b>.",
       steps: [
         ["Скачиваем манифест", "Нажмите на сайте <b>{btn}</b> — файл <code>{file}</code> попадёт в папку <b>Загрузки</b> (Downloads)."],
         ["Создаём папку wef", "В Finder выберите <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) и введите <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code>. Правый клик по пустому месту → <b>New Folder</b>, назовите её <code>wef</code> и откройте. (Если <code>wef</code> уже есть — просто откройте её.)"],
@@ -247,7 +247,7 @@
     },
     en: {
       sub: "Mac · through the wef folder",
-      note: "Word and Excel each have their own <code>wef</code> folder: inside <code>com.microsoft.Word</code> for Word and <code>com.microsoft.Excel</code> for Excel. The <b>Library</b> folder is hidden in Finder, so get there with <b>Go to Folder</b>.",
+      note: "Each app has its own <code>wef</code> folder: inside <code>com.microsoft.Word</code> for Word, <code>com.microsoft.Excel</code> for Excel and <code>com.microsoft.Powerpoint</code> for PowerPoint. The <b>Library</b> folder is hidden in Finder, so get there with <b>Go to Folder</b>.",
       steps: [
         ["Download the manifest", "Click <b>{btn}</b> on the site — <code>{file}</code> lands in your <b>Downloads</b> folder."],
         ["Create the wef folder", "In Finder choose <b>Go → Go to Folder…</b> (<b>⇧⌘G</b>) and enter <code>~/Library/Containers/com.microsoft.{app}/Data/Documents</code>. Right-click an empty spot → <b>New Folder</b>, name it <code>wef</code> and open it. (If <code>wef</code> is already there, just open it.)"],
@@ -260,6 +260,15 @@
   };
 
   /* ─── screen pieces ─── */
+  // The three apps: name, manifest file, taskbar icon, and the folder name of its Mac container.
+  const APPS = {
+    word: { A: "Word", file: "qalamly.xml", ic: "iw", L: "W", box: "Word", doc: "Document1" },
+    excel: { A: "Excel", file: "qalamly-excel.xml", ic: "ix", L: "X", box: "Excel", doc: "Book1" },
+    ppt: { A: "PowerPoint", file: "qalamly-powerpoint.xml", ic: "ip", L: "P", box: "Powerpoint", doc: "Presentation1" },
+  };
+  const appOf = (a) => APPS[a] || APPS.word;
+  const appIcon = (c, cls = "") => `<i class="ic iapp ${appOf(c.app).ic}${cls}">${appOf(c.app).L}</i>`;
+  const betaBtns = (c, L) => ["word", "excel", "ppt"].map((a) => `<span class="b-btn" data-k="${c.app === a ? "dl" : `d-${a}`}">${ICON_DOWN}${L.btn[a]}</span>`).join("");
   const ICON_DOWN = '<svg viewBox="0 0 24 24" width="15" height="15"><use href="#i-down"/></svg>';
   const NIB = '<svg viewBox="-8 -8 216 366"><use href="#nib"/></svg>';
 
@@ -267,7 +276,7 @@
     <div class="s-task"><span><i class="ic win"></i></span><span><i class="ic srch"></i></span>
       <span data-k="tb-exp" class="${run.includes("exp") ? "run" : ""}"><i class="ic fo"></i></span>
       <span data-k="tb-edge" class="${run.includes("edge") ? "run act" : ""}"><i class="ic edge"></i></span>
-      <span data-k="tb-app" class="${run.includes("app") ? "run" : ""}"><i class="ic iapp ${c.app === "word" ? "iw" : "ix"}">${c.app === "word" ? "W" : "X"}</i></span>
+      <span data-k="tb-app" class="${run.includes("app") ? "run" : ""}">${appIcon(c)}</span>
       <div class="s-clock">14:32<br>18.12.2026</div></div>`;
 
   const menu = (k, items) => `<div class="cm pop" data-k="${k}">${items.map((it) => it === "-" ? "<hr>"
@@ -313,21 +322,31 @@
       return `<div class="ap-grid">${h}</div>`;
     };
     const doc = `<div class="ap-doc"><div class="ap-page"><i class="h"></i>${'<i></i>'.repeat(4)}<i style="width:70%"></i><br>${'<i></i>'.repeat(5)}<i style="width:40%"></i></div></div>`;
-    return `${word ? doc : grid()}
+    const deck = `<div class="ap-deck"><div class="ap-thumbs"><i class="on"></i><i></i><i></i></div><div class="ap-slide"><i class="h"></i><i></i><i></i><i style="width:55%"></i></div></div>`;
+    return `${word ? doc : c.app === "ppt" ? deck : grid()}
         <div class="ap-pane pop" data-k="pane"><div class="pn-h">${NIB}qalamly<span style="margin-left:auto;font-weight:400;color:#999">✕</span></div>
           <div class="pn-b"><div class="pn-msg" data-k="pmsg">${c.L.hello}</div><div class="pn-chips">${c.L.chips.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="pn-in">${c.L.ask}</div></div>`;
   }
 
+  // What differs on each app's ribbon: tabs after Insert, the third and fourth groups.
+  const RIB = {
+    word: { tabs: ["Design", "Layout", "References"], mac: ["Design", "Layout", "References", "Mailings"], web: ["Layout", "References"], para: "Paragraph", sty: ["Normal", "No Spac…", "<b>Heading</b>"], styL: "Styles" },
+    excel: { tabs: ["Page Layout", "Formulas", "Data"], mac: ["Page Layout", "Formulas", "Data"], web: ["Formulas", "Data"], para: "Alignment", sty: ["General", "%", "Cond. Fmt"], styL: "Styles" },
+    ppt: { tabs: ["Design", "Transitions", "Animations", "Slide Show"], mac: ["Design", "Transitions", "Animations", "Slide Show"], web: ["Design", "Slide Show"], para: "Paragraph", sty: ["Layout", "Reset", "Section"], styL: "Slides" },
+  };
+  const rib = (c) => RIB[c.app] || RIB.word;
+  const spans = (xs) => xs.map((x) => `<span>${x}</span>`).join("");
+
   function office(c, { on = true, q = false, bs = false } = {}) {
-    const word = c.app === "word";
+    const R = rib(c);
     return `<div class="w-win ap ${c.app} pop${on ? " on" : ""}" data-k="app" style="left:14px;top:10px;width:772px;height:446px">
-      <div class="ap-title"><span>AutoSave ○ Off</span><span style="margin-left:auto">${word ? "Document1" : "Book1"} — ${c.A}</span><span class="ctl"><i>—</i><i>▢</i><i data-k="xclose">✕</i></span></div>
-      <div class="ap-tabs"><span class="file" data-k="file">File</span><span class="on">Home</span><span>Insert</span>${word ? "<span>Design</span><span>Layout</span><span>References</span>" : "<span>Page Layout</span><span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span><span>Help</span></div>
+      <div class="ap-title"><span>AutoSave ○ Off</span><span style="margin-left:auto">${appOf(c.app).doc} — ${c.A}</span><span class="ctl"><i>—</i><i>▢</i><i data-k="xclose">✕</i></span></div>
+      <div class="ap-tabs"><span class="file" data-k="file">File</span><span class="on">Home</span><span>Insert</span>${spans(R.tabs)}<span>Review</span><span>View</span><span>Help</span></div>
       <div class="ap-rib">
         <div class="rgp"><div class="rr"><span class="rbig"><i class="sq paste"></i>Paste</span></div><span>Clipboard</span></div>
         <div class="rgp"><div class="rr" style="flex-direction:column;align-items:flex-start;gap:5px"><span><span class="inp" style="width:84px;height:20px">Aptos</span> <span class="inp" style="width:30px;height:20px">11</span></span><span><b>B</b>  <i>I</i>  <u>U</u>   A</span></div><span>Font</span></div>
-        <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>${word ? "Paragraph" : "Alignment"}</span></div>
-        <div class="rgp"><div class="rr sty">${word ? "<span>Normal</span><span>No Spac…</span><span><b>Heading</b></span>" : "<span>General</span><span>%</span><span>Cond. Fmt</span>"}</div><span>Styles</span></div>
+        <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>${R.para}</span></div>
+        <div class="rgp"><div class="rr sty">${spans(R.sty)}</div><span>${R.styL}</span></div>
         <div class="rgp" style="border:0"><div class="rr"><span class="rbig" data-k="addins"><i class="sq add"></i>Add-ins</span><span class="rbig ql pop${q ? " on" : ""}" data-k="qbtn"><i class="sq">${NIB}</i>qalamly</span></div><span>Add-ins</span></div>
       </div>
       <div class="ap-body">${officeBody(c)}</div>
@@ -353,7 +372,7 @@
           <div class="b-tabs"><div class="b-tab"><img src="/assets/favicon.png" alt="">${L.ptitle}</div></div>
           <div class="b-tool"><span>←</span><span>→</span><span>↻</span><div class="b-url">qalamly.uz/support.html#manifest</div><span class="b-dlbtn" data-k="dlb">${ICON_DOWN}</span><span>⋯</span></div>
           <div class="b-page"><div class="b-card"><h4>${L.betaH}</h4><p>${L.betaP}</p>
-            <span class="b-btn" data-k="${c.app === "word" ? "dl" : "dw"}">${ICON_DOWN}${L.btn.word}</span><span class="b-btn" data-k="${c.app === "excel" ? "dl" : "dx"}">${ICON_DOWN}${L.btn.excel}</span></div></div>
+            ${betaBtns(c, L)}</div></div>
           <div class="b-fly pop" data-k="fly"><h5>Downloads</h5><div class="b-dl"><i class="fi xm"></i><div><b>${c.file}</b><small>3.1 KB · Done</small><a>Open file</a></div></div></div></div>`, ["edge"]),
         [["w", 500], ["go", "dl"], ["w", 300], ["on", "dlb"], ["on", "fly"], ["w", 600], ["m", "fly"], ["w", 1200]]],
 
@@ -451,7 +470,7 @@
     <div class="m-bar"><span class="m-apple">${APPLE}</span><b data-k="mb-app">${app}</b><span class="m-menus" data-k="mb-menus">${menuSpans(menus)}</span><span class="m-clock">Fri 18 Dec  14:32</span></div>
     ${inner}
     <div class="m-dock"><span data-k="d-finder" class="${run.includes("finder") ? "run" : ""}"><i class="m-ic finder"></i></span><span data-k="d-safari" class="${run.includes("safari") ? "run" : ""}"><i class="m-ic safari"></i></span>
-      <span data-k="d-app" class="${run.includes("app") ? "run" : ""}"><i class="ic iapp ${c.app === "word" ? "iw" : "ix"} m-ic">${c.app === "word" ? "W" : "X"}</i></span><span><i class="m-ic set"></i></span></div>`;
+      <span data-k="d-app" class="${run.includes("app") ? "run" : ""}">${appIcon(c, " m-ic")}</span><span><i class="m-ic set"></i></span></div>`;
 
   const lights = '<span class="m-lights"><i></i><i></i><i></i></span>';
 
@@ -465,19 +484,19 @@
   }
 
   function macOffice(c, { on = true, ins = false } = {}) {
-    const word = c.app === "word";
+    const R = rib(c);
     const big = (label, bg, k) => `<span class="rbig"${k ? ` data-k="${k}"` : ""}><i class="sq" style="background:${bg}"></i>${label}</span>`;
     return `<div class="m-win ap ${c.app} pop${on ? " on" : ""}" data-k="app" style="left:20px;top:32px;width:760px;height:402px">
-      <div class="m-atb">${lights}<span>⌂  ↶  ↷</span><span class="m-title">${word ? "Document1" : "Book1"}</span><span class="m-srch">⌕ Search</span></div>
-      <div class="m-tabs"><span data-k="t-home" class="${ins ? "" : "on"}">Home</span><span data-k="t-ins" class="${ins ? "on" : ""}">Insert</span><span>Draw</span>${word ? "<span>Design</span><span>Layout</span><span>References</span><span>Mailings</span>" : "<span>Page Layout</span><span>Formulas</span><span>Data</span>"}<span>Review</span><span>View</span></div>
+      <div class="m-atb">${lights}<span>⌂  ↶  ↷</span><span class="m-title">${appOf(c.app).doc}</span><span class="m-srch">⌕ Search</span></div>
+      <div class="m-tabs"><span data-k="t-home" class="${ins ? "" : "on"}">Home</span><span data-k="t-ins" class="${ins ? "on" : ""}">Insert</span><span>Draw</span>${spans(R.mac)}<span>Review</span><span>View</span></div>
       <div class="ap-rib">
         <div class="m-rv pop${ins ? "" : " on"}" data-k="rib-home">
           <div class="rgp"><div class="rr"><span class="rbig"><i class="sq paste"></i>Paste</span></div><span>&nbsp;</span></div>
           <div class="rgp"><div class="rr" style="flex-direction:column;align-items:flex-start;gap:5px"><span><span class="inp" style="width:84px;height:20px">Aptos</span> <span class="inp" style="width:30px;height:20px">12</span></span><span><b>B</b>  <i>I</i>  <u>U</u>   A</span></div><span>&nbsp;</span></div>
           <div class="rgp"><div class="rr" style="font-size:15px;letter-spacing:3px">≡≡≡≡</div><span>&nbsp;</span></div>
-          <div class="rgp" style="border:0"><div class="rr sty">${word ? "<span>Normal</span><span>No Spac…</span><span><b>Heading</b></span>" : "<span>General</span><span>%</span><span>Cond. Fmt</span>"}</div><span>&nbsp;</span></div></div>
+          <div class="rgp" style="border:0"><div class="rr sty">${spans(R.sty)}</div><span>&nbsp;</span></div></div>
         <div class="m-rv pop${ins ? " on" : ""}" data-k="rib-ins">
-          <div class="rgp"><div class="rr">${word ? big("Pages", "linear-gradient(#e9eef5,#b8c6d9)") : big("PivotTable", "linear-gradient(#e6f2ea,#a9d1b6)")}${big("Table", "repeating-linear-gradient(0deg,#2b7cd3 0 2px,#fff 2px 8px)")}</div><span>&nbsp;</span></div>
+          <div class="rgp"><div class="rr">${c.app === "word" ? big("Pages", "linear-gradient(#e9eef5,#b8c6d9)") : c.app === "ppt" ? big("New Slide", "linear-gradient(#fbe3da,#e98a6d)") : big("PivotTable", "linear-gradient(#e6f2ea,#a9d1b6)")}${big("Table", "repeating-linear-gradient(0deg,#2b7cd3 0 2px,#fff 2px 8px)")}</div><span>&nbsp;</span></div>
           <div class="rgp"><div class="rr">${big("Pictures", "linear-gradient(#7fc6ff,#3b8a4e)")}${big("Shapes", "radial-gradient(circle at 35% 40%,#f5b400 0 30%,transparent 31%),linear-gradient(#e94c3d,#e94c3d) 60% 70%/45% 45% no-repeat")}${big("Chart", "linear-gradient(90deg,#2b7cd3 0 25%,transparent 25% 37%,#21a366 37% 62%,transparent 62% 75%,#f5b400 75%) bottom/100% 70% no-repeat")}</div><span>&nbsp;</span></div>
           <div class="rgp" style="border:0"><div class="rr">${big("Get Add-ins", "conic-gradient(#e94c3d 0 25%,#f5b400 0 50%,#2e9e4f 0 75%,#2b7cd3 0)")}<span class="rbig" data-k="myadd"><i class="sq" style="background:linear-gradient(#8a8f98,#5b6068)"></i>My Add-ins ▾</span></div><span>&nbsp;</span></div></div>
       </div>
@@ -486,7 +505,7 @@
 
   function macScenes(c) {
     const L = c.L, A = c.A;
-    const PATH = `~/Library/Containers/com.microsoft.${A}/Data/Documents`;
+    const PATH = `~/Library/Containers/com.microsoft.${appOf(c.app).box}/Data/Documents`;
     const crumbs = (...x) => ["Macintosh HD", "Users", "user", ...x].join("  ›  ");
     const DOCS = crumbs("Library", "Containers", `Microsoft ${A}`, "Data", "Documents"), WEF = DOCS + "  ›  wef";
     const BG = menu("cm-fbg", [["New Folder", "cm-newf"], "-", ["Get Info"], ["Paste Item", "cm-paste"], "-", ["Use Stacks"], ["Sort By", 0, 1], ["Show View Options"]]);
@@ -499,7 +518,7 @@
       [mdesk(c, `<div class="m-win pop on" style="left:40px;top:34px;width:720px;height:396px">
           <div class="m-tb">${lights}<span class="m-nav"><b>‹</b><b>›</b></span><div class="b-url" style="justify-content:center">qalamly.uz</div><span class="b-dlbtn" data-k="dlb">${ICON_DOWN}</span></div>
           <div class="b-page"><div class="b-card"><h4>${L.betaH}</h4><p>${L.betaP}</p>
-            <span class="b-btn" data-k="${c.app === "word" ? "dl" : "dw"}">${ICON_DOWN}${L.btn.word}</span><span class="b-btn" data-k="${c.app === "excel" ? "dl" : "dx"}">${ICON_DOWN}${L.btn.excel}</span></div></div>
+            ${betaBtns(c, L)}</div></div>
           <div class="b-fly pop" data-k="fly" style="top:44px"><h5>Downloads</h5><div class="b-dl"><i class="fi xm"></i><div><b>${c.file}</b><small>3.1 KB</small></div></div></div></div>`, { app: "Safari", menus: "File Edit View History Bookmarks Window Help", run: ["finder", "safari"] }),
         [["w", 500], ["go", "dl"], ["w", 300], ["on", "dlb"], ["on", "fly"], ["w", 600], ["m", "fly"], ["w", 1200]]],
 
@@ -544,7 +563,7 @@
     const FS = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
     root.innerHTML = `<div class="wg-head"><div class="wg-title"><i></i>${L.title}<span style="color:#8d929b;font-weight:500">· ${L.sub}</span></div>
-        <div class="wg-seg" role="tablist"><button type="button" data-app="word" class="on">Word</button><button type="button" data-app="excel">Excel</button></div></div>
+        <div class="wg-seg" role="tablist"><button type="button" data-app="word" class="on">Word</button><button type="button" data-app="excel">Excel</button><button type="button" data-app="ppt">PowerPoint</button></div></div>
       <div class="wg-frame" tabindex="0" role="img"><div class="wg-screen"></div><button type="button" class="wg-big" aria-label="${L.play}"><span>${PLAY}</span></button></div>
       <div class="wg-ctrl"><button type="button" class="wg-pp" aria-label="${L.play}">${PLAY}</button><div class="wg-bar"></div><span class="wg-time">0:00</span><button type="button" class="wg-fs" aria-label="${L.fs}" title="${L.fs}">${FS}</button></div>
       <div class="wg-cap" aria-live="polite"><b></b><span></span></div>
@@ -578,7 +597,8 @@
     fit();
 
     const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-    const fill = (s) => s.replace(/\{app\}/g, app === "word" ? "Word" : "Excel").replace(/\{file\}/g, app === "word" ? "qalamly.xml" : "qalamly-excel.xml").replace(/\{btn\}/g, L.btn[app]);
+    // A Mac container's folder is spelled its own way (com.microsoft.Powerpoint).
+    const fill = (s) => s.replace(/com\.microsoft\.\{app\}/g, `com.microsoft.${appOf(app).box}`).replace(/\{app\}/g, appOf(app).A).replace(/\{file\}/g, appOf(app).file).replace(/\{btn\}/g, L.btn[app]);
 
     function build() {
       if (ext) {
@@ -586,7 +606,7 @@
         L = Object.assign({}, L, TX[ext.ui()] || TX.en, { steps: ext.steps() });
         screen.classList.toggle("macos", ext.mac());
       }
-      const c = { app, A: app === "word" ? "Word" : "Excel", file: app === "word" ? "qalamly.xml" : "qalamly-excel.xml", L };
+      const c = { app, A: appOf(app).A, file: appOf(app).file, L };
       list = ext ? ext.scenes(c) : os === "mac" ? macScenes(c) : scenes(c);
       durs = list.map((s) => PAD_IN + PAD_OUT + s.steps.reduce((a, x) => a + dur(x), 0));
       total = durs.reduce((a, b) => a + b, 0);
@@ -765,7 +785,7 @@
     return { play: runFrom, reset };
   }
 
-  window.qalamGuide = { mount, expand, desk, menu, view, item, explorer, crumb, office, officeBody, macScenes, NIB, ICON_DOWN };
+  window.qalamGuide = { mount, expand, desk, menu, view, item, explorer, crumb, office, officeBody, macScenes, NIB, ICON_DOWN, APPS, appOf, rib, spans };
   const init = () => document.querySelectorAll("[data-wg]").forEach((el) => mount(el));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

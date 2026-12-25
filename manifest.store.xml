@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  qalamly for Microsoft's store (AppSource): ONE add-in for Word and Excel, so one offer and one review
+  qalamly for Microsoft's store (AppSource): ONE add-in for Word, Excel and PowerPoint, so one offer and one review
   (store policy 100.2.4: related versions of a product share a listing).
   The pane finds out which app it runs in (src/services/office/officeHost.ts).
-  No WordApi/ExcelApi requirement here: it would apply to every host and hide the add-in from the other app.
-  PowerPoint: add <Host Name="Presentation"/> and <Host xsi:type="Presentation"> once the pane supports it.
+  No WordApi/ExcelApi/PowerPointApi requirement here: it would apply to every host and hide the add-in from the
+  other apps. The pane checks what it needs at run time (PowerPoint: PowerPointApi 1.4, else it says what to update).
   DEVELOPMENT manifest: every URL points to https://localhost:3000. The file to upload is made by
   npm run manifest:store.
 -->
@@ -14,16 +14,16 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>aa490583-b33c-46a4-b94e-c2669418feb7</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>qalamly</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="qalamly">
     <Override Locale="uz-Latn-UZ" Value="qalamly"/>
     <Override Locale="ru-RU" Value="qalamly"/>
   </DisplayName>
-  <Description DefaultValue="qalamly: your intelligent Office assistant. Write, translate, format and calculate in Word and Excel.">
-    <Override Locale="uz-Latn-UZ" Value="qalamly: aqlli ofis yordamçingiz. Word va Excel’da yozing, tarjima qiling, formatlang va hisoblang."/>
-    <Override Locale="ru-RU" Value="qalamly: ваш умный офисный помощник. Тексты, перевод, оформление и расчёты в Word и Excel."/>
+  <Description DefaultValue="qalamly: your intelligent Office assistant. Write, translate, format and calculate in Word and Excel; academic presentations in PowerPoint.">
+    <Override Locale="uz-Latn-UZ" Value="qalamly: aqlli ofis yordamçingiz. Word va Excel’da yozing, tarjima qiling, formatlang va hisoblang; PowerPoint’da akademik taqdimot."/>
+    <Override Locale="ru-RU" Value="qalamly: ваш умный офисный помощник. Тексты, перевод, оформление и расчёты в Word и Excel; академические презентации в PowerPoint."/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
@@ -35,6 +35,7 @@
   <Hosts>
     <Host Name="Document"/>
     <Host Name="Workbook"/>
+    <Host Name="Presentation"/>
   </Hosts>
   <DefaultSettings>
     <SourceLocation DefaultValue="https://localhost:3000/taskpane.html"/>
@@ -98,6 +99,44 @@
                   <bt:Image size="80" resid="Icon.80x80"/>
                 </Icon>
                 <Control xsi:type="Button" id="OfficeAI.Excel.TaskpaneButton">
+                  <Label resid="TaskpaneButton.Label"/>
+                  <Supertip>
+                    <Title resid="TaskpaneButton.Label"/>
+                    <Description resid="TaskpaneButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>OfficeAI.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+      <Host xsi:type="Presentation">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="OfficeAI.PowerPoint.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                <Control xsi:type="Button" id="OfficeAI.PowerPoint.TaskpaneButton">
                   <Label resid="TaskpaneButton.Label"/>
                   <Supertip>
                     <Title resid="TaskpaneButton.Label"/>
