@@ -36,7 +36,7 @@ export function describeAuthError(err: unknown, t: T): AuthErrorView {
     return {
       msg: err.serverMessage ?? t("au.err.generic"),
       switchTo: SWITCH[code] ?? null,
-      expired: code === "TG_EXPIRED" || code === "TG_TOO_MANY",
+      expired: code === "TG_EXPIRED" || code === "TG_TOO_MANY" || code === "SIGNIN_EXPIRED",
     };
   }
   return { msg: t("au.err.generic"), switchTo: null };

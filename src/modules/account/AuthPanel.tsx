@@ -14,6 +14,8 @@ import { useBackend } from "../../hooks/useBackend";
 import { Wordmark } from "../../components/Logo";
 import { describeAuthError, type AuthErrorView } from "./authErrors";
 import { TelegramFlow } from "./TelegramFlow";
+import { GoogleBrowserFlow } from "./GoogleBrowserFlow";
+import { clientPlatform } from "../../services/api/app";
 import { RemovedNotice } from "./DeviceGate";
 
 function Field({ icon: Ic, bad, children, trailing }: { icon: Icon; bad?: boolean; children: React.ReactNode; trailing?: React.ReactNode }) {
@@ -55,6 +57,8 @@ export function AuthPanel() {
   const [error, setError] = useState<AuthErrorView | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [viaTelegram, setViaTelegram] = useState(false);
+  /** Google in the user's own browser: the api address it runs on. */
+  const [viaBrowser, setViaBrowser] = useState<string | null>(null);
   const idRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   /** A note to show once the tab has changed (changing tab clears the old messages). */
@@ -98,12 +102,17 @@ export function AuthPanel() {
     }
   };
 
-  const google = async () => {
+  const google = async (inOffice = false) => {
     setError(null);
     setNote(null);
+    setViaBrowser(null);
     const api = getApiConfig();
     if (!api.ok) return setError({ msg: t("au.err.offline"), switchTo: null });
     if (features && !features.google) return setError({ msg: t("au.g.disabled"), switchTo: null });
+    // Office on a computer opens its dialog in its own window, without the browser's saved Google
+    // accounts: there the sign-in runs in the real browser. Office on the web has the browser's own.
+    const platform = clientPlatform();
+    if (!inOffice && (platform === "PC" || platform === "Mac")) return setViaBrowser(api.baseUrl);
     setGoogleBusy(true);
     try {
       const res = await openAuthDialog(authService.googleUrl(mode, locale, api.baseUrl));
@@ -121,6 +130,7 @@ export function AuthPanel() {
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setViaTelegram(false);
+    setViaBrowser(null);
     idRef.current?.focus();
   };
 
@@ -142,7 +152,9 @@ export function AuthPanel() {
       <h1 className="au-h" key={`h-${mode}`}>{isSignup ? t("au.hSignup") : t("au.hLogin")}</h1>
       <p className="au-lead" key={`l-${mode}`}>{isSignup ? t("au.leadSignup") : t("au.leadLogin")}</p>
 
-      {viaTelegram ? (
+      {viaBrowser ? (
+        <GoogleBrowserFlow baseUrl={viaBrowser} onCancel={() => setViaBrowser(null)} onDialog={() => void google(true)} />
+      ) : viaTelegram ? (
         <TelegramFlow name={name.trim()} mode={mode} onCancel={() => setViaTelegram(false)}
           onSwitch={() => setMode(isSignup ? "login" : "signup")} />
       ) : (

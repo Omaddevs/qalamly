@@ -11,7 +11,9 @@ import { AppError, errorMessage, langOf, type ErrorCode, type Lang } from "../er
 import { randomId } from "../lib/crypto.js";
 import type { Services } from "../services.js";
 import { isProduct } from "../billing/products.js";
+import { browserDone, browserDonePage, browserErrorPage, browserFailed, pendingBrowserRequest } from "./browser.js";
 import { deviceClientOf } from "./devices.js";
+import { assertNotBlocked } from "./guard.js";
 import { clientOf, signIn } from "./routes.js";
 import type { UserRow } from "./users.js";
 
@@ -99,18 +101,23 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
   /** Only an allowed add-in origin may receive the session. */
   const allowedOrigin = (o: unknown) => (typeof o === "string" && s.config.corsOrigins.includes(o) ? o : null);
 
-  app.get<{ Querystring: { mode?: string; lang?: string; origin?: string; app?: string; device?: string; platform?: string } }>("/auth/google", async (req, reply) => {
+  app.get<{ Querystring: { mode?: string; lang?: string; origin?: string; app?: string; device?: string; platform?: string; browser?: string } }>("/auth/google", async (req, reply) => {
     const lang = asLang(req.query.lang);
-    const parent = allowedOrigin(req.query.origin);
-    if (!clientId || !clientSecret) return dialogError(reply, "GOOGLE_NOT_CONFIGURED", lang, parent);
+    // Started from the browser page of auth/browser.ts, not from an Office dialog.
+    const browser = req.query.browser !== undefined ? pendingBrowserRequest(s, String(req.query.browser)) : null;
+    if (req.query.browser !== undefined && !browser) return browserErrorPage(reply, lang, "SIGNIN_EXPIRED");
+    const parent = browser ? null : allowedOrigin(req.query.origin);
+    if (!clientId || !clientSecret) {
+      return browser ? browserErrorPage(reply, lang, "GOOGLE_NOT_CONFIGURED") : dialogError(reply, "GOOGLE_NOT_CONFIGURED", lang, parent);
+    }
     const mode = req.query.mode === "signup" ? "signup" : "login";
     const state = randomId(24);
     const verifier = randomId(48);
     // The dialog is a plain browser window: the add-in names its app and device in the query instead of headers.
     const device = deviceClientOf({ ...req, headers: { ...req.headers, "x-qalam-device": req.query.device, "x-qalam-app": req.query.app } } as FastifyRequest);
     const platform = /^(PC|Mac|OfficeOnline|iOS|Android|Universal)$/.test(req.query.platform ?? "") ? req.query.platform as string : null;
-    s.db.prepare("INSERT INTO oauth_states (state, mode, lang, code_verifier, expires_at, parent_origin, app, device_id, platform) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(state, mode, lang, verifier, isoIn(STATE_TTL_MS), parent, device.app, device.deviceId, platform);
+    s.db.prepare("INSERT INTO oauth_states (state, mode, lang, code_verifier, expires_at, parent_origin, app, device_id, platform, browser_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(state, mode, lang, verifier, isoIn(STATE_TTL_MS), parent, device.app, device.deviceId, platform, browser?.id ?? null);
     const url = new URL(AUTH_URL);
     url.search = new URLSearchParams({
       client_id: clientId,
@@ -126,13 +133,40 @@ export async function googleRoutes(app: FastifyInstance, s: Services) {
   });
 
   app.get<{ Querystring: { state?: string; code?: string; error?: string } }>("/auth/google/callback", async (req, reply) => {
+    /** The browser flow: Google names the account, and the pane that waits finishes the sign-in. */
+    const browserCallback = async (browserId: string, row: { code_verifier: string; expires_at: string }, lang: Lang) => {
+      const fail = (code: ErrorCode, err?: AppError) => {
+        browserFailed(s, browserId, code);
+        return browserErrorPage(reply, lang, code, err?.params);
+      };
+      if (row.expires_at < nowIso() || !clientId || !clientSecret || !pendingBrowserRequest(s, browserId)) {
+        s.db.prepare("DELETE FROM oauth_states WHERE state = ?").run(req.query.state ?? "");
+        return browserErrorPage(reply, lang, "SIGNIN_EXPIRED");
+      }
+      s.db.prepare("DELETE FROM oauth_states WHERE state = ?").run(req.query.state ?? "");
+      // The person pressed "Cancel" at Google: the request stays, so they can try again.
+      if (req.query.error || !req.query.code) return browserErrorPage(reply, lang, "GOOGLE_FAILED");
+      try {
+        const profile = await fetchProfile(s, req, req.query.code, row.code_verifier, clientId, clientSecret, redirectUri);
+        const user = matchUser(s, profile, req);
+        assertNotBlocked(user);
+        if (!browserDone(s, browserId, user.id)) return browserErrorPage(reply, lang, "SIGNIN_EXPIRED");
+        return browserDonePage(reply, lang);
+      } catch (err) {
+        if (err instanceof AppError) return fail(err.code, err);
+        req.log.error({ err }, "google sign-in (browser) failed");
+        return fail("GOOGLE_FAILED");
+      }
+    };
+
     const row = req.query.state
       ? (s.db.prepare("SELECT * FROM oauth_states WHERE state = ?").get(req.query.state) as
           { mode: string; lang: string; code_verifier: string; expires_at: string; parent_origin: string | null;
-            app: string | null; device_id: string | null; platform: string | null } | undefined)
+            app: string | null; device_id: string | null; platform: string | null; browser_id: string | null } | undefined)
       : undefined;
     const lang = asLang(row?.lang ?? langOf(req.headers));
     const parent = row?.parent_origin ?? null;
+    if (row?.browser_id) return browserCallback(row.browser_id, row, lang);
     if (!row || row.expires_at < nowIso() || !clientId || !clientSecret) return dialogError(reply, "GOOGLE_FAILED", lang, parent);
     s.db.prepare("DELETE FROM oauth_states WHERE state = ?").run(req.query.state ?? "");
     if (req.query.error || !req.query.code) return dialogError(reply, "GOOGLE_FAILED", lang, parent);

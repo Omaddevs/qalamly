@@ -104,6 +104,11 @@ const MESSAGES = {
     en: "Google sign-in failed. Please try again.",
     ru: "Не удалось войти через Google. Попробуйте ещё раз.",
   },
+  SIGNIN_EXPIRED: {
+    uz: "Kirish havolasi eskirgan. qalamly panelida qaytadan boshlang.",
+    en: "This sign-in link has expired. Start again in the qalamly pane.",
+    ru: "Ссылка для входа устарела. Начните заново в панели qalamly.",
+  },
   AI_NOT_CONFIGURED: {
     uz: "AI xizmati sozlanmagan.", en: "The AI service is not configured.", ru: "AI-сервис не настроен.",
   },

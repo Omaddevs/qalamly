@@ -426,6 +426,20 @@ const MIGRATIONS: string[] = [
      updated_at  TEXT NOT NULL
    );
    CREATE INDEX glossary_user ON glossary(user_id, updated_at);`,
+  // Google sign-in in the user's own browser (auth/browser.ts): the pane polls the request.
+  `CREATE TABLE browser_requests (
+     id          TEXT PRIMARY KEY,
+     secret_hash TEXT NOT NULL,
+     code        TEXT NOT NULL,
+     lang        TEXT NOT NULL,
+     status      TEXT NOT NULL,
+     user_id     TEXT REFERENCES users(id) ON DELETE CASCADE,
+     error_code  TEXT,
+     created_at  TEXT NOT NULL,
+     expires_at  TEXT NOT NULL
+   );
+   CREATE INDEX browser_requests_created ON browser_requests(created_at);
+   ALTER TABLE oauth_states ADD COLUMN browser_id TEXT;`,
 ];
 
 export function migrate(db: Db): void {
@@ -475,6 +489,7 @@ export function sweep(db: Db): void {
   db.prepare("DELETE FROM device_holds WHERE expires_at < ?").run(now);
   db.prepare("DELETE FROM device_swaps WHERE at < ?").run(isoIn(-90 * 24 * 3600_000));
   db.prepare("DELETE FROM telegram_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
+  db.prepare("DELETE FROM browser_requests WHERE expires_at < ?").run(isoIn(-24 * 3600_000));
   db.prepare("DELETE FROM daily_chars WHERE day < ?").run(isoIn(-7 * 24 * 3600_000).slice(0, 10));
   // Receipt files are kept for a year (privacy policy, section 6); the payment or donation row, with
   // its sum, date and receipt hash (one receipt pays once), stays.

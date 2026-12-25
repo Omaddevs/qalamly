@@ -1358,6 +1358,16 @@ div.fm-preset { cursor: default; }
 .tg-status.s-opened { color: #1b8bc0; }
 .tg-status.s-verified { color: var(--brand-fg); }
 
+/* Google in the browser */
+.gb-badge { background: #fff; border: 1px solid var(--line, #e6e8e1); }
+.gb-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); border: 1px solid var(--brand-line); }
+.gb-code small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--brand-fg); }
+.gb-code span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.gb-code b { flex-shrink: 0; font: 700 26px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .22em; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.au-submit.gb-open { background: #fff; color: var(--brand-ink); border: 1px solid var(--line, #d6d9d0); box-shadow: none; }
+.au-submit.gb-open:hover:not(:disabled) { background: #fafbf8; }
+.gb-links { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
 /* Signed in */
 .pf-title { max-width: calc(100% - 76px); overflow-wrap: anywhere; }
 .pf-orb {

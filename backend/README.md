@@ -71,6 +71,10 @@ send `X-Lang: uz|en|ru`; error messages come back in that language. Every error 
 | GET | `/auth/telegram/{id}` | — | `{ status: pending\|opened\|verified\|expired, code? }` |
 | POST | `/auth/telegram/{id}/verify` | `{ code, mode, name? }` | `{ accessToken, user }` |
 | GET | `/auth/google?mode=&lang=&client=office` | — | Office dialog flow (below) |
+| POST | `/auth/browser/start` | `{ lang? }` | `{ id, secret, code, url, expiresAt }` |
+| GET | `/auth/browser/{id}` | — | browser page: the code and a Google button |
+| POST | `/auth/browser/{id}/status` | `{ secret }` | `{ status: pending\|done\|failed\|expired, error? }` |
+| POST | `/auth/browser/{id}/finish` | `{ secret }` | `{ accessToken, user }` |
 | GET | `/me` | — | `{ user }` |
 | GET | `/me/subscription` | — | `{ plan, planExpiresAt, usage: { day, used, limit, remaining, resetsAt } }` |
 
@@ -88,6 +92,14 @@ long polling, so it needs no public webhook URL.
 Sign-in finds the account by Google id, then by verified e-mail (and links Google to it); with
 `mode=signup` it creates one. Google console: OAuth client "Web application", redirect URI
 `<PUBLIC_URL>/auth/google/callback`.
+
+**Google in the browser:** Office on a computer opens its dialog in its own window, without the
+Google accounts saved in Chrome or Safari (and Office 2016/2019 opens it in Internet Explorer). There
+the pane starts `/auth/browser/start`, opens `url` in the user's browser and shows `code`; the page
+shows the same code and runs the Google flow above with `?browser=<id>`. Its callback only marks the
+request done for that account (no session, no cookie in the browser). The pane polls `status` with
+its `secret` (never in a URL) and calls `finish`, which starts the session in the pane, once. A
+request lives 10 minutes; an unknown id or a wrong secret answers `SIGNIN_EXPIRED`.
 
 ### AI
 

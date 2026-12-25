@@ -3,7 +3,7 @@
 // devices, and the device picker over the pane (DeviceGate.tsx), in the same markup.
 
 import { appName, deviceName } from "../modules/account/deviceName";
-import type { AuthMode, AuthUser, DeviceInfo, DeviceLimit, SwapBudget, TelegramRequest, TelegramStatus } from "../services/auth/authService";
+import type { AuthMode, AuthUser, BrowserRequest, BrowserStatus, DeviceInfo, DeviceLimit, SwapBudget, TelegramRequest, TelegramStatus } from "../services/auth/authService";
 import { firstAuthMode } from "../services/auth/firstVisit";
 import { loginProblem, normalizeLogin, passwordStrength, passwordTooShort, phoneDigits, prettyUzPhone } from "../services/auth/validation";
 import { billingView, bindBilling, dateText } from "./billing";
@@ -35,6 +35,13 @@ let tgCode = "";
 let tgAuto = true;
 let tgSent = false;
 let tgTimer: number | null = null;
+
+// Google in the person's own browser (GoogleBrowserFlow.tsx)
+let gbOpen = false;
+let gbReq: BrowserRequest | null = null;
+let gbPhase: "starting" | "waiting" | "finishing" | "expired" = "starting";
+let gbError = "";
+let gbTimer: number | null = null;
 
 let devices: { devices: DeviceInfo[]; limits: Partial<Record<string, number | null>> } | null = null;
 let devicesFailed = false;
@@ -111,7 +118,8 @@ function authHtml(c: Ctx): string {
   }
   h += '<span class="au-tabs-thumb ' + mode + '" aria-hidden="true"></span></div><h1 class="au-h">' + c.esc(c.t(signup ? "au.hSignup" : "au.hLogin")) + '</h1><p class="au-lead">' + c.esc(c.t(signup ? "au.leadSignup" : "au.leadLogin")) + "</p>";
 
-  if (tgOpen) h += telegramHtml(c);
+  if (gbOpen) h += browserHtml(c);
+  else if (tgOpen) h += telegramHtml(c);
   else {
     const badId = touchedId && !!idError(c);
     const badPw = touchedPw && !!pwError(c);
@@ -145,6 +153,7 @@ function setMode(c: Ctx, next: AuthMode) {
   mode = next;
   tgOpen = false;
   stopTelegram();
+  stopBrowser();
   error = null;
   info = "";
   touchedId = touchedPw = false;
@@ -166,6 +175,7 @@ function signedIn() {
   tgOpen = false;
   touchedId = touchedPw = false;
   stopTelegram();
+  stopBrowser();
   devices = null;
   devicesFailed = false;
 }
@@ -240,6 +250,107 @@ function google(c: Ctx) {
   } catch (e) {
     fail(c.t("au.g.failed"));
   }
+}
+
+// ── Google in the browser (GoogleBrowserFlow.tsx) ────────────────────────────
+// Office 2016/2019 opens its dialog in Internet Explorer, where Google doesn't sign in at all, and
+// without the browser's saved accounts: the sign-in runs in the real browser, and this pane waits.
+
+/** The server's address, from where the Google dialog would start. */
+const serverOrigin = (c: Ctx) => {
+  const m = /^https?:\/\/[^/]+/.exec(c.googleUrl(mode));
+  return m ? m[0] : "";
+};
+
+function browserHtml(c: Ctx): string {
+  let h = '<div class="au-form"><div class="tg-head"><span class="tg-badge gb-badge">' + googleMark() + "</span><div><b>" + c.esc(c.t("gb.title")) + "</b><small>" + c.esc(c.t("gb.lead")) + "</small></div></div>";
+  if (gbPhase === "expired") {
+    h += '<div class="au-alert" role="alert">' + c.icon("WarningCircle", 16, "fill") + "<span>" + c.esc(gbError || c.t("gb.expired")) + "</span></div>" +
+      '<button class="au-submit" type="button" id="ql-gb-again">' + c.esc(c.t("gb.restart")) + "</button>";
+  } else {
+    h += '<div class="gb-code"><div><small>' + c.esc(c.t("gb.code")) + "</small><span>" + c.esc(c.t("gb.codeHint")) + "</span></div><b>" + c.esc(gbReq ? gbReq.code : "\u00b7\u00b7\u00b7\u00b7") + "</b></div>" +
+      '<p class="tg-status s-opened">' + spinner(c, 14) + c.esc(c.t(gbPhase === "finishing" ? "gb.finishing" : "gb.waiting")) + "</p>" +
+      '<button class="au-submit gb-open" type="button" id="ql-gb-open"' + (gbReq && gbPhase === "waiting" ? "" : " disabled") + ">" + c.icon("ArrowSquareOut", 18, "bold") + c.esc(c.t("gb.reopen")) + "</button>";
+  }
+  const off = gbPhase === "finishing" ? " disabled" : "";
+  return h + '<div class="gb-links"><button type="button" class="au-link" id="ql-gb-dialog"' + off + ">" + c.icon("AppWindow", 14, "bold") + " " + c.esc(c.t("gb.inOffice")) + "</button>" +
+    '<button type="button" class="au-link" id="ql-gb-back"' + off + ">" + c.icon("ArrowLeft", 14, "bold") + " " + c.esc(c.t("tg.otherWay")) + "</button></div></div>";
+}
+
+function stopBrowser() {
+  if (gbTimer !== null) window.clearTimeout(gbTimer);
+  gbTimer = null;
+  gbOpen = false;
+  gbReq = null;
+  gbError = "";
+}
+
+function openBrowserPage(c: Ctx) {
+  const origin = serverOrigin(c);
+  if (gbReq && origin && gbReq.url.indexOf(origin + "/") === 0) c.openLink(gbReq.url);
+}
+
+function startBrowser(c: Ctx) {
+  if (gbTimer !== null) window.clearTimeout(gbTimer);
+  gbTimer = null;
+  gbOpen = true;
+  gbReq = null;
+  gbError = "";
+  gbPhase = "starting";
+  error = null;
+  info = "";
+  c.rerender();
+  c.publicApi<BrowserRequest>("POST", "auth/browser/start", { lang: c.lang() }, (err, res) => {
+    if (!gbOpen) return;
+    if (err || !res) {
+      gbError = describe(c, err || { status: 500 }).msg;
+      gbPhase = "expired";
+    } else {
+      gbReq = res;
+      gbPhase = "waiting";
+      openBrowserPage(c);
+      pollBrowser(c, res.id);
+    }
+    c.rerender();
+  });
+}
+
+/** Wait for Google in the browser: every two seconds, until it named the account or the time ran out. */
+function pollBrowser(c: Ctx, id: string) {
+  gbTimer = window.setTimeout(() => {
+    const req = gbReq;
+    if (!gbOpen || !req || req.id !== id) return;
+    c.publicApi<BrowserStatus>("POST", "auth/browser/" + encodeURIComponent(id) + "/status", { secret: req.secret }, (err, res) => {
+      if (!gbOpen || !gbReq || gbReq.id !== id) return;
+      if (err && err.code === "SIGNIN_EXPIRED") {
+        gbPhase = "expired";
+        return c.rerender();
+      }
+      if (err || !res) return pollBrowser(c, id);
+      if (res.status === "done") {
+        gbPhase = "finishing";
+        c.rerender();
+        return c.sessionCall("auth/browser/" + encodeURIComponent(id) + "/finish", { secret: req.secret }, (e) => {
+          if (e) {
+            gbError = describe(c, e).msg;
+            gbPhase = "expired";
+          } else signedIn();
+          c.rerender();
+        });
+      }
+      if (res.status === "failed") {
+        const f = res as { error?: { message?: string } };
+        gbError = (f.error && f.error.message) || c.t("au.g.failed");
+        gbPhase = "expired";
+        return c.rerender();
+      }
+      if (res.status === "expired") {
+        gbPhase = "expired";
+        return c.rerender();
+      }
+      pollBrowser(c, id);
+    });
+  }, 2000);
 }
 
 // ── Telegram (TelegramFlow.tsx) ──────────────────────────────────────────────
@@ -506,7 +617,24 @@ export function bindAccount(c: Ctx) {
     c.rerender();
   });
   c.on("ql-au-go", "click", () => submit(c));
-  c.on("ql-au-google", "click", () => google(c));
+  c.on("ql-au-google", "click", () => {
+    const f = c.features();
+    if (f && !f.google) {
+      error = { msg: c.t("au.g.disabled"), switchTo: null };
+      return c.rerender();
+    }
+    startBrowser(c);
+  });
+  c.on("ql-gb-open", "click", () => openBrowserPage(c));
+  c.on("ql-gb-again", "click", () => startBrowser(c));
+  c.on("ql-gb-back", "click", () => {
+    stopBrowser();
+    c.rerender();
+  });
+  c.on("ql-gb-dialog", "click", () => {
+    stopBrowser();
+    google(c);
+  });
   c.on("ql-au-tg", "click", () => {
     info = "";
     error = null;

@@ -234,3 +234,94 @@ describe("google", () => {
     await g.app.close();
   });
 });
+
+describe("google in the user's browser", () => {
+  const googleApp = async (sub = "g-b") => {
+    const g = await makeApp({ GOOGLE_CLIENT_ID: "cid", GOOGLE_CLIENT_SECRET: "secret" });
+    g.s.fetch = (async (url: string) =>
+      new Response(JSON.stringify(String(url).includes("token")
+        ? { access_token: "at" }
+        : { sub, email: "browser@gmail.com", email_verified: true, name: "Bek" }), { status: 200 })) as typeof fetch;
+    return g;
+  };
+  /** The pane starts a request, the browser opens its page and signs in at Google. */
+  const throughGoogle = async (g: TestApp, lang = "uz") => {
+    const start = await g.app.inject({ method: "POST", url: "/auth/browser/start", payload: { lang } });
+    expect(start.statusCode).toBe(200);
+    const req = start.json() as { id: string; secret: string; code: string; url: string };
+    const pageRes = await g.app.inject({ url: new URL(req.url).pathname });
+    const go = await g.app.inject({ url: `/auth/google?browser=${req.id}&lang=${lang}` });
+    const state = new URL(go.headers.location as string).searchParams.get("state");
+    const cb = await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` });
+    return { req, page: pageRes, cb };
+  };
+  const status = (g: TestApp, id: string, secret: string) =>
+    g.app.inject({ method: "POST", url: `/auth/browser/${id}/status`, payload: { secret } });
+  const finish = (g: TestApp, id: string, secret: string) =>
+    g.app.inject({ method: "POST", url: `/auth/browser/${id}/finish`, payload: { secret } });
+
+  it("is refused while Google is off", async () => {
+    const res = await t.app.inject({ method: "POST", url: "/auth/browser/start", payload: {} });
+    expect(res.json().error.code).toBe("GOOGLE_NOT_CONFIGURED");
+  });
+
+  it("shows the pane's code, then hands the session to the pane, once", async () => {
+    const g = await googleApp();
+    const start = await g.app.inject({ method: "POST", url: "/auth/browser/start", payload: { lang: "en" } });
+    const req = start.json() as { id: string; secret: string; code: string };
+    expect((await status(g, req.id, req.secret)).json()).toEqual({ status: "pending" });
+    expect((await finish(g, req.id, req.secret)).json().error.code).toBe("SIGNIN_EXPIRED");
+
+    const pageRes = await g.app.inject({ url: `/auth/browser/${req.id}` });
+    expect(pageRes.headers["content-type"]).toContain("text/html");
+    expect(pageRes.body).toContain(`<b>${req.code}</b>`);
+    expect(pageRes.body).toContain("Continue with Google");
+    // The secret is the pane's alone: never on the page.
+    expect(pageRes.body).not.toContain(req.secret);
+
+    const go = await g.app.inject({ url: `/auth/google?browser=${req.id}&lang=en` });
+    const state = new URL(go.headers.location as string).searchParams.get("state");
+    const cb = await g.app.inject({ url: `/auth/google/callback?state=${state}&code=abc` });
+    expect(cb.body).toContain("Signed in");
+    // No session in the browser: no token on the page, no cookie.
+    expect(cb.body).not.toContain("accessToken");
+    expect(cb.cookies.find((c) => c.name === "qalam_rt")).toBeUndefined();
+
+    expect((await status(g, req.id, req.secret)).json()).toEqual({ status: "done" });
+    expect((await status(g, req.id, "x".repeat(40))).json().error.code).toBe("SIGNIN_EXPIRED");
+    expect((await finish(g, req.id, "x".repeat(40))).json().error.code).toBe("SIGNIN_EXPIRED");
+
+    const done = await finish(g, req.id, req.secret);
+    expect(done.statusCode).toBe(200);
+    expect(done.json().user).toMatchObject({ email: "browser@gmail.com" });
+    expect(done.cookies.find((c) => c.name === "qalam_rt")?.httpOnly).toBe(true);
+
+    expect((await finish(g, req.id, req.secret)).json().error.code).toBe("SIGNIN_EXPIRED");
+    expect((await status(g, req.id, req.secret)).json()).toEqual({ status: "expired" });
+    await g.app.close();
+  });
+
+  it("tells the pane when the account is blocked", async () => {
+    const g = await googleApp("g-blocked");
+    const first = await throughGoogle(g);
+    expect((await finish(g, first.req.id, first.req.secret)).statusCode).toBe(200);
+    g.s.db.prepare("UPDATE users SET blocked_at = ? WHERE google_sub = 'g-blocked'").run(new Date().toISOString());
+    const second = await throughGoogle(g);
+    expect(second.cb.statusCode).toBe(400);
+    const st = (await status(g, second.req.id, second.req.secret)).json();
+    expect(st).toMatchObject({ status: "failed", error: { code: "ACCOUNT_BLOCKED" } });
+    await g.app.close();
+  });
+
+  it("refuses an unknown or expired request in the browser", async () => {
+    const g = await googleApp();
+    const unknown = await g.app.inject({ url: "/auth/google?browser=nope&lang=uz" });
+    expect(unknown.body).toContain("eskirgan");
+    const start = await g.app.inject({ method: "POST", url: "/auth/browser/start", payload: {} });
+    const req = start.json() as { id: string; secret: string };
+    g.s.db.prepare("UPDATE browser_requests SET expires_at = ? WHERE id = ?").run(new Date(Date.now() - 1000).toISOString(), req.id);
+    expect((await g.app.inject({ url: `/auth/browser/${req.id}` })).body).toContain("eskirgan");
+    expect((await status(g, req.id, req.secret)).json()).toEqual({ status: "expired" });
+    await g.app.close();
+  });
+});

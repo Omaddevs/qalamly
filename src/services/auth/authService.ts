@@ -37,6 +37,19 @@ export interface TelegramRequest {
 }
 export type TelegramStatus = "pending" | "opened" | "verified" | "expired";
 
+/** Google sign-in in the user's own browser (backend auth/browser.ts). The secret stays here. */
+export interface BrowserRequest {
+  id: string;
+  secret: string;
+  /** Shown here and on the browser page, so the person sees the page is their own. */
+  code: string;
+  url: string;
+  expiresAt: string;
+}
+export type BrowserStatus =
+  | { status: "pending" | "done" | "expired" }
+  | { status: "failed"; error?: { code?: string; message?: string } };
+
 export class DialogAuthError extends Error {
   constructor(public readonly code: string, public readonly serverMessage?: string) {
     super(`Google sign-in failed: ${code}`);
@@ -226,6 +239,21 @@ export class AuthService {
 
   telegramVerify(id: string, code: string, name: string, mode: AuthMode, lang: string) {
     return this.session(`auth/telegram/${encodeURIComponent(id)}/verify`, { code, mode, ...(name ? { name } : {}) }, lang);
+  }
+
+  browserStart(lang: string) {
+    return this.client.request<BrowserRequest>("auth/browser/start", { method: "POST", body: { lang }, withCredentials: true, lang });
+  }
+
+  browserStatus(req: BrowserRequest, signal: AbortSignal) {
+    return this.client.request<BrowserStatus>(`auth/browser/${encodeURIComponent(req.id)}/status`, {
+      method: "POST", body: { secret: req.secret }, signal, timeoutMs: 10_000,
+    });
+  }
+
+  /** Google has named the account in the browser: start the session here, in the pane. */
+  browserFinish(req: BrowserRequest, lang: string) {
+    return this.session(`auth/browser/${encodeURIComponent(req.id)}/finish`, { secret: req.secret }, lang);
   }
 
   /**

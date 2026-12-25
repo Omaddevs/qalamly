@@ -12,6 +12,7 @@ import { adminRoutes } from "./admin/routes.js";
 import { aiRoutes } from "./ai/routes.js";
 import { billingRoutes } from "./billing/payments.js";
 import { donationRoutes } from "./billing/donations.js";
+import { browserRoutes } from "./auth/browser.js";
 import { googleRoutes } from "./auth/google.js";
 import { authRoutes } from "./auth/routes.js";
 import { TelegramFlow, telegramDisabledRoutes } from "./auth/telegram.js";
@@ -96,6 +97,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
 
   await authRoutes(app, s);
   await googleRoutes(app, s);
+  await browserRoutes(app, s);
   let telegram: TelegramFlow | null = null;
   if (s.telegram) {
     telegram = new TelegramFlow(s.db, s.telegram, app.log, new QalamlyBot(s, s.telegram, app.log));
