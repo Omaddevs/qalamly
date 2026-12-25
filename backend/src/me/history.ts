@@ -36,7 +36,7 @@ const BODY_LIMIT = 16 * 1024 * 1024;
 const itemBody = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{4,64}$/),
   kind: z.enum(["chat", "activity"]),
-  app: z.enum(["word", "excel", "web"]),
+  app: z.enum(["word", "excel", "powerpoint", "web"]),
   rev: z.number().int().min(0).max(8_640_000_000_000_000),
   deleted: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).optional(),

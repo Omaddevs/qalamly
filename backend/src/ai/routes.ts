@@ -15,6 +15,8 @@
 //   POST /ai/compare/stream { a, b: attachment, lang }                → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
 //   POST /ai/formula       { mode, request? | formula?, cell?, context?, lang } → { formula, explanation } (Excel)
+//   POST /ai/slides/stream { topic, details?, lang, level, slides, images, author?, template, sources? }
+//                          → text/event-stream: delta* (the deck's JSON) then done { deck } | error (PowerPoint, slides.ts)
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
 //                                   → text/event-stream: delta* then done { text, truncated } | error
@@ -28,12 +30,13 @@ import { productOf, type DailyKind, type Product } from "../billing/products.js"
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
 import { pickTerms } from "../me/glossary.js";
-import { chatCost, compareCost, COST, scanCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
+import { chatCost, compareCost, COST, scanCost, slidesCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
 import { DOC_LANGS, isLong, SECTION_KINDS, TEMPLATE_IDS } from "./templates.js";
 import { Workbook, workbookChars } from "./workbook.js";
+import { Author, LEVELS, SLIDES_LIMITS, TemplateDesc } from "./slides.js";
 
 export const LIMITS = {
   chatMessages: 40,
@@ -179,6 +182,20 @@ const templateWriteBody = z.object({
   { message: "long templates need a plan and a section index inside it; short ones take neither" },
 );
 
+const slidesBody = z.object({
+  topic: z.string().trim().min(2).max(LIMITS.topicChars),
+  details: z.string().trim().max(LIMITS.detailsChars).optional(),
+  lang: z.enum(DOC_LANGS),
+  level: z.enum(LEVELS).default("bachelor"),
+  slides: z.number().int().min(SLIDES_LIMITS.minSlides).max(SLIDES_LIMITS.maxSlides),
+  images: z.boolean().default(true),
+  author: Author.optional(),
+  template: TemplateDesc,
+  /** Material to write from: PDFs, texts, pictures (as chat attachments). */
+  sources: z.array(attachment).max(5).optional()
+    .refine((f) => !f || f.reduce((n, a) => n + ("data" in a ? a.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large"),
+});
+
 /** Abort the AI call when the client goes away (closed pane, cancelled request) before the answer is sent. */
 function abortOnClose(reply: FastifyReply): AbortSignal {
   const ctrl = new AbortController();
@@ -274,6 +291,13 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const body = parseBody(chatBody, req.body);
     return streamed(req, reply, chatPrice(body), (ai, signal, onText) => ai.chat(body, { signal, onText }),
       (res) => ({ message: { role: "assistant", text: res.text }, truncated: res.truncated, actions: res.actions }), chatProduct(req, body));
+  });
+
+  // A presentation is PowerPoint's, whatever the header says.
+  app.post("/ai/slides/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const body = parseBody(slidesBody, req.body);
+    return streamed(req, reply, slidesCost(body.slides, body.sources), (ai, signal, onText) => ai.slides(body, { signal, onText }),
+      (res) => ({ deck: res.deck }), "powerpoint");
   });
 
   app.post("/ai/template/plan", { config: AI_RATE_LIMIT }, async (req, reply) => {

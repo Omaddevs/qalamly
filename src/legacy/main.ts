@@ -1895,6 +1895,12 @@ function start(host: string | null) {
     display = "";
   }
   lang = pickLang(display);
+  // PowerPoint 2016 and 2019 open the pane here: they cannot add slides from a template's layouts
+  // (PowerPointApi 1.3), which the presentation builder needs. Say where it works instead.
+  if (h === "powerpoint") {
+    showPowerPointNeeds();
+    return;
+  }
   // The main app's stylesheet made readable to IE11 (scripts/legacy-css.mjs, next to this script):
   // the sections written with the React views' class names look the same from it. This pane's own
   // rules (ql-*) come after it.
@@ -1937,6 +1943,34 @@ function start(host: string | null) {
   window.setInterval(look, 60 * 1000);
   document.addEventListener("visibilitychange", look);
   void __APP_VERSION__;
+}
+
+const PPT_NEEDS: Record<Lang, { title: string; text: string }> = {
+  uz: {
+    title: "PowerPoint uçun qalamly",
+    text: "Taqdimot yaratiş PowerPoint 2021, Microsoft 365 yoki brauzerdagi PowerPoint Online'da işlaydi. Bu versiya şablon maketlaridan slayd qöşa olmaydi.",
+  },
+  ru: {
+    title: "qalamly для PowerPoint",
+    text: "Создание презентаций работает в PowerPoint 2021, Microsoft 365 или PowerPoint Online в браузере. Эта версия не умеет добавлять слайды из макетов шаблона.",
+  },
+  en: {
+    title: "qalamly for PowerPoint",
+    text: "Building presentations works in PowerPoint 2021, Microsoft 365 or PowerPoint on the web. This version can't add slides from a template's layouts.",
+  },
+};
+
+function showPowerPointNeeds() {
+  const root = document.getElementById("root");
+  if (!root) return;
+  const t = PPT_NEEDS[lang] || PPT_NEEDS.en;
+  root.innerHTML =
+    '<div style="padding:24px 18px;font-family:Segoe UI,Arial,sans-serif;color:#1f2328">' +
+    '<div style="width:44px;height:44px;border-radius:12px;background:#c43e1c;color:#fff;font:700 20px Segoe UI,Arial;line-height:44px;text-align:center">P</div>' +
+    '<h2 style="margin:14px 0 8px;font-size:19px;font-weight:600">' + esc(t.title) + "</h2>" +
+    '<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:#4b5160">' + esc(t.text) + "</p>" +
+    '<a href="https://qalamly.uz" target="_blank" style="display:inline-block;padding:9px 16px;border-radius:999px;background:#0b0b0d;color:#c6f432;font-size:13px;font-weight:600;text-decoration:none">qalamly.uz</a>' +
+    "</div>";
 }
 
 let started = false;

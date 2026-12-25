@@ -16,7 +16,7 @@ export interface AuthUser {
   plan?: string | null;
   planExpiresAt?: string | null;
   /** Each app's own subscription (Word, Excel), null if there never was one. */
-  subscriptions?: Partial<Record<"word" | "excel", { active: boolean; expiresAt: string; unitsLeft: number } | null>>;
+  subscriptions?: Partial<Record<"word" | "excel" | "powerpoint", { active: boolean; expiresAt: string; unitsLeft: number } | null>>;
   isGuest?: boolean;
   avatarUrl?: string | null;
   linked?: { google: boolean; telegram: boolean; password: boolean };
@@ -47,7 +47,7 @@ export class DialogAuthError extends Error {
 /** A device the account is signed in on, as the server describes it. */
 export interface DeviceInfo {
   id: string;
-  app: "word" | "excel" | null;
+  app: "word" | "excel" | "powerpoint" | null;
   /** Office platform: PC, Mac, OfficeOnline, iOS, Android. */
   platform: string | null;
   os: string | null;
@@ -67,7 +67,7 @@ export interface SwapBudget {
 /** The server's answer when this device is past the account's limit: pick devices to remove. */
 export interface DeviceLimit {
   ticket: string;
-  app: "word" | "excel";
+  app: "word" | "excel" | "powerpoint";
   limit: number;
   /** How many to remove to make room. */
   remove: number;
@@ -169,7 +169,7 @@ export class AuthService {
 
   /** The devices this account is signed in on, each app's device limit (null: none) and the swaps left. */
   devices(lang: string) {
-    return this.authed<{ devices: DeviceInfo[]; limits: Partial<Record<"word" | "excel", number | null>>; swaps: SwapBudget }>("me/devices", lang);
+    return this.authed<{ devices: DeviceInfo[]; limits: Partial<Record<"word" | "excel" | "powerpoint", number | null>>; swaps: SwapBudget }>("me/devices", lang);
   }
 
   /** Sign another device out of the account. */

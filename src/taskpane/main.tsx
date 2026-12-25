@@ -17,6 +17,7 @@ import "@fontsource/space-grotesk/600.css";
 import "@fontsource/space-grotesk/700.css";
 import "../styles/qalam.css";
 import "../styles/donate.css";
+import "../styles/slides.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("#root element missing in taskpane.html");

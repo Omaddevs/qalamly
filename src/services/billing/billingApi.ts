@@ -5,7 +5,7 @@
 import { ApiClient, ApiError } from "../api/client";
 import { authService, getAccessToken, type AuthUser } from "../auth/authService";
 
-export type Product = "word" | "excel";
+export type Product = "word" | "excel" | "powerpoint";
 
 /** The three plans each app is sold at. */
 export type Tier = "basic" | "standard" | "pro";

@@ -64,7 +64,7 @@ describe("paying by card transfer", () => {
   it("shows prices, cards and the buyer's own sum", async () => {
     await withCards();
     const b = (await t.app.inject({ url: "/billing", headers: auth })).json();
-    expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
+    expect(b.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel", "powerpoint"]);
     expect(b.products[0]).toMatchObject({ periodDays: 30, freeWeekly: 6 });
     expect(b.products[0].tiers).toMatchObject([
       { id: "basic", price: 49_000, monthlyUnits: 65 },
@@ -161,7 +161,7 @@ describe("public price list", () => {
     expect(res.headers["cache-control"]).toContain("max-age=300");
     const body = res.json();
     expect(body.periodDays).toBe(30);
-    expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel"]);
+    expect(body.products.map((p: { id: string }) => p.id)).toEqual(["word", "excel", "powerpoint"]);
     expect(body.products[0].tiers).toMatchObject([
       { id: "basic", price: 49_000, monthlyUnits: 65 },
       { id: "standard", price: 99_000, monthlyUnits: 160 },

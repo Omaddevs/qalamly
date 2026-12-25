@@ -3,11 +3,12 @@
 // time zone the add-in reports. No GeoIP database.
 
 import type { FastifyRequest } from "fastify";
+import { isProduct, type Product } from "../billing/products.js";
 
 export type SignupMethod = "google" | "telegram" | "password" | "admin";
 
 export interface ClientEnv {
-  app: "word" | "excel" | null;
+  app: Product | null;
   /** Office.PlatformType: PC, Mac, OfficeOnline, iOS, Android, Universal. */
   platform: string | null;
   /** Office build, e.g. 16.0.17928.20114. */
@@ -34,7 +35,7 @@ export function clientEnv(req: FastifyRequest): ClientEnv {
   const lang = clean(kv.get("lang"), /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/, 20);
   return {
     // Only a request that says where it runs counts: an add-in request without the header is Word.
-    app: raw ? (appHeader === "excel" ? "excel" : appHeader === "word" ? "word" : null) : null,
+    app: raw && isProduct(appHeader) ? appHeader : null,
     platform: platform && PLATFORMS.has(platform) ? platform : null,
     version: clean(kv.get("version"), /^[0-9][0-9.]{0,30}$/, 32),
     timezone,

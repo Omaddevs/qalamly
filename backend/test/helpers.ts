@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
-import type { Ai, AiText, ChatInput, CompareInput, FormulaInput, ScanInput, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import type { Ai, AiText, ChatInput, CompareInput, FormulaInput, ScanInput, SlidesRequest, TemplateInput, TemplateWriteInput, TranslateInput, WriteInput } from "../src/ai/service.js";
+import { parseDeck } from "../src/ai/slides.js";
 import { keepIssues } from "../src/ai/spellcheck.js";
 import type { TemplatePlan } from "../src/ai/templates.js";
 import type { WordAction } from "../src/ai/wordTools.js";
@@ -67,6 +68,21 @@ export class FakeAi implements Ai {
   async formula(input: FormulaInput) {
     const out = this.done("formula", input);
     return { formula: this.formulaReply, explanation: out.text, usage: out.usage };
+  }
+  /** The JSON the next presentation request answers with. */
+  deckJson = JSON.stringify({
+    title: "Yurak",
+    slides: [
+      { use: "L1", role: "title", fills: [{ slot: "a1", text: "Yurak tuzilishi", table: null, image: null }], notes: "" },
+      { use: "L2", role: "content", fills: [{ slot: "a1", text: "Kirish", table: null, image: null }, { slot: "b1", text: "- **Yurak** — markaziy aʼzo", table: null, image: null }], notes: "Kirish." },
+    ],
+  });
+  async slides(input: SlidesRequest, opts?: { onText?: (d: string) => void }) {
+    const out = this.done("slides", input);
+    opts?.onText?.(this.deckJson);
+    const deck = parseDeck(this.deckJson, input.template, input.images);
+    if (!deck) throw new Error("bad deck");
+    return { ...out, deck };
   }
   async templateWrite(input: TemplateWriteInput, opts?: { onText?: (d: string) => void }) {
     const out = this.done("templateWrite", input);

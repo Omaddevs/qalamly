@@ -23,7 +23,7 @@ import type { UserRow } from "../auth/users.js";
 import type { AppSettings } from "../settings.js";
 
 /** What a request is, for pricing it. */
-export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare" | "formula";
+export type AiKind = "translate" | "write" | "chat" | "templatePlan" | "templateWrite" | "spellcheck" | "scan" | "compare" | "formula" | "slides";
 
 /** Units each kind of request takes from the allowance, before size is counted. */
 export const COST: Record<AiKind, number> = {
@@ -36,6 +36,7 @@ export const COST: Record<AiKind, number> = {
   scan: 2,
   compare: 2,
   formula: 1,
+  slides: 4,
 };
 
 /** How size adds to the price of chat and translation. */
@@ -94,6 +95,20 @@ export function compareCost(sides: ({ kind: "image" | "pdf"; data: string } | { 
     else files += s.kind === "image" ? SIZE.image : Math.ceil(s.data.length / SIZE.pdfDataChars);
   }
   return Math.min(SIZE.maxUnits, COST.compare + Math.floor(chars / SIZE.chatChars) + files);
+}
+
+/**
+ * Units for a presentation: a bigger deck is a longer answer (+1 for each full 12 slides), and the
+ * material it is written from counts like a chat's files.
+ */
+export function slidesCost(slides: number, sources: ({ kind: "image" | "pdf"; data: string } | { kind: "text"; text: string })[] = []): number {
+  let chars = 0;
+  let files = 0;
+  for (const s of sources) {
+    if (s.kind === "text") chars += s.text.length;
+    else files += s.kind === "image" ? SIZE.image : Math.ceil(s.data.length / SIZE.pdfDataChars);
+  }
+  return Math.min(SIZE.maxUnits, COST.slides + Math.floor(slides / 12) + Math.floor(chars / SIZE.chatChars) + files);
 }
 
 /** Units for checking the spelling of these paragraphs. */

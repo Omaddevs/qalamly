@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  qalamly PowerPoint add-in manifest (XML add-in-only manifest).
+  Works in PowerPoint on Windows, Mac and the web. The same task pane as the Word add-in (taskpane.html):
+  it sees that it runs in PowerPoint and shows the presentation builder (PowerPointApi 1.3+).
+  DEVELOPMENT manifest: every URL points to https://localhost:3000.
+  For production, replace https://localhost:3000 with the HTTPS host that serves dist/.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>72a4e8fe-4f7d-4290-9186-8cd381925880</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>qalamly</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="qalamly">
+    <Override Locale="uz-Latn-UZ" Value="qalamly"/>
+    <Override Locale="ru-RU" Value="qalamly"/>
+  </DisplayName>
+  <Description DefaultValue="qalamly: your intelligent PowerPoint assistant. Academic presentations written into your own template: text, pictures and tables, the design untouched.">
+    <Override Locale="uz-Latn-UZ" Value="qalamly: aqlli PowerPoint yordamçingiz. Akademik taqdimotni öz şabloningizga yozadi: matn, rasm va jadvallar, dizayn özgarmaydi."/>
+    <Override Locale="ru-RU" Value="qalamly: ваш умный помощник в PowerPoint. Пишет академическую презентацию в ваш шаблон: текст, изображения и таблицы, дизайн не меняется."/>
+  </Description>
+  <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://qalamly.uz/support.html?app=powerpoint"/>
+  <AppDomains>
+    <AppDomain>https://localhost:3000</AppDomain>
+    <AppDomain>https://localhost:8787</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Presentation"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="PowerPointApi" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3000/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Presentation">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="OfficeAI.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                <Control xsi:type="Button" id="OfficeAI.TaskpaneButton">
+                  <Label resid="TaskpaneButton.Label"/>
+                  <Supertip>
+                    <Title resid="TaskpaneButton.Label"/>
+                    <Description resid="TaskpaneButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>OfficeAI.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="https://localhost:3000/assets/icon-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://localhost:3000/assets/icon-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://localhost:3000/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://qalamly.uz/support.html?app=powerpoint"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="qalamly is ready">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly tayyor"/>
+          <bt:Override Locale="ru-RU" Value="qalamly готов"/>
+        </bt:String>
+        <bt:String id="Group.Label" DefaultValue="qalamly"/>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="qalamly"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="Open qalamly from the Home tab.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly’ni Boş sahifa (Home) yorliğidan oçing."/>
+          <bt:Override Locale="ru-RU" Value="Откройте qalamly на вкладке «Главная»."/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open the qalamly assistant.">
+          <bt:Override Locale="uz-Latn-UZ" Value="qalamly yordamçisini oçiş."/>
+          <bt:Override Locale="ru-RU" Value="Открыть помощник qalamly."/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

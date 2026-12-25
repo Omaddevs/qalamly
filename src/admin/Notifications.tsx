@@ -145,9 +145,10 @@ function Composer({ onSent }: { onSent: () => void }) {
           </Field>
           <Field label="Ilova">
             <select className="ad-select ad-w100" value={app} onChange={(e) => setApp(e.target.value as "" | Product)}>
-              <option value="">Word va Excel</option>
+              <option value="">Barcha ilovalar</option>
               <option value="word">Faqat Word</option>
               <option value="excel">Faqat Excel</option>
+              <option value="powerpoint">Faqat PowerPoint</option>
             </select>
           </Field>
           <Field label="Muddat">

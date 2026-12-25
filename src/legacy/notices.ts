@@ -9,7 +9,7 @@ import { closePay, dateText } from "./billing";
 import { bindInboxToast, inboxToast } from "./inbox";
 import type { Ctx } from "./kit";
 
-const APP_LABEL = { word: "Word", excel: "Excel" };
+const APP_LABEL = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 let decided: Payment | null = null;
 let dismissed = "";
 try {

@@ -1,10 +1,10 @@
 import {
-  ArrowClockwise, CheckCircle, CircleNotch, Cloud, CloudSlash, MicrosoftExcelLogo, MicrosoftWordLogo, Warning,
+  ArrowClockwise, CheckCircle, CircleNotch, Cloud, CloudSlash, MicrosoftExcelLogo, MicrosoftPowerpointLogo, MicrosoftWordLogo, Warning,
 } from "@phosphor-icons/react";
 import { useI18n } from "../i18n";
 import { useBackend } from "../hooks/useBackend";
 import { getApiConfig } from "../services/api/config";
-import { meetsVersion, MIN_EXCEL_API, type HostInfo } from "../services/office/officeHost";
+import { meetsVersion, MIN_EXCEL_API, MIN_PPT_API, type HostInfo } from "../services/office/officeHost";
 
 /** Technical details (host facts, server URL) are for developers; users see them only when something is wrong. */
 const SHOW_TECH = import.meta.env.DEV;
@@ -25,19 +25,20 @@ export function ConnectionTiles({ host }: { host: HostInfo | null }) {
     unreachable: { tone: "warn", label: t("set.unreachable") },
     notConfigured: { tone: "off", label: t("set.off") },
   }[status];
-  const excel = host?.app === "excel";
-  const apiVersion = excel ? host?.excelApi ?? null : host?.wordApi ?? null;
-  const apiOk = excel ? meetsVersion(apiVersion, MIN_EXCEL_API) : meetsVersion(apiVersion);
+  const app = host?.app === "excel" ? "excel" : host?.app === "powerpoint" ? "ppt" : "word";
+  const apiVersion = app === "excel" ? host?.excelApi ?? null : app === "ppt" ? host?.pptApi ?? null : host?.wordApi ?? null;
+  const apiOk = meetsVersion(apiVersion, app === "excel" ? MIN_EXCEL_API : app === "ppt" ? MIN_PPT_API : undefined);
+  const AppLogo = app === "excel" ? MicrosoftExcelLogo : app === "ppt" ? MicrosoftPowerpointLogo : MicrosoftWordLogo;
 
   return (
     <div className="st-conn">
       <div className={`st-tile ${word.tone}`}>
         <div className="st-tile-head">
-          <span className={`st-tile-ic ${excel ? "excel" : "word"}`}>
-            {excel ? <MicrosoftExcelLogo size={20} weight="fill" /> : <MicrosoftWordLogo size={20} weight="fill" />}
+          <span className={`st-tile-ic ${app}`}>
+            <AppLogo size={20} weight="fill" />
           </span>
           <span className="st-tile-text">
-            <span className="st-tile-name">{t(excel ? "set.excel" : "set.word")}</span>
+            <span className="st-tile-name">{t(`set.${app}`)}</span>
             <span className={`st-pill ${word.tone}`}><i />{word.label}</span>
           </span>
         </div>
@@ -46,13 +47,11 @@ export function ConnectionTiles({ host }: { host: HostInfo | null }) {
             <dl className="st-facts" data-testid="host-status">
               <div><dt>{t("status.platform")}</dt><dd>{host.platform ?? unknown}</dd></div>
               <div><dt>{t("status.version")}</dt><dd>{host.version ?? unknown}</dd></div>
-              <div><dt>{t(excel ? "status.excelApi" : "status.wordApi")}</dt><dd>{apiVersion ?? unknown}</dd></div>
+              <div><dt>{t(`status.${app}Api`)}</dt><dd>{apiVersion ?? unknown}</dd></div>
             </dl>
             <div className={`st-req ${apiOk ? "ok" : "warn"}`}>
               {apiOk ? <CheckCircle size={14} weight="fill" /> : <Warning size={14} weight="fill" />}
-              {excel
-                ? t(apiOk ? "set.excelApiOk" : "set.excelApiLow", { v: apiVersion ?? "?" })
-                : t(apiOk ? "set.wordApiOk" : "set.wordApiLow", { v: apiVersion ?? "?" })}
+              {t(`set.${app}Api${apiOk ? "Ok" : "Low"}`, { v: apiVersion ?? "?" })}
             </div>
           </>
         ) : host ? <p className="st-tile-note">{t("status.notInOffice")}</p> : null}

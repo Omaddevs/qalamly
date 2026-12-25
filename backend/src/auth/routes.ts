@@ -4,6 +4,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { isProduct, type Product } from "../billing/products.js";
 import { AppError, langOf, type Lang } from "../errors.js";
 import { hashPassword, verifyPassword } from "../lib/crypto.js";
 import { parseBody } from "../lib/validate.js";
@@ -48,7 +49,7 @@ async function refreshSession(s: Services, req: FastifyRequest, reply: FastifyRe
     assertNotBlocked(user);
     const client = deviceClientOf(req);
     // A session keeps the app it was started in; older ones take this request's.
-    s.devices.admit(user, { ...client, app: row.app === "excel" || row.app === "word" ? row.app : client.app }, row.family);
+    s.devices.admit(user, { ...client, app: isProduct(row.app) ? row.app : client.app }, row.family);
     const next = s.sessions.rotate(token, client);
     setRefreshCookie(s, reply, next.token);
     return { accessToken: await s.sessions.accessToken(user.id, next.family), user: toPublic(user, s.subs.all(user.id)) };
@@ -78,7 +79,7 @@ const NOTICE = {
 };
 
 /** Tell the owner a device was removed to let another one in: in the add-in's inbox and on Telegram. */
-async function noticeSwap(s: Services, user: UserRow, app: "word" | "excel", added: string, removed: string[], lang: Lang) {
+async function noticeSwap(s: Services, user: UserRow, app: Product, added: string, removed: string[], lang: Lang) {
   const t = NOTICE[lang];
   const note = s.inbox.create({
     audience: "user", userId: user.id, app, kind: "warning",

@@ -144,7 +144,8 @@ export class BotAdmin {
       COALESCE(SUM(last_seen_at >= ?), 0) AS active FROM users`, day, ago(7), ago(1));
     const b = one(`SELECT COALESCE(SUM(last_seen_at IS NOT NULL), 0) AS total, COALESCE(SUM(blocked_at IS NOT NULL), 0) AS blocked,
       COALESCE(SUM(last_seen_at IS NOT NULL AND created_at >= ?), 0) AS today FROM bot_users`, day);
-    const subs = one(`SELECT COALESCE(SUM(product = 'word'), 0) AS word, COALESCE(SUM(product = 'excel'), 0) AS excel
+    const subs = one(`SELECT COALESCE(SUM(product = 'word'), 0) AS word, COALESCE(SUM(product = 'excel'), 0) AS excel,
+      COALESCE(SUM(product = 'powerpoint'), 0) AS powerpoint
       FROM subscriptions WHERE expires_at > ?`, nowIso());
     const money = one(`SELECT COUNT(*) AS n, COALESCE(SUM(pay_amount), 0) AS som, COALESCE(SUM(CASE WHEN reviewed_at >= ? THEN pay_amount END), 0) AS today
       FROM payments WHERE status = 'approved' AND reviewed_at >= ?`, day, ago(30));
@@ -157,7 +158,7 @@ export class BotAdmin {
       "",
       `🤖 Botdan foydalanganlar: <b>${b.total}</b> · bugun +${b.today} · bloklagan ${b.blocked}`,
       "",
-      `📦 Faol obunalar: Word ${subs.word} · Excel ${subs.excel}`,
+      `📦 Faol obunalar: Word ${subs.word} · Excel ${subs.excel} · PowerPoint ${subs.powerpoint}`,
       `💰 Tushum, 30 kun: <b>${fmtSom(money.som ?? 0)} soʻm</b> (${money.n} ta) · bugun ${fmtSom(money.today ?? 0)} soʻm`,
       `⏳ Tekshirilmagan toʻlovlar: ${pending.n}`,
       `🆘 Javobsiz yordam xabarlari: ${this.s.inbox.unanswered()}`,

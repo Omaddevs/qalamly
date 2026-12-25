@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import { Header } from "../components/Header";
 import { NavBar } from "../components/NavBar";
 import { useOfficeHost } from "../hooks/useOfficeHost";
-import { viewsFor, type View } from "../types/navigation";
+import { homeView, viewsFor, type View } from "../types/navigation";
+import { SlidesView } from "../modules/slides/SlidesView";
 import { ExcelReviewView } from "../modules/excelReview/ExcelReviewView";
 import { FormulasView } from "../modules/excelKit/FormulasView";
 import { ExcelFormatView } from "../modules/excelKit/ExcelFormatView";
@@ -39,6 +40,7 @@ export function renderView(view: View, host: HostInfo | null, navigate?: (view: 
     case "chat": return <ChatView inWord={inWord} inExcel={inExcel} onOpenAccount={openAccount} onOpenHistory={navigate && (() => navigate("history"))} />;
     case "history": return <HistoryView inWord={inWord} inExcel={inExcel} onOpenAccount={openAccount} onOpenChat={() => navigate?.("chat")} />;
     case "formulas": return <FormulasView onOpenAccount={openAccount} />;
+    case "slides": return <SlidesView inPowerPoint={host?.app === "powerpoint"} onOpenAccount={openAccount} />;
     case "translate": return inExcel ? <ExcelTranslateView onOpenAccount={openAccount} /> : <TranslationView inWord={inWord} onOpenAccount={openAccount} />;
     case "translit": return <TransliterationView host={inExcel ? null : host} />;
     case "templates": return inExcel ? <ExcelTemplatesView /> : <TemplatesView inWord={inWord} onOpenAccount={openAccount} />;
@@ -58,6 +60,11 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
   const [inboxTab, setInboxTab] = useState<InboxTab>("notes");
   const { user, removed } = useAuth();
   const { locale } = useI18n();
+  const home = homeView(host?.app);
+  // PowerPoint opens on its presentation builder, once Office has said where the pane runs.
+  useEffect(() => {
+    if (host?.app === "powerpoint") setView((v) => (v === "chat" ? "slides" : v));
+  }, [host?.app]);
   // Signed out because the account was opened on another device: show why, on the sign-in page.
   useEffect(() => {
     if (removed) setView("account");
@@ -72,7 +79,7 @@ export function App({ initialView = "chat" }: { initialView?: View }) {
       <AutoConvertProvider inWord={host?.app === "word"}>
         <div className="qa-app">
           <div className="qa-top">
-            <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? "chat" : v))} />
+            <Header host={host} active={view} onOpen={(v) => setView((cur) => (cur === v ? home : v))} />
             <NavBar active={view} onSelect={setView} views={viewsFor(host?.app)} />
           </div>
           <main className="qa-main">

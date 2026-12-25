@@ -78,6 +78,23 @@ changes the workbook, and cell review). Excel has its own manifest, `manifest.ex
 - Web: `npm run start:excel:web`, or upload `manifest.excel.xml` via **Insert → Add-ins → Upload My Add-in**.
 - Needs ExcelApi 1.7 (Excel 2019 or Microsoft 365). Actions that need newer API sets say so in the chat.
 
+### PowerPoint
+
+In PowerPoint the pane opens on the presentation builder: the open presentation is the template.
+It reads the layouts and any designed sample slides, the AI writes an academic deck for them
+(title, outline, introduction, sections, tables, pictures, conclusion, references, speaker notes),
+and the slides are built from the template itself, so fonts, colours and layouts never change.
+Pictures come from Wikimedia Commons with their credits, or from the user's own files. A copy of
+the file taken before building puts everything back with one button. Manifest: `manifest.powerpoint.xml`.
+
+- Mac: `npm run start:ppt:mac`, or `npm run dev` and
+  `cp manifest.powerpoint.xml ~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/`,
+  restart PowerPoint, then **Insert → Add-ins → My Add-ins → Developer Add-ins → qalamly**.
+- Web: `npm run start:ppt:web`, or upload `manifest.powerpoint.xml` via **Insert → Add-ins → Upload My Add-in**.
+- Needs PowerPointApi 1.4 (PowerPoint 2021, Microsoft 365 or the web). Tables and pictures inside
+  drawn frames use 1.8, sub-bullet levels and picture credits in alt text 1.10, where present.
+  PowerPoint 2016/2019 (Internet Explorer pane) show where the builder works instead.
+
 ## Scripts
 
 | Command | What it does |

@@ -25,7 +25,7 @@ const listQuery = z.object({
   q: z.string().trim().max(120).default(""),
   filter: z.enum(USER_FILTERS).default("all"),
   method: z.enum(["", "google", "telegram", "password"]).default(""),
-  app: z.enum(["", "word", "excel"]).default(""),
+  app: z.enum(["", ...PRODUCTS]).default(""),
   platform: z.enum(["", ...PLATFORM_KEYS]).default(""),
   sort: z.enum(USER_SORTS).default("created"),
   page: z.coerce.number().int().min(1).max(100_000).default(1),

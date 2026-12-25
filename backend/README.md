@@ -132,6 +132,9 @@ Admin: `GET /admin/payments?status=`, `GET /admin/payments/:id/receipt`,
 | POST | `/ai/write` | `{ operation, text?, instructions? }` | `{ text, truncated }` |
 | POST | `/translate` | `{ texts: string[], source: "auto"\|lang, target: lang }` | `{ translations: string[] }` |
 | POST | `/ai/template/plan` | `{ template, topic, details?, lang: "uz"\|"ru"\|"en" }` (long works only) | `{ plan: { title, sections[] } }` |
+| POST | `/ai/slides/stream` | `{ topic, details?, lang, level?, slides: 5–30, images?, author?, template, sources? }` (PowerPoint; always charged to PowerPoint) | SSE: `delta*` (the deck's JSON as it is written) then `done { deck }` or `error` |
+| GET | `/media/images?q=` | — (signed in) | `{ images: [{ id, title, url, preview, width, height, author, license, page }] }` from Wikimedia Commons (Wikipedia lead pictures when Commons search is busy) |
+| GET | `/media/image?url=` | — (signed in; Wikimedia file hosts only) | the picture's bytes |
 | POST | `/ai/template/write/stream` | `{ template, topic, details?, lang, plan?, section? }` (long works: plan + section index; short documents: neither) | SSE: `delta*` then `done { text, truncated }` or `error` |
 
 - `operation`: `generate` (needs `instructions`), `continue`, `expand`, `summarize`,

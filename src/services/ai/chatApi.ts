@@ -50,7 +50,7 @@ export interface ChatReply {
   excelActions: ExcelAction[];
 }
 
-async function errorOf(res: Response): Promise<AiRequestError> {
+export async function errorOf(res: Response): Promise<AiRequestError> {
   const body = (await res.json().catch(() => null)) as { error?: { code?: unknown; message?: unknown } } | null;
   const code = typeof body?.error?.code === "string" ? body.error.code : `HTTP_${res.status}`;
   const message = typeof body?.error?.message === "string" ? body.error.message.slice(0, 300) : undefined;

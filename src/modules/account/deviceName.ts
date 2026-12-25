@@ -4,7 +4,7 @@ import type { DeviceInfo } from "../../services/auth/authService";
 
 type T = (key: "dv.online", params: { app: string }) => string;
 
-export const appName = (app: string | null) => (app === "excel" ? "Excel" : "Word");
+export const appName = (app: string | null) => (app === "excel" ? "Excel" : app === "powerpoint" ? "PowerPoint" : "Word");
 
 /** "Word · Mac", "Word Online · Chrome, Windows". */
 export function deviceName(d: Pick<DeviceInfo, "app" | "platform" | "os" | "browser">, t: T): { title: string; sub: string | null } {

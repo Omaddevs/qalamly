@@ -5,17 +5,18 @@
 import { useEffect, useState } from "react";
 import { Popover, PopoverSurface, PopoverTrigger } from "@fluentui/react-components";
 import {
-  ArrowRight, CheckCircle, Crown, Hourglass, Lightning, MicrosoftExcelLogo, MicrosoftWordLogo, Sparkle, UserCircle,
+  ArrowRight, CheckCircle, Crown, Hourglass, Lightning, MicrosoftExcelLogo, MicrosoftPowerpointLogo, MicrosoftWordLogo, Sparkle, UserCircle,
 } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../i18n";
 import { usePlan } from "../hooks/usePlan";
 import { formatSom, type Product, type Tier } from "../services/billing/billingApi";
 import { requestCheckout } from "../services/billing/checkoutIntent";
+import { APP_LABEL } from "../services/api/app";
 import type { View } from "../types/navigation";
 
-const APP_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
 
 function AppIcon({ product, size = 16 }: { product: Product; size?: number }) {
+  if (product === "powerpoint") return <MicrosoftPowerpointLogo size={size} weight="fill" color="#e3683e" />;
   return product === "excel"
     ? <MicrosoftExcelLogo size={size} weight="fill" color="#21a366" />
     : <MicrosoftWordLogo size={size} weight="fill" color="#4b8bf5" />;

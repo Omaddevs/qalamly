@@ -1,12 +1,12 @@
 // The products sold separately: each Office app has its own monthly subscription and its own free
-// daily allowance. PowerPoint joins the list when its add-in is ready.
+// weekly allowance.
 
 import type { FastifyRequest } from "fastify";
 
-export const PRODUCTS = ["word", "excel"] as const;
+export const PRODUCTS = ["word", "excel", "powerpoint"] as const;
 export type Product = (typeof PRODUCTS)[number];
 
-export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
+export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 
 /** Days a one-month payment adds. */
 export const PERIOD_DAYS = 30;
@@ -78,6 +78,7 @@ export const DEFAULT_TIERS: Record<Tier, TierPlan> = {
 export const DEFAULT_PLAN: Record<Product, Omit<ProductPlan, "freeWeekly">> = {
   word: { tiers: DEFAULT_TIERS },
   excel: { tiers: DEFAULT_TIERS },
+  powerpoint: { tiers: DEFAULT_TIERS },
 };
 
 /** What one payment may cover: a month, three months or a year, the longer ones with a discount (% off). */

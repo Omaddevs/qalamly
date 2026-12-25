@@ -49,9 +49,9 @@ const enc = encodeURIComponent;
 
 /* ───────── shapes ───────── */
 
-export type Product = "word" | "excel";
-export const PRODUCTS: Product[] = ["word", "excel"];
-export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
+export type Product = "word" | "excel" | "powerpoint";
+export const PRODUCTS: Product[] = ["word", "excel", "powerpoint"];
+export const PRODUCT_LABEL: Record<Product, string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 
 /** The three monthly plans each app is sold at (backend/src/billing/products.ts). */
 export type Tier = "basic" | "standard" | "pro";

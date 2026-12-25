@@ -138,7 +138,7 @@ export const PLATFORM_LABEL: Record<string, string> = {
   Universal: "Windows (Universal)", "": "Nomaʼlum",
 };
 
-export const APP_LABEL: Record<string, string> = { word: "Word", excel: "Excel", "": "Hali ishlatmagan" };
+export const APP_LABEL: Record<string, string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint", "": "Hali ishlatmagan" };
 
 const regionNames = (() => {
   try {

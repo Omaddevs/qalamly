@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, Check, CheckCircle, CircleNotch, Copy, CreditCard, Crown, Hourglass, MicrosoftExcelLogo,
+  ArrowLeft, Check, CheckCircle, CircleNotch, Copy, CreditCard, Crown, Hourglass, MicrosoftExcelLogo, MicrosoftPowerpointLogo,
   MicrosoftWordLogo, Paperclip, Sparkle, XCircle,
 } from "@phosphor-icons/react";
 import { useI18n, type MessageKey } from "../../i18n";
@@ -22,6 +22,7 @@ import { onPaymentDecided } from "../../services/billing/paymentWatch";
 const METHOD_LABEL: Record<PayCard["id"], string> = { humo: "HUMO", uzcard: "UZCARD", visa: "VISA" };
 
 function AppIcon({ product, size = 18 }: { product: Product; size?: number }) {
+  if (product === "powerpoint") return <MicrosoftPowerpointLogo size={size} weight="fill" color="#C43E1C" />;
   return product === "excel"
     ? <MicrosoftExcelLogo size={size} weight="fill" color="#107C41" />
     : <MicrosoftWordLogo size={size} weight="fill" color="#185ABD" />;

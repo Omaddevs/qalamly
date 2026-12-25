@@ -20,6 +20,7 @@ import { answerReadTool, condensedOutline, INLINE_DOCUMENT_CHARS, isReadTool, RE
 import { keepIssues, SPELL_SCHEMA, type SpellIssue } from "./spellcheck.js";
 import { MAX_ACTIONS, parseToolCall, WORD_TOOLS, type WordAction } from "./wordTools.js";
 import { EXCEL_TOOLS, MAX_EXCEL_ACTIONS, parseExcelToolCall, type ExcelAction } from "./excelTools.js";
+import { DECK_SCHEMA, parseDeck, slidesSystem, slidesUser, type Deck, type SlidesInput } from "./slides.js";
 import { answerWorkbookReadTool, isWorkbookReadTool, WORKBOOK_READ_TOOLS, workbookForPrompt, type Workbook } from "./workbook.js";
 
 export interface Usage {
@@ -65,6 +66,15 @@ export interface ChatInput {
 export interface ChatText extends AiText {
   /** Actions the add-in makes once the answer ends: in Word as tracked changes (with `word`), in Excel (with `workbook`). */
   actions: WordAction[] | ExcelAction[];
+}
+
+export interface SlidesRequest extends SlidesInput {
+  /** Material the deck is written from (a PDF, a text, pictures). */
+  sources?: ChatAttachment[];
+}
+
+export interface SlidesText extends AiText {
+  deck: Deck;
 }
 
 export interface ScanInput {
@@ -151,6 +161,8 @@ export interface Ai {
   spellcheck(input: { paragraphs: string[] }, opts?: { signal?: AbortSignal }): Promise<{ issues: SpellIssue[]; usage: Usage }>;
   /** An Excel formula from a description, or an explanation (and a fix) of one. */
   formula(input: FormulaInput, opts?: { signal?: AbortSignal }): Promise<FormulaText>;
+  /** A whole academic presentation for the user's PowerPoint template (slides.ts); onText gets the JSON as it comes. */
+  slides(input: SlidesRequest, opts?: { signal?: AbortSignal; onText?: (delta: string) => void }): Promise<SlidesText>;
 }
 
 type Effort = "low" | "medium" | "high";
@@ -158,6 +170,8 @@ type Effort = "low" | "medium" | "high";
 const MAX_TOKENS = 16_000;
 /** Template documents and sections are long (Uzbek text takes many tokens): streaming allows more room. */
 const TEMPLATE_MAX_TOKENS = 64_000;
+/** A 30-slide deck with notes, in Uzbek, as JSON. */
+const SLIDES_MAX_TOKENS = 48_000;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 /** Rounds of tool calls in one chat answer before it must finish (reading a long document takes some). */
 const MAX_TOOL_ROUNDS = 8;
@@ -465,6 +479,26 @@ export class ClaudeAi implements Ai {
     let formula = parsed.formula.trim();
     if (formula && !formula.startsWith("=")) formula = `=${formula}`;
     return { formula, explanation: parsed.explanation.trim(), usage: out.usage };
+  }
+
+  async slides(input: SlidesRequest, opts: CallOpts = {}): Promise<SlidesText> {
+    const content: Anthropic.Beta.BetaContentBlockParam[] = [
+      ...(input.sources ?? []).map(attachmentBlock),
+      { type: "text", text: (input.sources?.length ? "The attached files are the material to write the presentation from.\n\n" : "") + slidesUser(input) },
+    ];
+    const out = await this.run(
+      {
+        system: slidesSystem(),
+        messages: [{ role: "user", content }],
+        effort: "high",
+        json: DECK_SCHEMA as unknown as Record<string, unknown>,
+        maxTokens: SLIDES_MAX_TOKENS,
+      },
+      opts,
+    );
+    const deck = out.truncated ? null : parseDeck(out.text, input.template, input.images);
+    if (!deck) throw new AppError("AI_BAD_OUTPUT", 502);
+    return { ...out, deck };
   }
 
   async templatePlan(input: TemplateInput, opts?: { signal?: AbortSignal }) {

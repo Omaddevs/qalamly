@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "validate": "office-addin-manifest validate manifest.xml",
     "validate:excel": "office-addin-manifest validate manifest.excel.xml",
+    "validate:ppt": "office-addin-manifest validate manifest.powerpoint.xml",
     "validate:store": "npm run manifest:store && office-addin-manifest validate -p docs/store/qalamly-store.xml",
     "manifest:store": "node scripts/make-manifest.mjs --in manifest.store.xml --addin https://addin.qalamly.uz --api https://api.qalamly.uz --out docs/store/qalamly-store.xml",
     "manifest:prod": "node scripts/make-manifest.mjs",
@@ -27,6 +28,8 @@
     "start:web": "office-addin-debugging start manifest.xml web --app word --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
     "start:excel:mac": "office-addin-debugging start manifest.excel.xml desktop --app excel --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
     "start:excel:web": "office-addin-debugging start manifest.excel.xml web --app excel --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "start:ppt:mac": "office-addin-debugging start manifest.powerpoint.xml desktop --app powerpoint --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
+    "start:ppt:web": "office-addin-debugging start manifest.powerpoint.xml web --app powerpoint --no-debug --dev-server \"npm run dev\" --dev-server-port 3000",
     "stop": "office-addin-debugging stop manifest.xml"
   },
   "dependencies": {

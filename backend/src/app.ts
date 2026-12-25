@@ -21,6 +21,7 @@ import { glossaryRoutes } from "./me/glossary.js";
 import { historyRoutes } from "./me/history.js";
 import { inboxRoutes } from "./inbox/routes.js";
 import { meRoutes } from "./me/routes.js";
+import { mediaRoutes } from "./media/routes.js";
 import type { Services } from "./services.js";
 
 const VERSION = "0.1.0";
@@ -107,6 +108,7 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
   await glossaryRoutes(app, s);
   await inboxRoutes(app, s);
   await aiRoutes(app, s);
+  await mediaRoutes(app, s);
   await billingRoutes(app, s);
   await donationRoutes(app, s);
   await downloadRoutes(app, s);

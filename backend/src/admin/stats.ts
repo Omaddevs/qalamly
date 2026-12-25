@@ -4,6 +4,7 @@
 import { nowIso, type Db } from "../db.js";
 import { planOf, subsByProduct, type UserRow } from "../auth/users.js";
 import { PAID_SQL, type SubscriptionRow } from "../billing/subscriptions.js";
+import type { Product } from "../billing/products.js";
 
 const DAY_MS = 24 * 3600_000;
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -171,7 +172,7 @@ export interface ListQuery {
   filter: UserFilter;
   method: "" | "google" | "telegram" | "password";
   /** Uses this app: its first app, or any AI use in it. */
-  app: "" | "word" | "excel";
+  app: "" | Product;
   platform: "" | (typeof PLATFORM_KEYS)[number];
   sort: UserSort;
   page: number;

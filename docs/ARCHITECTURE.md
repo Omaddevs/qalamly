@@ -139,6 +139,30 @@ the backend replaceable and makes business logic unit-testable without Word.
 5. **Large documents.** Whole-document operations process paragraphs in chunks
    to stay within host payload limits.
 
+### PowerPoint: presentations in the user's template
+
+`modules/slides/SlidesView.tsx` with `services/office/slides/`:
+
+- `template.ts` reads the open presentation (PowerPointApi 1.4+): every layout's placeholders and
+  every designed slide already in it (a downloaded template's samples: text boxes, picture boxes,
+  shapes inside groups with 1.8). Each box becomes a slot with a key (`a1` title, `b1` body, `c1`
+  subtitle, `t1` text, `p1` picture), its size, font and an estimate of how many characters fit.
+  Slides holding charts, tables or SmartArt are not samples: their content could not be refilled.
+- The server (`backend/src/ai/slides.ts`) gets that description and Claude writes the deck as JSON
+  (structured output): for each slide the layout (`L…`) or sample (`S…`) it uses and what goes in
+  each slot (text with `- ` bullets, `  - ` sub-bullets and `**bold**`, a table, or English search
+  words for a picture), plus speaker notes. `parseDeck` drops anything that does not fit the template.
+- `build.ts` adds each slide from its layout (`slides.add`) or copies its sample from a copy of the
+  file (`getFileAsync` → `insertSlidesFromBase64`, same theme), then fills only the boxes: text
+  keeps the template's fonts and bullets (bold terms, indent levels, shrink-to-fit when it would
+  overflow), tables take the theme's style (1.8/1.9), pictures (already cut to the box's shape on
+  a canvas) go in a drawn frame as its fill or replace a picture box at its size and depth.
+  Empty placeholders are removed; samples and empty slides go at the end if the user asked.
+- The same file copy restores the presentation (`restorePresentation`): its slides go back in and
+  the built ones go. Layouts and masters are never changed.
+- Pictures: `GET /media/images` searches Wikimedia Commons (freely licensed, credited in the
+  pictures' alt text and in a list to copy); `/media/image` passes the file through.
+
 ## 5. AI document actions (Stage 7 design)
 
 The AI never returns code. It returns **structured actions** validated against

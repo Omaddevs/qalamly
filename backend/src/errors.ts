@@ -122,6 +122,11 @@ const MESSAGES = {
     en: "The AI declined this request. Try wording it differently.",
     ru: "AI отказался выполнять запрос. Попробуйте сформулировать иначе.",
   },
+  MEDIA_UNAVAILABLE: {
+    uz: "Rasmlarni hozir olib boʻlmadi. Birozdan keyin qayta urinib koʻring yoki oʻz rasmingizni qoʻying.",
+    en: "Pictures can't be fetched right now. Try again shortly or use your own picture.",
+    ru: "Сейчас не удалось получить изображения. Повторите чуть позже или вставьте своё изображение.",
+  },
   AI_BAD_OUTPUT: {
     uz: "AI javobi notoʻgʻri chiqdi. Qayta urinib koʻring.",
     en: "The AI returned an unusable answer. Please try again.",

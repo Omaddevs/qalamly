@@ -40,7 +40,7 @@ export function DeviceRow({ d, marked, action, delay = 0 }: { d: DeviceInfo; mar
   const name = deviceName(d, t);
   return (
     <li className={`dv-row${marked ? " marked" : ""}${d.current ? " current" : ""}`} style={{ animationDelay: `${delay}s` }}>
-      <span className={`dv-ic ${d.app === "excel" ? "xl" : "wd"}`} aria-hidden><DeviceIcon d={d} /></span>
+      <span className={`dv-ic ${d.app === "excel" ? "xl" : d.app === "powerpoint" ? "pp" : "wd"}`} aria-hidden><DeviceIcon d={d} /></span>
       <span className="dv-txt">
         <b>
           {name.title}

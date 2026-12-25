@@ -10,6 +10,7 @@ RUN VITE_API_BASE_URL=$API_URL npm run build \
  && VITE_API_BASE_URL=$API_URL npm run admin:build \
  && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --out landing/manifest.xml \
  && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --in manifest.excel.xml --out landing/manifest-excel.xml \
+ && node scripts/make-manifest.mjs --addin $ADDIN_URL --api $API_URL --in manifest.powerpoint.xml --out landing/manifest-powerpoint.xml \
  && node scripts/build-site.mjs
 
 FROM nginx:1.27-alpine

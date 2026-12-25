@@ -9,7 +9,7 @@ import { useAuth } from "../hooks/useAuth";
 import { getMe, type Payment } from "../services/billing/billingApi";
 import { onPaymentDecided, takeDecision } from "../services/billing/paymentWatch";
 
-const APP_LABEL: Record<Payment["product"], string> = { word: "Word", excel: "Excel" };
+const APP_LABEL: Record<Payment["product"], string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 
 export function PaymentNotice({ onOpenAccount }: { onOpenAccount: () => void }) {
   const { t, locale } = useI18n();

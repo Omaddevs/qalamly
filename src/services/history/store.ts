@@ -5,7 +5,7 @@
 
 import type { ChatMessage } from "../../modules/chat/types";
 
-export type HistoryApp = "word" | "excel" | "web";
+export type HistoryApp = "word" | "excel" | "powerpoint" | "web";
 
 export interface ChatRecord {
   id: string;

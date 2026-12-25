@@ -39,7 +39,7 @@ export function classify(file: (typeof DOWNLOAD_FILES)[number], ua: string): { f
 
 /** Office adds _host_Info ("Excel|Win32|16.00|en-US") to the pane's address; anything else is not a real opening. */
 export function classifyOpen(hostInfo: string, ua: string): { file: File; device: string; browser: string | null } | null {
-  if (!/^(Word|Excel)\b/i.test(hostInfo) || !ua || BOT.test(ua) || SCRIPT.test(ua)) return null;
+  if (!/^(Word|Excel|PowerPoint)\b/i.test(hostInfo) || !ua || BOT.test(ua) || SCRIPT.test(ua)) return null;
   const { os, browser } = parseUa(ua);
   return { file: OPEN, device: os && (DEVICES as readonly string[]).includes(os) ? os : "other", browser };
 }

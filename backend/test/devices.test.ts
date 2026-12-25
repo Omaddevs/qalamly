@@ -166,7 +166,7 @@ describe("one device per paid app", () => {
     const b = (await login(friend)).json().accessToken;
     subscribe();
     const list = (await me(laptop, a, "/me/devices")).json();
-    expect(list.limits).toEqual({ word: 1, excel: null });
+    expect(list.limits).toEqual({ word: 1, excel: null, powerpoint: null });
     expect(list.devices).toHaveLength(2);
     const mine = list.devices.find((d: { current: boolean }) => d.current);
     const other = list.devices.find((d: { current: boolean }) => !d.current);

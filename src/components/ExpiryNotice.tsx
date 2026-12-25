@@ -11,7 +11,7 @@ import { useAuth } from "../hooks/useAuth";
 import { clientApp } from "../services/api/app";
 import { DAY_MS, DISMISS_KEY, expiryStage } from "../services/billing/expiry";
 
-const APP_LABEL = { word: "Word", excel: "Excel" } as const;
+const APP_LABEL = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" } as const;
 
 const readDismissed = () => {
   try {

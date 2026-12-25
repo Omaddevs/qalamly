@@ -1,12 +1,15 @@
 // The Office app the add-in runs in, sent with every request (X-Qalam-App): the server charges
 // AI use to that app's subscription or free allowance. Word until Office tells us otherwise.
 
-export type ClientApp = "word" | "excel";
+export type ClientApp = "word" | "excel" | "powerpoint";
+
+/** Each app's name, as Office writes it. */
+export const APP_LABEL: Record<ClientApp, string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 
 let app: ClientApp = "word";
 
 export const setClientApp = (a: string | null | undefined) => {
-  app = a === "excel" ? "excel" : "word";
+  app = a === "excel" || a === "powerpoint" ? a : "word";
 };
 
 export const clientApp = (): ClientApp => app;

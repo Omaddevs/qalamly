@@ -18,7 +18,7 @@
 import type { FastifyRequest } from "fastify";
 import { isoIn, nowIso, tx, type Db } from "../db.js";
 import { AppError } from "../errors.js";
-import { productOf, type Product } from "../billing/products.js";
+import { isProduct, PRODUCT_LABEL, productOf, type Product } from "../billing/products.js";
 import { randomId, sha256 } from "../lib/crypto.js";
 import { clientEnv, parseUa } from "../lib/client.js";
 import type { AppSettings } from "../settings.js";
@@ -80,7 +80,7 @@ const view = (r: LiveRow, current: string | null): DeviceView => ({
 /** "Word · Mac · Safari", for notices and the admin's log. */
 export function deviceLabel(d: { app: string | null; platform: string | null; user_agent?: string | null; os?: string | null; browser?: string | null }): string {
   const { os, browser } = d.user_agent !== undefined ? parseUa(d.user_agent) : { os: d.os ?? null, browser: d.browser ?? null };
-  const app = d.app === "excel" ? "Excel" : "Word";
+  const app = isProduct(d.app) ? PRODUCT_LABEL[d.app] : "Word";
   const where = d.platform === "OfficeOnline" ? [`${app} Online`, browser, os] : [app, os ?? d.platform];
   return where.filter(Boolean).join(" · ");
 }

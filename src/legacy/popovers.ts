@@ -6,7 +6,7 @@ import { appIcon, checkout, currentPlan, dateText, formatSom, loadBilling } from
 import type { Ctx } from "./kit";
 import { connectionTiles } from "./settings";
 
-const APP_LABEL: Record<Product, string> = { word: "Word", excel: "Excel" };
+const APP_LABEL: Record<Product, string> = { word: "Word", excel: "Excel", powerpoint: "PowerPoint" };
 
 let open: "" | "plan" | "status" = "";
 let tier: Tier = "standard";
