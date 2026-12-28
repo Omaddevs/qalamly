@@ -1,8 +1,8 @@
 # Notes for certification (paste into Partner Center → "Notes for certification")
 
-The account below is a real production account. It has Word and Excel subscriptions until 2099
-(rows in the `subscriptions` table, `product` = 'word' / 'excel'; a 'powerpoint' row is still to add
-before PowerPoint is submitted) and no device limit
+The account below is a real production account. It has Word, Excel and PowerPoint subscriptions until 2099
+(rows in the `subscriptions` table, `product` = 'word' / 'excel' / 'powerpoint'; the powerpoint row
+was added 2026-12-28) and no device limit
 (`users.device_limit = 0`, "Cheklanmagan" in the admin panel). Keep it that way: reviewers test on
 several machines, and the one-device rule would block them.
 Its password is NOT kept in this repository: the owner has it and pastes it into Partner Center.
