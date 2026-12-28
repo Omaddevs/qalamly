@@ -118,3 +118,36 @@ describe("saved plans", () => {
     expect(out.excel).toEqual(plan(100));
   });
 });
+
+describe("a connection that ends early", () => {
+  /** Streams a chat over a real socket and closes it: before the first words, or after them. */
+  async function cut(afterText: boolean) {
+    t.ai.chat = (_input, opts) => new Promise((_resolve, reject) => {
+      const signal = (opts as { signal?: AbortSignal }).signal!;
+      if (afterText) opts?.onText?.("Ja");
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+    });
+    const base = await t.app.listen({ port: 0, host: "127.0.0.1" });
+    const ctrl = new AbortController();
+    const res = await fetch(`${base}/ai/chat/stream`, {
+      method: "POST", signal: ctrl.signal, headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", text: "Salom" }] }),
+    });
+    const reader = res.body!.getReader();
+    let seen = "";
+    while (!seen.includes(afterText ? "delta" : ": open")) seen += new TextDecoder().decode((await reader.read()).value);
+    ctrl.abort();
+    await new Promise((r) => setTimeout(r, 100));
+    const used = (await word()).free.used as number;
+    await t.app.close();
+    return used;
+  }
+
+  it("gives the units back when nothing of the answer arrived", async () => {
+    expect(await cut(false)).toBe(0);
+  });
+
+  it("keeps them once the user was reading the answer", async () => {
+    expect(await cut(true)).toBeGreaterThan(0);
+  });
+});

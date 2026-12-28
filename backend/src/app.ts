@@ -23,6 +23,7 @@ import { historyRoutes } from "./me/history.js";
 import { inboxRoutes } from "./inbox/routes.js";
 import { meRoutes } from "./me/routes.js";
 import { mediaRoutes } from "./media/routes.js";
+import { aiKeyWatch } from "./ai/keyWatch.js";
 import type { Services } from "./services.js";
 
 const VERSION = "0.1.0";
@@ -91,7 +92,8 @@ export async function buildApp(s: Services, opts: { logger?: FastifyServerOption
     return {
       status: "ok",
       version: VERSION,
-      features: { ai: !!s.ai, telegram: !!s.telegram, google: !!(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET) },
+      // A key Anthropic refuses, or a spent balance, is no working AI: monitors watching this see it.
+      features: { ai: !!s.ai && !aiKeyWatch.problem, aiProblem: aiKeyWatch.problem, telegram: !!s.telegram, google: !!(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET) },
     };
   });
 

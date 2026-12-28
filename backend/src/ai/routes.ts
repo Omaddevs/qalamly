@@ -15,8 +15,10 @@
 //   POST /ai/compare/stream { a, b: attachment, lang }                → text/event-stream: delta* then done { text, truncated }
 //   POST /ai/spellcheck    { paragraphs: string[] }                   → { issues } (spellcheck.ts)
 //   POST /ai/formula       { mode, request? | formula?, cell?, context?, lang } → { formula, explanation } (Excel)
-//   POST /ai/slides/stream { topic, details?, lang, level, slides, images, author?, template, sources? }
+//   POST /ai/slides/outline { topic, details?, lang, level, slides, images, author?, template, sources? } → { outline }
+//   POST /ai/slides/stream { …the same, outline? }
 //                          → text/event-stream: delta* (the deck's JSON) then done { deck } | error (PowerPoint, slides.ts)
+//   POST /ai/slides/slide  { topic, details?, lang, level, images, template, deck, index, slide, instruction? } → { slide }
 //   POST /ai/template/plan          { template, topic, details?, lang }  → { plan }   (long templates)
 //   POST /ai/template/write/stream  { template, topic, details?, lang, plan?, section? }
 //                                   → text/event-stream: delta* then done { text, truncated } | error
@@ -30,13 +32,13 @@ import { productOf, type DailyKind, type Product } from "../billing/products.js"
 import { AppError, errorMessage, langOf } from "../errors.js";
 import { parseBody } from "../lib/validate.js";
 import { pickTerms } from "../me/glossary.js";
-import { chatCost, compareCost, COST, scanCost, slidesCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
+import { chatCost, compareCost, COST, scanCost, slidesCost, slidesOutlineCost, spellcheckCost, translateCost, type Ticket } from "../me/quota.js";
 import type { Services } from "../services.js";
 import { LANGUAGES, WRITER_OPERATIONS } from "./prompts.js";
 import type { Ai, AiText, Usage } from "./service.js";
 import { DOC_LANGS, isLong, SECTION_KINDS, TEMPLATE_IDS } from "./templates.js";
 import { Workbook, workbookChars } from "./workbook.js";
-import { Author, LEVELS, SLIDES_LIMITS, TemplateDesc } from "./slides.js";
+import { Author, LEVELS, Outline, SLIDE_ROLES, SLIDES_LIMITS, TemplateDesc } from "./slides.js";
 
 export const LIMITS = {
   chatMessages: 40,
@@ -194,7 +196,37 @@ const slidesBody = z.object({
   /** Material to write from: PDFs, texts, pictures (as chat attachments). */
   sources: z.array(attachment).max(5).optional()
     .refine((f) => !f || f.reduce((n, a) => n + ("data" in a ? a.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large"),
+  /** The outline the person approved (POST /ai/slides/outline, then changed): the deck follows it. */
+  outline: Outline.optional(),
 });
+
+const deckFill = z.object({
+  slot: z.string().max(8),
+  text: z.string().max(4_000).nullable(),
+  table: z.object({ header: z.array(z.string().max(300)).max(8), rows: z.array(z.array(z.string().max(300)).max(8)).max(12) }).nullable(),
+  image: z.string().max(200).nullable(),
+});
+
+const slideBody = z.object({
+  topic: z.string().trim().min(2).max(LIMITS.topicChars),
+  details: z.string().trim().max(LIMITS.detailsChars).optional(),
+  lang: z.enum(DOC_LANGS),
+  level: z.enum(LEVELS).default("bachelor"),
+  images: z.boolean().default(true),
+  template: TemplateDesc,
+  deck: z.object({
+    title: z.string().max(300),
+    titles: z.array(z.string().max(300)).min(1).max(SLIDES_LIMITS.maxSlides),
+  }),
+  index: z.number().int().min(0).max(SLIDES_LIMITS.maxSlides - 1),
+  slide: z.object({
+    use: z.string().max(8),
+    role: z.enum(SLIDE_ROLES),
+    fills: z.array(deckFill).max(SLIDES_LIMITS.slotsPerSlide),
+    notes: z.string().max(3_000),
+  }),
+  instruction: z.string().trim().max(LIMITS.instructionChars).optional(),
+}).refine((b) => b.index < b.deck.titles.length, { message: "index is outside the deck" });
 
 /** How often a streamed answer sends a keep-alive comment while the AI thinks. */
 const HEARTBEAT_MS = 15_000;
@@ -212,14 +244,17 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   const AI_RATE_LIMIT = { rateLimit: { max: 30, timeWindow: "1 minute" } };
 
   /**
-   * Units of a request that did not end well. The user gets them back when the AI failed; not when it
-   * declined, or when the user stopped the answer: those tokens are already paid for.
+   * Units of a request that did not end well. The user gets them back when the AI failed, and when the
+   * connection ended before any of the answer reached them: a dropped network or a stop both look like a
+   * closed connection here, and either way they got nothing. Not when the AI declined, or when they
+   * stopped an answer they were already reading: those tokens are paid for.
    */
-  function giveBack(ticket: Ticket, err: unknown, signal: AbortSignal) {
+  function giveBack(ticket: Ticket, err: unknown, signal: AbortSignal, gotSome = false) {
     const refused = err instanceof AppError && err.code === "AI_REFUSED";
-    const paidFor = refused || signal.aborted || (err instanceof AppError && err.code === "AI_BAD_OUTPUT");
+    const stopped = signal.aborted;
+    const paidFor = refused || stopped || (err instanceof AppError && err.code === "AI_BAD_OUTPUT");
     if (paidFor) s.quota.recordEstimate(ticket);
-    if (!refused && !signal.aborted) s.quota.refund(ticket);
+    if (!refused && !(stopped && gotSome)) s.quota.refund(ticket);
   }
 
   /** Authenticate, check the AI is there, take the request's units, run, record tokens. */
@@ -276,13 +311,18 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const heartbeat = setInterval(() => {
       if (!out.writableEnded) out.write(": ping\n\n");
     }, HEARTBEAT_MS);
-    work(s.ai, signal, (text) => send("delta", { text }))
+    let gotSome = false;
+    work(s.ai, signal, (text) => {
+      if (signal.aborted) return;
+      gotSome = true;
+      send("delta", { text });
+    })
       .then((res) => {
         s.quota.settle(ticket, res.usage);
         send("done", done(res));
       })
       .catch((err: unknown) => {
-        giveBack(ticket, err, signal);
+        giveBack(ticket, err, signal, gotSome);
         if (signal.aborted) return;
         const code = err instanceof AppError ? err.code : "INTERNAL";
         if (!(err instanceof AppError)) req.log.error({ err }, "AI stream failed");
@@ -308,8 +348,24 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
   });
 
   // A presentation is PowerPoint's, whatever the header says.
+  app.post("/ai/slides/outline", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
+    const { outline: _ignored, ...body } = parseBody(slidesBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, slidesOutlineCost(body.sources), signal, (ai) => ai.slidesOutline(body, { signal }), "powerpoint");
+    return { outline: out.outline };
+  });
+
+  app.post("/ai/slides/slide", { config: AI_RATE_LIMIT }, async (req, reply) => {
+    const body = parseBody(slideBody, req.body);
+    const signal = abortOnClose(reply);
+    const out = await metered(req, COST.slide, signal, (ai) => ai.slide(body, { signal }), "powerpoint");
+    return { slide: out.slide };
+  });
+
   app.post("/ai/slides/stream", { config: AI_RATE_LIMIT, bodyLimit: CHAT_BODY_LIMIT }, async (req, reply) => {
-    const body = parseBody(slidesBody, req.body);
+    const parsed = parseBody(slidesBody, req.body);
+    // With an outline the deck has as many slides as the outline has items.
+    const body = parsed.outline ? { ...parsed, slides: parsed.outline.slides.length } : parsed;
     return streamed(req, reply, slidesCost(body.slides, body.sources), (ai, signal, onText) => ai.slides(body, { signal, onText }),
       (res) => ({ deck: res.deck }), "powerpoint");
   });

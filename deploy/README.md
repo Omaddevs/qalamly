@@ -13,3 +13,4 @@ Runs on the same VPS as qalamai.uz, behind its Caddy (`/opt/qalamai/deploy/Caddy
   `cd deploy && docker compose up -d --build`.
 - Update: `bash /opt/qalamly/deploy/update.sh`.
 - Backup: `deploy/backup.sh` (cron 03:30) → `/root/backups/qalamly`, 14 days.
+- Site watch: `deploy/uptime.sh` (cron every 2 min, log `/var/log/qalamly-uptime.log`) checks qalamly and qalamai from the outside in and the disk; 🔴/🟢 to the team's Telegram chat. It cannot see the whole server go off: an outside monitor (UptimeRobot on `https://api.qalamly.uz/health`) covers that.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import { hashPassword, verifyPassword } from "../src/lib/crypto.js";
 import { makeApp, type TestApp } from "./helpers.js";
+import { aiKeyWatch } from "../src/ai/keyWatch.js";
 
 let t: TestApp;
 beforeEach(async () => {
@@ -13,6 +14,16 @@ describe("app", () => {
   it("health reports which features are on", async () => {
     const res = await t.app.inject({ url: "/health" });
     expect(res.json()).toMatchObject({ status: "ok", features: { ai: true, telegram: true, google: false } });
+  });
+
+  it("health says the AI is off while Anthropic refuses the key or the balance is spent", async () => {
+    aiKeyWatch.outOfCredit();
+    try {
+      expect((await t.app.inject({ url: "/health" })).json().features).toMatchObject({ ai: false, aiProblem: "credit" });
+    } finally {
+      aiKeyWatch.accepted();
+    }
+    expect((await t.app.inject({ url: "/health" })).json().features).toMatchObject({ ai: true, aiProblem: null });
   });
 
   it("allows the add-in's origin with credentials and nobody else", async () => {
