@@ -196,6 +196,9 @@ const slidesBody = z.object({
     .refine((f) => !f || f.reduce((n, a) => n + ("data" in a ? a.data.length : 0), 0) <= LIMITS.attachmentDataChars, "files are too large"),
 });
 
+/** How often a streamed answer sends a keep-alive comment while the AI thinks. */
+const HEARTBEAT_MS = 15_000;
+
 /** Abort the AI call when the client goes away (closed pane, cancelled request) before the answer is sent. */
 function abortOnClose(reply: FastifyReply): AbortSignal {
   const ctrl = new AbortController();
@@ -265,6 +268,14 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
     const send = (event: string, data: unknown) => {
       if (!out.writableEnded) out.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
+    // Antivirus web shields, office proxies and some mobile networks cut a connection that stays
+    // silent for 30–60 s, and the first words of a long answer can take that long. A comment line
+    // (ignored by the pane's parsers) now and then keeps it open; the first one goes out at once,
+    // so nothing between holds the answer back until it is complete.
+    out.write(": open\n\n");
+    const heartbeat = setInterval(() => {
+      if (!out.writableEnded) out.write(": ping\n\n");
+    }, HEARTBEAT_MS);
     work(s.ai, signal, (text) => send("delta", { text }))
       .then((res) => {
         s.quota.settle(ticket, res.usage);
@@ -278,7 +289,10 @@ export async function aiRoutes(app: FastifyInstance, s: Services) {
         else if (err.cause) req.log.error({ err: err.cause }, "AI provider error");
         send("error", { error: { code, message: errorMessage(code, lang) } });
       })
-      .finally(() => out.end());
+      .finally(() => {
+        clearInterval(heartbeat);
+        out.end();
+      });
 
     return reply
       .header("content-type", "text/event-stream; charset=utf-8")

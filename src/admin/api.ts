@@ -361,7 +361,7 @@ export interface Settings {
   economics: Economics;
   /** The most one AI unit may cost, in söm: a dearer request takes more units. */
   unitCost: number;
-  features: { ai: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
+  features: { ai: boolean; aiKeyRefused?: boolean; model: string; telegram: boolean; google: boolean; paymentsChat: boolean };
   server: { publicUrl: string; env: string };
   /** The bot, and the chat told about new payments and donations. */
   telegram: { bot: string | null; chat: { id: string; source: "panel" | "env" } | null };

@@ -7,6 +7,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AppError } from "../errors.js";
+import { AiKeyWatch, aiKeyWatch } from "./keyWatch.js";
 import {
   asDocument, asSelection, asWorkbook, CHAT_SYSTEM, compareSystem, EXCEL_CHAT_SYSTEM, formulaSystem, scanSystem, spellcheckSystem, translateSystem,
   WORD_CHAT_SYSTEM, writerSystem,
@@ -189,7 +190,8 @@ export function mapAiError(err: unknown): never {
   if (err instanceof AppError) throw err;
   if (err instanceof Anthropic.APIUserAbortError) throw err;
   if (err instanceof Anthropic.RateLimitError) throw new AppError("AI_BUSY", 503);
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+  if (AiKeyWatch.isKeyError(err)) {
+    aiKeyWatch.rejected();
     throw Object.assign(new AppError("AI_NOT_CONFIGURED", 503), { cause: err });
   }
   if (err instanceof Anthropic.InternalServerError) throw new AppError("AI_BUSY", 503); // 5xx incl. overloaded
@@ -260,6 +262,7 @@ export class ClaudeAi implements Ai {
       );
       if (opts.onText) stream.on("text", opts.onText);
       const msg = await stream.finalMessage();
+      aiKeyWatch.accepted();
       if (msg.stop_reason === "refusal") throw new AppError("AI_REFUSED", 422);
       return msg;
     } catch (err) {

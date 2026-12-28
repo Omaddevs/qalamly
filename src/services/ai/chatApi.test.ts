@@ -34,6 +34,28 @@ describe("streamChat", () => {
     expect(JSON.parse(String(init.body))).toEqual({ messages: msgs });
   });
 
+  it("skips the server's keep-alive comments", async () => {
+    const fetchImpl = vi.fn(async () => sse([
+      ": open\n\n",
+      ": ping\n\nevent: delta\ndata: {\"text\":\"Hi\"}\n\n: ping\n\n",
+      'event: done\ndata: {"message":{"role":"assistant","text":"Hi"},"truncated":false}\n\n',
+    ]));
+    const out = await streamChat({ messages: msgs, lang: "uz" }, fetchImpl as typeof fetch);
+    expect(out.text).toBe("Hi");
+  });
+
+  it("a connection dropped mid-answer is a network error", async () => {
+    const enc = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(enc.encode('event: delta\ndata: {"text":"Sa"}\n\n'));
+        c.error(new TypeError("network error"));
+      },
+    });
+    const fetchImpl = vi.fn(async () => new Response(body, { status: 200 }));
+    await expect(streamChat({ messages: msgs, lang: "uz" }, fetchImpl as typeof fetch)).rejects.toMatchObject({ code: "NETWORK" });
+  });
+
   it("in Word, sends the context and returns the proposed actions", async () => {
     const fetchImpl = vi.fn(async () => sse([
       'event: done\ndata: {"message":{"role":"assistant","text":"OK"},"truncated":false,' +

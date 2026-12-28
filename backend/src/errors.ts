@@ -110,7 +110,9 @@ const MESSAGES = {
     ru: "Ссылка для входа устарела. Начните заново в панели qalamly.",
   },
   AI_NOT_CONFIGURED: {
-    uz: "AI xizmati sozlanmagan.", en: "The AI service is not configured.", ru: "AI-сервис не настроен.",
+    uz: "AI xizmati vaqtincha ishlamayapti — biz tuzatyapmiz. Birozdan keyin qayta urinib koʻring.",
+    en: "The AI service is temporarily down — we are fixing it. Please try again a little later.",
+    ru: "AI-сервис временно не работает — мы уже чиним. Попробуйте чуть позже.",
   },
   AI_BUSY: {
     uz: "AI hozir band. Bir daqiqadan keyin qayta urinib koʻring.",

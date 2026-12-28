@@ -1,6 +1,7 @@
 // Admin panel API under /admin. Everything but /admin/login needs the admin cookie (admin/auth.ts).
 // Every change to an account is written to admin_audit, so the panel can show who changed what.
 
+import { aiKeyWatch } from "../ai/keyWatch.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { normalizePhone, parseLogin, planOf, type UserRow } from "../auth/users.js";
@@ -552,7 +553,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           cards: s.settings.cards(),
           check: { ...readCheckSettings(s.settings), model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY },
           features: {
-            ai: !!s.ai, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
+            ai: !!s.ai && !aiKeyWatch.refused, aiKeyRefused: aiKeyWatch.refused, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
             google: !!(s.config.GOOGLE_CLIENT_ID && s.config.GOOGLE_CLIENT_SECRET),
             paymentsChat: !!(s.telegram && s.settings.paymentsChat()),
           },

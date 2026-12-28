@@ -3,6 +3,7 @@
 
 import { setDefaultResultOrder } from "node:dns";
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
+import { aiKeyWatch } from "./ai/keyWatch.js";
 import { ClaudeAi } from "./ai/service.js";
 import { createReceiptReader } from "./billing/check.js";
 import { sendExpiryReminders } from "./billing/reminders.js";
@@ -39,6 +40,18 @@ async function main() {
   hourly();
 
   if (!ai) app.log.warn("ANTHROPIC_API_KEY is not set: AI endpoints answer AI_NOT_CONFIGURED");
+  // A refused API key stops all AI for everyone: tell the team's chat, and check the key now.
+  aiKeyWatch.setNotify((text) => {
+    app.log.error("Anthropic refused ANTHROPIC_API_KEY (or the key works again): see the team chat");
+    const chat = services.settings.paymentsChat()?.id;
+    if (tg && chat) tg.sendMessage(chat, text).catch((err: unknown) => app.log.warn({ err }, "AI key alarm: Telegram failed"));
+  });
+  if (config.ANTHROPIC_API_KEY) {
+    void aiKeyWatch.check(config.ANTHROPIC_API_KEY).then((r) => {
+      if (r === "refused") app.log.error("ANTHROPIC_API_KEY is refused by Anthropic: every AI request will fail until it is replaced");
+      else if (r === "ok") app.log.info("ANTHROPIC_API_KEY accepted");
+    });
+  }
   if (!config.PAY_TAIL_SECRET && config.NODE_ENV === "production") app.log.warn("PAY_TAIL_SECRET is not set: payment tails come from JWT_SECRET, so rotating it changes every buyer's sum");
   if (!tg) app.log.info("Telegram bot not configured: Telegram sign-in is off");
   if (!config.tls) app.log.warn("Serving plain HTTP: the add-in in Word needs HTTPS (set TLS_CERT_FILE / TLS_KEY_FILE)");

@@ -2,7 +2,7 @@
 // events: "delta" pieces while it is written, then "done" (or "error"). An expired access
 // token is refreshed once from the refresh cookie and the request is retried.
 
-import { clientApp, clientEnvHeader } from "../api/app";
+import { clientApp, clientEnvHeader, deviceId } from "../api/app";
 import { getApiConfig } from "../api/config";
 import { authService, getAccessToken } from "../auth/authService";
 import type { Attachment } from "../../modules/chat/attachments";
@@ -103,6 +103,7 @@ export async function aiPost(
         "X-Lang": opts.lang,
         "X-Qalam-App": clientApp(),
         "X-Qalam-Client": clientEnvHeader(),
+        "X-Qalam-Device": deviceId(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
@@ -131,19 +132,27 @@ export async function aiPost(
 export async function readTextStream(res: Response, onText?: (text: string) => void): Promise<{ text: string; done: unknown }> {
   if (!res.body) throw new AiRequestError("NETWORK");
   let text = "";
-  for await (const { event, data } of events(res.body)) {
-    if (event === "delta") {
-      const piece = (data as { text?: unknown }).text;
-      if (typeof piece === "string") {
-        text += piece;
-        onText?.(text);
+  try {
+    for await (const { event, data } of events(res.body)) {
+      if (event === "delta") {
+        const piece = (data as { text?: unknown }).text;
+        if (typeof piece === "string") {
+          text += piece;
+          onText?.(text);
+        }
+      } else if (event === "done") {
+        return { text, done: data };
+      } else if (event === "error") {
+        const e = (data as { error?: { code?: unknown; message?: unknown } }).error;
+        throw new AiRequestError(typeof e?.code === "string" ? e.code : "AI_UNAVAILABLE", typeof e?.message === "string" ? e.message : undefined);
       }
-    } else if (event === "done") {
-      return { text, done: data };
-    } else if (event === "error") {
-      const e = (data as { error?: { code?: unknown; message?: unknown } }).error;
-      throw new AiRequestError(typeof e?.code === "string" ? e.code : "AI_UNAVAILABLE", typeof e?.message === "string" ? e.message : undefined);
     }
+  } catch (err) {
+    // The connection dropped mid-answer (Wi-Fi, a proxy, an antivirus): reading the body throws a
+    // TypeError, which the user must see as a network problem, not as "something went wrong".
+    if (err instanceof AiRequestError || (err instanceof DOMException && err.name === "AbortError")) throw err;
+    if ((err as { name?: unknown } | null)?.name === "AbortError") throw err;
+    throw new AiRequestError("NETWORK");
   }
   throw new AiRequestError("NETWORK"); // the stream ended without an answer
 }

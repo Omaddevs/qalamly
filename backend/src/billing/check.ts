@@ -14,6 +14,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { FastifyBaseLogger } from "fastify";
+import { AiKeyWatch, aiKeyWatch } from "../ai/keyWatch.js";
 import type { AppSettings } from "../settings.js";
 import type { Payments, PaymentRow } from "./payments.js";
 
@@ -164,14 +165,21 @@ export function createReceiptReader(apiKey: string, model: string, client = new 
         if (!media) throw Object.assign(new Error(`unreadable type ${file.mime}`), { code: "TYPE" });
         part = { type: "image", source: { type: "base64", media_type: media, data } };
       }
-      const res = await client.messages.create({
-        model,
-        max_tokens: 1200,
-        system: READ_SYSTEM,
-        tools: [READ_TOOL],
-        tool_choice: { type: "tool", name: "receipt" },
-        messages: [{ role: "user", content: [part, { type: "text", text: READ_PROMPT }] }],
-      });
+      let res: Anthropic.Message;
+      try {
+        res = await client.messages.create({
+          model,
+          max_tokens: 1200,
+          system: READ_SYSTEM,
+          tools: [READ_TOOL],
+          tool_choice: { type: "tool", name: "receipt" },
+          messages: [{ role: "user", content: [part, { type: "text", text: READ_PROMPT }] }],
+        });
+      } catch (err) {
+        if (AiKeyWatch.isKeyError(err)) aiKeyWatch.rejected();
+        throw err;
+      }
+      aiKeyWatch.accepted();
       const use = res.content.find((b) => b.type === "tool_use");
       if (!use || use.type !== "tool_use") throw new Error(`no reading (${res.stop_reason})`);
       return { reading: cleanReading(use.input as Record<string, unknown>), model: res.model ?? model };
