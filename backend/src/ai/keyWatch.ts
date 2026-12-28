@@ -2,7 +2,8 @@
 // disabled), every AI request of every user fails, while /health still says the AI is on. On
 // 2026-12-26 that went on for two days before anyone noticed. Now the team's Telegram chat (the
 // payments chat) is told at once, and again every few hours while it lasts, and the server checks
-// the key when it starts.
+// the key when it starts. The state is kept in the database, so the team hears "works again" also
+// when the key was replaced by restarting the server.
 
 import Anthropic from "@anthropic-ai/sdk";
 
@@ -10,6 +11,17 @@ import Anthropic from "@anthropic-ai/sdk";
 const REMIND_MS = 3 * 3600_000;
 
 export type KeyNotify = (text: string) => void;
+
+/** Where the watch keeps its state, so a restart remembers a refused key (app_settings "ai_key"). */
+export interface KeyStore {
+  load(): KeyState | null;
+  save(state: KeyState): void;
+}
+export interface KeyState {
+  refused: boolean;
+  /** When the team was last told the key is refused (ms), so a restart does not tell them again at once. */
+  alarmedAt: number;
+}
 
 export const KEY_ALARM_TEXT = [
   "🚨 <b>AI ishlamayapti: Anthropic API kaliti rad etildi</b>",
@@ -27,6 +39,8 @@ export class AiKeyWatch {
   /** Whether the last answer from Anthropic refused the key. */
   refused = false;
 
+  private store: KeyStore | null = null;
+
   constructor(private notify: KeyNotify | null = null, private readonly now: () => number = Date.now) {}
 
   /** Who is told (set once the Telegram bot and the team chat are known). */
@@ -34,12 +48,42 @@ export class AiKeyWatch {
     this.notify = notify;
   }
 
+  /**
+   * Keep the state across restarts: the key is usually replaced by restarting the server, and the
+   * team must still hear that the AI works again.
+   */
+  setStore(store: KeyStore | null): void {
+    this.store = store;
+    try {
+      const saved = store?.load();
+      if (saved) {
+        this.refused = saved.refused === true;
+        this.lastAlarm = Number.isFinite(saved.alarmedAt) ? saved.alarmedAt : 0;
+      }
+    } catch {
+      // unreadable state: start fresh
+    }
+  }
+
+  private save(): void {
+    try {
+      this.store?.save({ refused: this.refused, alarmedAt: this.lastAlarm });
+    } catch {
+      // the alarm matters more than remembering it
+    }
+  }
+
   /** Anthropic refused the key. */
   rejected(): void {
+    const was = this.refused;
     this.refused = true;
     const t = this.now();
-    if (this.lastAlarm && t - this.lastAlarm < REMIND_MS) return;
+    if (this.lastAlarm && t - this.lastAlarm < REMIND_MS) {
+      if (!was) this.save();
+      return;
+    }
     this.lastAlarm = t;
+    this.save();
     this.notify?.(KEY_ALARM_TEXT);
   }
 
@@ -48,6 +92,7 @@ export class AiKeyWatch {
     if (!this.refused) return;
     this.refused = false;
     this.lastAlarm = 0;
+    this.save();
     this.notify?.("✅ <b>AI yana ishlayapti</b>: Anthropic API kaliti qabul qilindi.");
   }
 
