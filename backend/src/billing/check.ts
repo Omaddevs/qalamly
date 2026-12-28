@@ -14,7 +14,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { FastifyBaseLogger } from "fastify";
-import { AiKeyWatch, aiKeyWatch } from "../ai/keyWatch.js";
+import { aiKeyWatch } from "../ai/keyWatch.js";
 import type { AppSettings } from "../settings.js";
 import type { Payments, PaymentRow } from "./payments.js";
 
@@ -176,7 +176,7 @@ export function createReceiptReader(apiKey: string, model: string, client = new 
           messages: [{ role: "user", content: [part, { type: "text", text: READ_PROMPT }] }],
         });
       } catch (err) {
-        if (AiKeyWatch.isKeyError(err)) aiKeyWatch.rejected();
+        aiKeyWatch.noteError(err);
         throw err;
       }
       aiKeyWatch.accepted();

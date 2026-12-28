@@ -18,7 +18,7 @@ export function SettingsPage({ onOut }: { onOut: () => void }) {
           <Plans initial={s.data.plans} initialPeriods={s.data.periods} defaults={s.data.defaultPlans} days={s.data.periodDays} unitCost={s.data.unitCost} />
           <Card title="Server holati">
             <ul className="ad-status">
-              <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : s.data.features.aiKeyRefused ? "Anthropic kalitni rad etdi — yangi ANTHROPIC_API_KEY kerak" : "ANTHROPIC_API_KEY yoʻq"} />
+              <Status ok={s.data.features.ai} label="AI (Claude)" detail={s.data.features.ai ? s.data.features.model : s.data.features.aiProblem === "credit" ? "Anthropic balansi tugadi (yoki sarf limiti) — console.anthropic.com/settings/billing" : s.data.features.aiKeyRefused ? "Anthropic kalitni rad etdi — yangi ANTHROPIC_API_KEY kerak" : "ANTHROPIC_API_KEY yoʻq"} />
               <Status ok={s.data.features.google} label="Google orqali kirish" />
               <Status ok={s.data.features.telegram} label="Telegram orqali kirish" />
               <Status ok={s.data.features.paymentsChat} label="Toʻlov va donat xabarlari"

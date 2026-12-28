@@ -553,7 +553,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
           cards: s.settings.cards(),
           check: { ...readCheckSettings(s.settings), model: s.config.RECEIPT_MODEL, available: !!s.config.ANTHROPIC_API_KEY },
           features: {
-            ai: !!s.ai && !aiKeyWatch.refused, aiKeyRefused: aiKeyWatch.refused, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
+            ai: !!s.ai && !aiKeyWatch.problem, aiKeyRefused: aiKeyWatch.refused, aiProblem: aiKeyWatch.problem, model: s.config.ANTHROPIC_MODEL, telegram: !!s.telegram,
             google: !!(s.config.GOOGLE_CLIENT_ID && s.config.GOOGLE_CLIENT_SECRET),
             paymentsChat: !!(s.telegram && s.settings.paymentsChat()),
           },

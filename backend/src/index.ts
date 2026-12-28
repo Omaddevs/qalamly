@@ -40,9 +40,9 @@ async function main() {
   hourly();
 
   if (!ai) app.log.warn("ANTHROPIC_API_KEY is not set: AI endpoints answer AI_NOT_CONFIGURED");
-  // A refused API key stops all AI for everyone: tell the team's chat, and check the key now.
+  // A refused API key or credit that ran out stops all AI for everyone: tell the team's chat, and check the key now.
   aiKeyWatch.setNotify((text) => {
-    app.log.error("Anthropic refused ANTHROPIC_API_KEY (or the key works again): see the team chat");
+    app.log.error({ problem: aiKeyWatch.problem }, "Anthropic AI state changed (key refused, credit out, or working again): see the team chat");
     const chat = services.settings.paymentsChat()?.id;
     if (tg && chat) tg.sendMessage(chat, text).catch((err: unknown) => app.log.warn({ err }, "AI key alarm: Telegram failed"));
   });
