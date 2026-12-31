@@ -6,6 +6,7 @@
 
 /* ───────── the header button ───────── */
 .ny-tog { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -14px; border: 0; border-radius: 12px; background: none; color: #8a919c; cursor: pointer; transition: background .2s, color .2s; }
+.ny-tog.alone { margin: 0 0 0 auto; }
 .ny-tog svg { width: 22px; height: 22px; transition: transform .8s cubic-bezier(.3,1.4,.5,1); }
 .ny-tog:hover { background: #f1f3f6; color: var(--ink); }
 .ny-tog[aria-pressed="true"] { color: var(--word); }

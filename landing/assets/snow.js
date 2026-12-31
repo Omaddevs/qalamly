@@ -1,6 +1,8 @@
 // New Year on the landing: snow falling in depth (dots far away, crystals close, a few out-of-focus flakes
 // right at the "lens"), snow lying on the first sheet, the pane and the install button, ornaments hanging
 // under the first sheet's tabs that swing when the cursor touches them, and a hat on qalamly's pen.
+// On the other pages (support, privacy, terms, install, 404) the same snow, about half as much, and the
+// snow lies on their sheet and pane; the ornaments only hang on the landing page.
 // Only from 15 December to 14 January (?snow=1 shows it any day, ?snow=0 never). Its styles (snow.css) are
 // loaded only then. The header button turns the falling snow off; that is remembered. Canvas, transform
 // and opacity only; fewer flakes if frames get slow, nothing runs while the tab is hidden.
@@ -16,7 +18,7 @@
   const me = document.currentScript;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = me.src.replace(/snow\.js(\?.*)?$/, "snow.css?v=1");
+  css.href = me.src.replace(/snow\.js(\?.*)?$/, "snow.css?v=2");
   document.head.appendChild(css);
   root.classList.add("ny");
 
@@ -62,7 +64,7 @@
       const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2;
       d += ` Q${x0 + (x1 - x0) * 0.25} ${Math.min(y0, y1) - rnd(1, 4)} ${mx} ${(y0 + y1) / 2} T${x1} ${y1}`;
     }
-    d += ` C${w - 2} ${pts.at(-1)[1] + 4} ${w} ${h - 4} ${w} ${h + 3}`;
+    d += ` C${w - 2} ${pts[pts.length - 1][1] + 4} ${w} ${h - 4} ${w} ${h + 3}`;
     // the underside follows the edge, with a few bumps where it hangs over
     for (let x = w - 10; x > 10; x -= rnd(26, 60)) d += ` Q${x + 8} ${h + rnd(2, 6)} ${x} ${h + rnd(1, 3)}`;
     return d + " Z";
@@ -275,9 +277,11 @@
     else Object.assign(f, { kind: 0, s: rnd(2.6, 4.6), vy: rnd(18, 32), amp: rnd(4, 9), al: rnd(0.55, 0.85), spr: DOT[1] });
     return f;
   }
+  // pages to read (body.p) and their videos get about half the snow
+  const light = document.body.classList.contains("p") ? 0.55 : 1;
   function wanted() {
     const small = W < 700;
-    return Math.round(Math.min(small ? 120 : 340, Math.max(small ? 50 : 110, (W * H) / (small ? 4400 : 4800))));
+    return Math.round(light * Math.min(small ? 120 : 340, Math.max(small ? 50 : 110, (W * H) / (small ? 4400 : 4800))));
   }
   function size() {
     W = innerWidth; H = innerHeight;
@@ -372,7 +376,7 @@
     // real stutter (under ~22 fps; 30 fps in power saving is fine): drop a quarter of the flakes, not below 60
     if (snowing && ++frames > 30) {
       slow = slow * 0.9 + (dt > 0.045 ? 0.1 : 0);
-      if (slow > 0.6 && flakes.length > 60) { flakes = flakes.filter((_, i) => i % 4); slow = 0; }
+      if (slow > 0.6 && flakes.length > 60 * light) { flakes = flakes.filter((_, i) => i % 4); slow = 0; }
     }
     if (snowing || spark || (swinging())) raf = requestAnimationFrame(tick);
     else running = false;
@@ -391,7 +395,7 @@
   /* ───────── putting it on the page ───────── */
   function setup() {
     for (const mark of document.querySelectorAll(".d-nav .wordmark, .d-pane .wordmark, .p-nav .wordmark, header .wordmark")) if (!mark.classList.contains("ny-hatted")) hat(mark);
-    addCap(document.querySelector(".d-first"), { h: 20, glints: 5, outside: true });
+    addCap(document.querySelector(".d-first") || document.querySelector(".d-sheet"), { h: 20, glints: 5, outside: true });
     addCap(document.querySelector(".d-pane"), { h: 16, icicles: 9, glints: 3 });
     addCap(document.querySelector(".d-first .d-cta"), { h: 11, icicles: 3, glints: 1, outside: true });
     const sheet = document.querySelector(".d-first");
@@ -434,7 +438,9 @@
       set(on);
     });
     const lang = bar && bar.querySelector(".lang");
-    if (bar) bar.insertBefore(btn, lang || bar.querySelector(".btn") || null);
+    const before = lang || bar?.querySelector(".btn");
+    if (bar) bar.insertBefore(btn, before || null);
+    if (!before) btn.classList.add("alone");
     let saved = null;
     try { saved = localStorage.getItem(KEY); } catch {}
     set(saved !== "off");
