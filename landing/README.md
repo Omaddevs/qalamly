@@ -17,6 +17,7 @@ folder per language: `/kaa/` (Karakalpak), `/kk/`, `/ky/`, `/tg/`, `/ru/`, `/en/
 | `assets/site.css` | Styles (same design language as the add-in and the qalamly web app) |
 | `assets/doc.js`, `assets/doc.css` | The landing page: it is a document that qalamly edits. The first sheet turns into Word, Excel and PowerPoint; the pane's buttons change the page itself. Texts the script says are at its top (`SAYS`) |
 | `assets/install.js`, `assets/install.css` | The guide's choices and its Windows and browser videos, played by `assets/guide.js`. `WORDS` holds what Office and Windows call each button in Russian and Uzbek; a `data-u` in a text is a button's English name and is shown in the visitor's Office language |
+| `assets/snow.js`, `assets/snow.css` | New Year on the landing page, only from 15 December to 14 January (`?snow=1` / `?snow=0` to force): falling snow, snow on the first sheet, the pane and the button, ornaments under the tabs, a hat on the pen. The header button turns the snow off. snow.css is loaded by the script only in season |
 | `assets/get.css` | The install section (`#ornatis`): three drawn steps for Windows, Mac and the browser |
 | `assets/page.js`, `assets/page.css` | Support, privacy, terms and 404 in the landing's look: a Word sheet on the desk, the dark pane holds the contents and its pen sits on the section being read. The script cuts each article into sections at its `h3`s, so the per-language documents in `texts/` need no special markup. New texts are the `pg.*` keys |
 

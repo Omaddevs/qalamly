@@ -1,0 +1,64 @@
+/* New Year on the landing (snow.js loads this only from 15 December to 14 January). Prefix ny-. */
+
+/* ───────── falling snow: over the sheets and the pane, under the header ───────── */
+.ny-snowfall { position: fixed; inset: 0; z-index: 35; pointer-events: none; transition: opacity .6s; }
+.ny-off .ny-snowfall { opacity: 0; }
+
+/* ───────── the header button ───────── */
+.ny-tog { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -14px; border: 0; border-radius: 12px; background: none; color: #8a919c; cursor: pointer; transition: background .2s, color .2s; }
+.ny-tog svg { width: 22px; height: 22px; transition: transform .8s cubic-bezier(.3,1.4,.5,1); }
+.ny-tog:hover { background: #f1f3f6; color: var(--ink); }
+.ny-tog[aria-pressed="true"] { color: var(--word); }
+.ny-tog[aria-pressed="true"] svg { transform: rotate(60deg); }
+
+/* ───────── snow lying on things ───────── */
+.ny-cap { position: absolute; left: -5px; right: -5px; top: calc(var(--h) * -1 + 5px); z-index: 6; height: 0; pointer-events: none; }
+.ny-cap svg { display: block; overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(40,60,95,.22)) drop-shadow(0 5px 8px rgba(40,60,95,.12)); transform-origin: 50% var(--h); }
+.ny-ice { fill: rgba(225,238,255,.82); stroke: rgba(255,255,255,.9); stroke-width: .6; }
+.ny-glint { fill: #fff; opacity: 0; }
+
+/* ───────── the hat on the pen ───────── */
+.ny-hatted { position: relative; }
+.ny-hat { position: absolute; left: -.34em; top: -.5em; width: .98em; height: auto; transform: rotate(-16deg); transform-origin: 30% 90%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); pointer-events: none; }
+.d-pane .ny-hat { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+
+/* ───────── ornaments under the first sheet's tabs ───────── */
+.ny-orns { position: absolute; right: 22px; height: 0; z-index: 5; }
+.ny-orn { position: absolute; top: 0; width: 0; transform-origin: 0 0; will-change: transform; transition: left .6s cubic-bezier(.3,1.3,.5,1); }
+.ny-orn[hidden] { display: none; }
+.ny-thread { position: absolute; left: -.5px; top: 0; width: 1px; height: var(--len); background: linear-gradient(#a8873b, #e6cd84 60%, #b8933f); }
+.ny-orn::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 5px; border-radius: 0 0 4px 4px; background: linear-gradient(#d8dde5, #9aa3b1); box-shadow: 0 1px 1px rgba(20,30,50,.25); }
+.ny-body { position: absolute; left: calc(var(--d) / -2); top: var(--len); display: block; width: var(--d); pointer-events: auto; cursor: pointer; filter: drop-shadow(0 12px 10px rgba(20,30,50,.28)); }
+.ny-top { position: relative; z-index: 1; display: block; width: 30%; height: calc(var(--d) * .17); margin: 0 auto -2px; border-radius: 2px 2px 3px 3px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), linear-gradient(90deg, #8a6514, #f6dc8a 35%, #fff4c8 45%, #c39126 70%, #6e4f0c); }
+.ny-top::before { content: ""; position: absolute; left: 50%; top: -6px; width: 7px; height: 7px; margin-left: -3.5px; border: 1.5px solid #c7a24a; border-radius: 50%; }
+.ny-ball { position: relative; display: block; width: var(--d); height: var(--d); border-radius: 50%; overflow: hidden;
+  background:
+    radial-gradient(circle at 31% 27%, #fff 0 4%, rgba(255,255,255,.75) 7%, rgba(255,255,255,.18) 17%, transparent 30%),
+    radial-gradient(ellipse 40% 22% at 64% 84%, rgba(255,255,255,.38), transparent 70%),
+    radial-gradient(circle at 38% 34%, var(--c1), var(--c2) 55%, var(--c3) 100%);
+  box-shadow: inset -5px -7px 12px rgba(0,0,0,.32), inset 2px 3px 6px rgba(255,255,255,.3); }
+/* a window reflected in the glass */
+.ny-ball::before { content: ""; position: absolute; left: 22%; top: 16%; width: 18%; height: 14%; border-radius: 40% 40% 30% 30%; background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.15)); transform: rotate(-28deg); filter: blur(.4px); }
+.ny-orn.red { --c1: #ff6b6b; --c2: #d0121b; --c3: #5c0408; }
+.ny-orn.lime { --c1: #f0ffb0; --c2: #a9d61c; --c3: #3f5a00; }
+.ny-orn.blue { --c1: #8fc3ff; --c2: #1f63c9; --c3: #0a2250; }
+/* a band of glitter round the middle */
+.ny-orn.band .ny-ball::after { content: ""; position: absolute; left: -10%; right: -10%; top: 41%; height: 20%; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95) 0 .9px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(rgba(255,255,255,.15), rgba(255,255,255,.45), rgba(255,255,255,.1)); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.ny-orn.star .ny-body svg { display: block; width: 100%; height: auto; margin-top: -2px; }
+/* the year on a paper tag */
+.ny-orn.tag .ny-body { width: auto; left: auto; transform: translateX(-50%); }
+.ny-orn.tag .ny-body span { position: relative; display: block; padding: 18px 12px 9px 13px; border-radius: 6px 6px 5px 5px; clip-path: polygon(50% 0, 100% 18%, 100% 100%, 0 100%, 0 18%); background: linear-gradient(160deg, #f3e2c2, #e2c595 70%, #d4b27c); color: #7a1418; font: 700 19px/1 var(--display); letter-spacing: -.02em; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.ny-orn.tag .ny-body span::before { content: ""; position: absolute; left: 50%; top: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #fff; box-shadow: inset 0 1px 1px rgba(0,0,0,.35); }
+
+@media (max-width: 760px) { .ny-tog { margin-right: -6px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ny-cap svg { animation: ny-grow 2.6s .4s cubic-bezier(.2,.7,.2,1) backwards; }
+  .ny-glint { animation: ny-glint 3.4s calc(var(--n) * 1.3s + 2s) ease-in-out infinite; }
+  .ny-hat { animation: ny-hat 1s .6s cubic-bezier(.3,1.6,.5,1) backwards; }
+  .ny-orns { animation: ny-drop 1.2s .5s cubic-bezier(.3,1.5,.5,1) backwards; }
+}
+@keyframes ny-grow { from { transform: scaleY(0); } }
+@keyframes ny-glint { 0%, 70%, 100% { opacity: 0; } 80% { opacity: 1; } }
+@keyframes ny-hat { from { transform: translateY(-14px) rotate(-40deg); opacity: 0; } }
+@keyframes ny-drop { from { transform: translateY(-40px); opacity: 0; } }
