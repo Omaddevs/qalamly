@@ -3,6 +3,7 @@
 // languages and server calls. The text box or the whole document; the result is shown first, then
 // copied, put in place of the selection or added after it.
 
+import { translateDocument } from "../services/office/wordRewrite";
 import { batchItems, TRANSLATE_CHARS } from "../services/ai/batch";
 import { MAX_SOURCE_CHARS, swapLanguages, TRANSLATION_LANGUAGES, type SourceLanguage, type TranslationLanguage } from "../modules/translation/languages";
 import type { ApiErr, Ctx } from "./kit";
@@ -152,8 +153,6 @@ function translateAll(c: Ctx, texts: string[], each: (batch: number[], out: stri
     c.api<{ translations?: string[] }>("POST", "translate", { texts: part, source, target }, (e, res) => {
       if (e || !res || !res.translations || res.translations.length !== part.length) return onErr(e);
       each(batch, res.translations);
-      if (progress) progress = { done: b + 1, total: batches.length };
-      if (progress) c.rerenderKeep();
       next(b + 1);
     });
   };
@@ -190,57 +189,34 @@ function run(c: Ctx) {
     }, (e) => fail(c, e));
     return;
   }
-  // The whole document: each paragraph with letters, put back in its place.
+  // The whole document in place, through services/office/wordRewrite.ts so the layout stays.
   progress = { done: 0, total: 1 };
   c.rerenderKeep();
-  Word.run((ctx) => {
-    const ps = ctx.document.body.paragraphs;
-    ps.load("items/text");
-    return ctx.sync().then(() => {
-      const texts: string[] = [];
-      for (let i = 0; i < ps.items.length; i++) texts.push((ps.items[i] as Word.Paragraph).text || "");
-      return texts;
+  let apiErr: ApiErr | null = null;
+  const call = (texts: string[]) => new Promise<string[]>((resolve, reject) => {
+    const out: string[] = [];
+    translateAll(c, texts, (batch, tr) => {
+      for (let k = 0; k < batch.length; k++) out[batch[k] as number] = tr[k] as string;
+    }, () => resolve(out), (e) => {
+      apiErr = e;
+      reject(e);
     });
-  }).then((texts: string[]) => {
-    const keep: number[] = [];
-    for (let i = 0; i < texts.length; i++) {
-      const tx = texts[i] as string;
-      if (/[A-Za-z\u00C0-\u024F\u0400-\u04FF]/.test(tx) && tx.length <= TRANSLATE_CHARS) keep.push(i);
-    }
-    const subset: string[] = [];
-    for (let i = 0; i < keep.length; i++) subset.push(texts[keep[i] as number] as string);
-    const out: Record<number, string> = {};
-    translateAll(c, subset, (batch, tr) => {
-      for (let k = 0; k < batch.length; k++) out[keep[batch[k] as number] as number] = tr[k] as string;
-    }, () => {
-      // Only paragraphs that still read as they did are replaced.
-      Word.run((ctx) => {
-        const ps = ctx.document.body.paragraphs;
-        ps.load("items/text");
-        return ctx.sync().then(() => {
-          let changed = 0;
-          for (const key in out) {
-            const i = Number(key);
-            const p = ps.items[i];
-            const next = out[i] as string;
-            if (p && p.text === texts[i] && next !== texts[i]) {
-              p.insertText(next.replace(/\s*\n\s*/g, " "), "Replace");
-              changed++;
-            }
-          }
-          return ctx.sync().then(() => changed);
-        });
-      }).then((changed: number) => {
-        busy = false;
-        progress = null;
-        c.setBusy(false);
-        docDone = changed;
-        if (changed) logActivity(c, "translate", label + " · " + c.t("hist.label.doc"), "", c.t("tr.docDone", { n: changed }));
-        c.loadUnits();
-        c.rerenderKeep();
-      }, () => fail(c, { status: 500, message: c.t("ai.err.word") }));
-    }, (e) => fail(c, e));
-  }, () => fail(c, { status: 500, message: c.t("ai.err.word") }));
+  });
+  translateDocument(call, {
+    maxChars: TRANSLATE_CHARS,
+    onProgress: (done, total) => {
+      progress = { done, total };
+      c.rerenderKeep();
+    },
+  }).then((changed: number) => {
+    busy = false;
+    progress = null;
+    c.setBusy(false);
+    docDone = changed;
+    if (changed) logActivity(c, "translate", label + " · " + c.t("hist.label.doc"), "", c.t("tr.docDone", { n: changed }));
+    c.loadUnits();
+    c.rerenderKeep();
+  }, () => fail(c, apiErr || (stopped ? null : { status: 500, message: c.t("ai.err.word") })));
 }
 
 export function bindTranslate(c: Ctx) {

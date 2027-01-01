@@ -9,10 +9,11 @@ import { PickerButton, type PickerItem } from "../../components/PickerButton";
 import type { Scope } from "../../types/scope";
 import type { HostInfo } from "../../services/office/officeHost";
 import {
-  insertAfterSelection, readSelectionText, rewriteDocument, rewriteSelection, MAX_SELECTION_CHARS,
+  insertAfterSelection, readSelectionText, MAX_SELECTION_CHARS,
 } from "../../services/office/document";
+import { transliterateDocument, transliterateSelection } from "../../services/office/wordRewrite";
 import { convert, detectScript, SCRIPTS, type Script } from "./alifbo";
-import { planReplacements, type FromScript } from "./plan";
+import { converterFor, type FromScript } from "./plan";
 import { useAutoConvert } from "../../hooks/useAutoConvert";
 import { useActivityLog } from "../../services/history/useHistory";
 
@@ -121,7 +122,7 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
       setProgress(null);
     }
   };
-  const planner = (pieces: readonly string[]) => planReplacements(pieces, from, to);
+  const planner = () => converterFor(from, to);
   const direction = () => `${scriptName(from)} → ${scriptName(to)}`;
   /** A change made in place goes into the history as a note of what was done. */
   const logInPlace = (n: number | null, where: "common.selection" | "common.document") => {
@@ -137,14 +138,14 @@ export function TransliterationView({ host }: { host: HostInfo | null }) {
     return { tone: truncated ? "info" : "ok", text: truncated ? t("tl.truncated", { n: MAX_SELECTION_CHARS }) : t("tl.loaded") };
   });
   const applySelection = () => run("selection", async () => {
-    const n = await rewriteSelection(planner);
+    const n = await transliterateSelection(planner());
     logInPlace(n, "common.selection");
     return n === null ? { tone: "info", text: t("tl.noSelection") } : changedNotice(n);
   });
   const applyDocument = () => {
     setConfirmDoc(false);
     void run("document", async () => {
-      const n = await rewriteDocument(planner, (done, total) => setProgress({ done, total }));
+      const n = await transliterateDocument(planner(), (done, total) => setProgress({ done, total }));
       logInPlace(n, "common.document");
       return changedNotice(n);
     });

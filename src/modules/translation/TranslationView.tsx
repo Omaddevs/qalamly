@@ -10,7 +10,8 @@ import { AiProblem, useDescribeProblem, type Problem } from "../../components/Ai
 import { useAuth } from "../../hooks/useAuth";
 import { historyApp, useActivityLog } from "../../services/history/useHistory";
 import { batchItems, translateTexts, TRANSLATE_CHARS } from "../../services/ai/textApi";
-import { insertBlocksAfterSelection, readSelectionText, replaceSelectionText, rewriteParagraphs } from "../../services/office/document";
+import { insertBlocksAfterSelection, readSelectionText, replaceSelectionText } from "../../services/office/document";
+import { translateDocument } from "../../services/office/wordRewrite";
 import { copyRich } from "../chat/clipboard";
 import { parseMarkdown } from "../chat/markdown";
 import { PickerButton, type PickerItem } from "../../components/PickerButton";
@@ -109,13 +110,13 @@ export function TranslationView({ inWord = false, onOpenAccount }: { inWord?: bo
         log({ kind: "translate", label: `${name(source)} → ${name(target)}`, input: text, output: result });
       } else {
         setProgress({ done: 0, total: 1 });
-        const changed = await rewriteParagraphs(
-          (texts) => batchItems(
-            texts.flatMap((tx, i) => (/\p{L}/u.test(tx) && tx.length <= TRANSLATE_CHARS ? [i] : [])),
-            (i) => (texts[i] as string).length,
-          ),
-          call,
-          (done, total) => setProgress({ done, total }),
+        const changed = await translateDocument(
+          async (texts) => {
+            const out: string[] = [];
+            for (const batch of batchItems(texts, (tx) => tx.length)) out.push(...(await call(batch)));
+            return out;
+          },
+          { maxChars: TRANSLATE_CHARS, onProgress: (done, total) => setProgress({ done, total }) },
         );
         setDocDone(changed);
         if (changed) log({ kind: "translate", label: `${name(source)} → ${name(target)} · ${t("hist.label.doc")}`, output: t("tr.docDone", { n: changed }), summary: true });

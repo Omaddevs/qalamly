@@ -1,11 +1,12 @@
 // Kirill ↔ Lotin in Word for the Office 2016/2019 pane: src/modules/transliteration/TransliterationView.tsx
 // with the same markup (drawn by the main stylesheet), the same converter (alifbo.ts) and the
-// same planner (plan.ts). Changes are made piece by piece so bold, italic and fonts stay
+// same planner (plan.ts). Changes go through services/office/wordRewrite.ts so the layout stays
 // (WordApi 1.3); without it, the selection is replaced as plain text. Auto-convert while
 // typing is autoconvert.ts, kept running while the user is on another section.
 
 import { convert, detectScript, SCRIPTS, type Script } from "../modules/transliteration/alifbo";
-import { planReplacements, type FromScript } from "../modules/transliteration/plan";
+import { converterFor, type FromScript } from "../modules/transliteration/plan";
+import { transliterateDocument, transliterateSelection } from "../services/office/wordRewrite";
 import type { Ctx } from "./kit";
 import { logActivity } from "./history";
 import { hasPieces, startAutoConvert, wrote, type Engine } from "./autoconvert";
@@ -13,7 +14,6 @@ import { bindPickers, picker, type PickItem } from "./ui";
 
 const KEY = "qalam.tl.auto";
 const MAX_CHARS = 20000;
-const PARAGRAPH_BATCH = 40;
 const GLYPH: Record<string, string> = { old: "Oʻ", new: "Ö", cyr: "Ў" };
 const RULES = ["Oʻ", "Gʻ", "Sh", "Ch"];
 const DEMO = "Oʻzbekiston";
@@ -214,7 +214,6 @@ function finish(c: Ctx, result: Notice) {
   c.rerenderKeep();
 }
 
-const planner = (pieces: string[]) => planReplacements(pieces, from, to);
 const direction = (c: Ctx) => scriptName(c, from) + " → " + scriptName(c, to);
 
 /** Rewrite the selection (or the document) piece by piece; without WordApi 1.3, as plain text. */
@@ -241,63 +240,14 @@ function applyIn(c: Ctx, where: "selection" | "document") {
       });
     });
   }
-  Word.run((ctx) => {
-    if (where === "selection") {
-      const sel = ctx.document.getSelection();
-      sel.load("text");
-      return ctx.sync().then(() => {
-        if (!/\S/.test(sel.text || "")) return -1;
-        const pieces = sel.getTextRanges([" "], false);
-        pieces.load("items/text");
-        return ctx.sync().then(() => {
-          const texts: string[] = [];
-          for (let i = 0; i < pieces.items.length; i++) texts.push((pieces.items[i] as Word.Range).text);
-          const changes = planner(texts);
-          for (let i = 0; i < changes.length; i++) {
-            const ch = changes[i] as { index: number; text: string };
-            (pieces.items[ch.index] as Word.Range).insertText(ch.text, "Replace");
-          }
-          return ctx.sync().then(() => changes.length);
-        });
-      });
-    }
-    const paragraphs = ctx.document.body.paragraphs;
-    paragraphs.load("items/text");
-    return ctx.sync().then(() => {
-      const items = paragraphs.items;
-      let changed = 0;
-      const batch = (start: number): OfficeExtension.IPromise<number> | number => {
-        if (start >= items.length) return changed;
-        const cols: Word.RangeCollection[] = [];
-        for (let i = start; i < Math.min(start + PARAGRAPH_BATCH, items.length); i++) {
-          const p = items[i] as Word.Paragraph;
-          if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF]/.test(p.text || "")) continue;
-          const pieces = p.getTextRanges([" "], false);
-          pieces.load("items/text");
-          cols.push(pieces);
-        }
-        return ctx.sync().then(() => {
-          for (let k = 0; k < cols.length; k++) {
-            const col = cols[k] as Word.RangeCollection;
-            const texts: string[] = [];
-            for (let i = 0; i < col.items.length; i++) texts.push((col.items[i] as Word.Range).text);
-            const changes = planner(texts);
-            for (let i = 0; i < changes.length; i++) {
-              const ch = changes[i] as { index: number; text: string };
-              (col.items[ch.index] as Word.Range).insertText(ch.text, "Replace");
-            }
-            changed += changes.length;
-          }
-          return ctx.sync().then(() => {
-            progress = { done: Math.min(start + PARAGRAPH_BATCH, items.length), total: items.length };
-            c.rerenderKeep();
-            return batch(start + PARAGRAPH_BATCH);
-          });
-        });
-      };
-      return batch(0);
+  const conv = converterFor(from, to);
+  const job: Promise<number | null> = where === "selection"
+    ? transliterateSelection(conv)
+    : transliterateDocument(conv, (done, total) => {
+      progress = { done, total };
+      c.rerenderKeep();
     });
-  }).then((n: number) => {
+  job.then((r) => (r === null ? -1 : r)).then((n: number) => {
     wrote();
     if (n < 0) return finish(c, { tone: "info", text: c.t("tl.noSelection") });
     logIt(n);

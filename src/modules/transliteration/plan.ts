@@ -25,3 +25,11 @@ export function planReplacements(pieces: readonly string[], from: FromScript, to
   });
   return out;
 }
+
+/** For rewriting Word text: each piece's conversion, with "auto" detected per piece. */
+export function converterFor(from: FromScript, to: Script): (pieceText: string) => ((s: string) => string) | null {
+  return (pieceText) => {
+    const source = from === "auto" ? detectScript(pieceText) : from;
+    return (s: string) => convert(s, source, to);
+  };
+}
